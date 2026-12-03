@@ -1,0 +1,82 @@
+.sync-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-inline: var(--space-12);
+  min-block-size: 2rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.sync-status-pill__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.sync-status-pill--neutral {
+  background: var(--color-fill-subtle);
+  color: var(--color-text-muted);
+}
+
+.sync-status-pill--success {
+  background: var(--color-success-subtle);
+  color: var(--color-success-text);
+}
+
+.sync-status-pill--info {
+  background: var(--color-info-subtle);
+  color: var(--color-info-text);
+}
+
+.sync-status-pill--warning {
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+}
+
+.sync-status-pill--danger {
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-text);
+}
+
+.sync-status-pill__retry {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Expands the tap area to 44px without changing the look. */
+.sync-status-pill__retry::after {
+  content: '';
+  position: absolute;
+  inset: calc((var(--tap-target) - 100%) / -2) calc(var(--space-8) * -1);
+}
+
+.sync-status-pill__retry[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sync-status-pill__spinner {
+  animation: sync-status-pill-spin 1.2s linear infinite;
+}
+
+@keyframes sync-status-pill-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-status-pill__spinner {
+    animation: none;
+  }
+}

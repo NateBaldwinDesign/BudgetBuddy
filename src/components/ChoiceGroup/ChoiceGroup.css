@@ -1,0 +1,53 @@
+.choice-group {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.choice-group__label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.choice-group__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.choice-group__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: calc(var(--tap-target) - var(--space-8));
+  padding-inline: var(--space-16);
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.choice-group__option[data-hovered] {
+  background: var(--color-fill-subtle);
+}
+
+.choice-group__option[data-selected] {
+  background: var(--color-accent-fill);
+  color: var(--color-on-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.choice-group__option[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .choice-group__option[data-selected] {
+    outline: 2px solid Highlight;
+  }
+}

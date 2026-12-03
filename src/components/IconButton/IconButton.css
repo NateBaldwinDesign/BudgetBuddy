@@ -1,0 +1,33 @@
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  padding: 0;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--duration-fast) var(--easing-standard);
+}
+
+.icon-button--secondary {
+  border-color: var(--color-border-control);
+  background: var(--color-surface);
+}
+
+.icon-button[data-hovered] {
+  background: var(--color-fill-subtle);
+}
+
+.icon-button[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.icon-button[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

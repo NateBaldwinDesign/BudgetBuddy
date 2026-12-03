@@ -1,0 +1,75 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-block-size: var(--tap-target);
+  min-inline-size: var(--tap-target);
+  padding-inline: var(--space-16);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-full);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    scale var(--duration-fast) var(--easing-standard);
+}
+
+.button[data-pressed] {
+  scale: 0.97;
+}
+
+.button[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.button[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.button--full-width {
+  inline-size: 100%;
+}
+
+.button--primary {
+  background: var(--color-accent-fill);
+  color: var(--color-on-accent);
+}
+
+.button--primary[data-hovered] {
+  background: var(--color-accent-fill-hover);
+}
+
+.button--primary[data-pressed] {
+  background: var(--color-accent-fill-active);
+}
+
+.button--secondary {
+  background: var(--color-surface);
+  border-color: var(--color-border-control);
+  color: var(--color-text);
+}
+
+.button--secondary[data-hovered] {
+  background: var(--color-fill-subtle);
+}
+
+.button--quiet {
+  background: transparent;
+  color: var(--color-accent-text);
+}
+
+.button--quiet[data-hovered] {
+  background: var(--color-accent-subtle);
+}
+
+.button--danger {
+  background: var(--color-danger-subtle);
+  border-color: var(--color-danger-text);
+  color: var(--color-danger-text);
+}

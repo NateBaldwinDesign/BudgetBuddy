@@ -1,0 +1,24 @@
+.update-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-16);
+  padding: var(--space-16);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-floating);
+  box-shadow: var(--shadow-floating);
+}
+
+.update-prompt__message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.update-prompt__actions {
+  display: flex;
+  gap: var(--space-8);
+  margin-inline-start: auto;
+}

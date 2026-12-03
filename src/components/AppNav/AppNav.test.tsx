@@ -1,0 +1,23 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { Router } from 'wouter';
+import { memoryLocation } from 'wouter/memory-location';
+import { AppNav } from './AppNav';
+
+describe('AppNav', () => {
+  it('lists the five main areas and marks the current one', () => {
+    const { hook } = memoryLocation({ path: '/spending' });
+    render(
+      <Router hook={hook}>
+        <AppNav />
+      </Router>,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    const links = ['Home', 'Paycheck', 'Spending', 'Plan', 'More'].map((name) =>
+      screen.getByRole('link', { name }),
+    );
+    expect(nav).toContainElement(links[0] ?? null);
+    expect(screen.getByRole('link', { name: 'Spending' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+  });
+});

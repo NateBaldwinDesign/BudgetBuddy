@@ -1,0 +1,14 @@
+.offline-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  background: var(--color-info-subtle);
+  color: var(--color-info-text);
+  font-size: var(--text-sm);
+}
+
+.offline-banner svg {
+  flex-shrink: 0;
+  margin-block-start: 0.1em;
+}
