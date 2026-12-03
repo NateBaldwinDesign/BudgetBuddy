@@ -1,14 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { BillForm } from './BillForm';
+import { BillForm, type BillFormProps } from './BillForm';
 
 const categories = [
   { id: 'cat-internet', name: 'Internet' },
   { id: 'cat-tradition', name: 'Tradition' },
 ];
 
-const renderForm = (props: Partial<Parameters<typeof BillForm>[0]> = {}) =>
+const renderForm = (props: Partial<Extract<BillFormProps, { kind?: 'bill' }>> = {}) =>
   render(<BillForm categories={categories} today="2026-12-04" onSubmit={vi.fn()} {...props} />);
 
 describe('BillForm', () => {
@@ -68,5 +68,60 @@ describe('BillForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText('Give this bill a name')).toBeInTheDocument();
     expect(screen.getByText('Enter an amount')).toBeInTheDocument();
+  });
+
+  describe('debt mode', () => {
+    const renderDebt = (onSubmit = vi.fn()) =>
+      render(
+        <BillForm kind="debt" categories={categories} today="2026-12-04" onSubmit={onSubmit} />,
+      );
+
+    it('saves the balance, interest rate, and payments', async () => {
+      const onSubmit = vi.fn();
+      renderDebt(onSubmit);
+      expect(screen.queryByRole('radio', { name: 'Bill' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('switch', { name: /amount changes/ })).not.toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText('Name'), 'Car loan');
+      await userEvent.type(screen.getByLabelText('Balance owed'), '10000');
+      await userEvent.type(screen.getByLabelText('Interest rate (APR %)'), '6.5');
+      await userEvent.type(screen.getByLabelText('Minimum payment'), '300');
+      await userEvent.type(screen.getByLabelText('Planned payment'), '400');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(onSubmit).toHaveBeenCalledWith({
+        name: 'Car loan',
+        amountKind: 'fixed',
+        categoryId: 'cat-internet',
+        schedule: { kind: 'monthlyOnDay', day: 4 },
+        autoPay: false,
+        graceDays: 0,
+        notes: '',
+        balanceCents: 1_000_000,
+        aprPercent: 6.5,
+        minimumPaymentCents: 30_000,
+        plannedPaymentCents: 40_000,
+      });
+    });
+
+    it('stops a planned payment below the minimum', async () => {
+      const onSubmit = vi.fn();
+      renderDebt(onSubmit);
+      await userEvent.type(screen.getByLabelText('Name'), 'Card');
+      await userEvent.type(screen.getByLabelText('Balance owed'), '2000');
+      await userEvent.type(screen.getByLabelText('Interest rate (APR %)'), '24');
+      await userEvent.type(screen.getByLabelText('Minimum payment'), '50');
+      await userEvent.type(screen.getByLabelText('Planned payment'), '25');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(
+        screen.getByText('Planned payment is less than the minimum ($50.00)'),
+      ).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('asks for an interest rate between 0 and 100', async () => {
+      renderDebt();
+      await userEvent.type(screen.getByLabelText('Interest rate (APR %)'), '120');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.getByText('Enter a rate from 0 to 100')).toBeInTheDocument();
+    });
   });
 });

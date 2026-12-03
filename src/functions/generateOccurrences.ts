@@ -1,4 +1,4 @@
-import type { Bill, BillOccurrence, Schedule } from '../data/schemas';
+import type { Bill, BillOccurrence, Debt, Schedule } from '../data/schemas';
 import { createOccurrenceId } from './createId';
 import { findPeriodForDate } from './findPeriodForDate';
 import type { PeriodDates } from './generatePayPeriods';
@@ -37,8 +37,12 @@ export type ExistingOccurrence = Pick<
   'id' | 'itemId' | 'originalDueDate' | 'deleted'
 >;
 
-export function toScheduledItem(bill: Bill): ScheduledItem {
-  return { ...bill, kind: 'bill' };
+/** A debt's payments use its planned payment as the amount. */
+export function toScheduledItem(item: Bill | Debt): ScheduledItem {
+  if ('balanceCents' in item) {
+    return { ...item, kind: 'debt', amountCents: item.plannedPaymentCents };
+  }
+  return { ...item, kind: 'bill' };
 }
 
 /** Every due date of the item inside the given pay periods, placed in the period containing it. */

@@ -1,0 +1,134 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  useBillOccurrencesStore,
+  useCategoriesStore,
+  useDebtsStore,
+} from '../../data/stores/entityStores';
+import { DebtsSection } from './DebtsSection';
+
+const actions = vi.hoisted(() => ({
+  saveDebt: vi.fn(),
+  removeDebt: vi.fn(),
+  hasFutureUnpaidOccurrences: vi.fn(),
+}));
+vi.mock('../../data/stores/debtActions', () => actions);
+vi.mock('../../data/stores/billActions', () => actions);
+
+const meta = {
+  deleted: false,
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  updatedBy: 'nate@example.com',
+};
+const car = {
+  ...meta,
+  id: 'car',
+  name: 'Car loan',
+  categoryId: 'cat-car',
+  amountKind: 'fixed',
+  autoPay: false,
+  graceDays: 0,
+  schedule: { kind: 'monthlyOnDay', day: 10 },
+  endDate: null,
+  notes: '',
+  active: true,
+  balanceCents: 1_000_000,
+  aprPercent: 6,
+  minimumPaymentCents: 30_000,
+  plannedPaymentCents: 50_000,
+} as const;
+
+describe('DebtsSection', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useDebtsStore.setState({ byId: {} });
+    useBillOccurrencesStore.setState({ byId: {} });
+    useCategoriesStore.setState({
+      byId: { 'cat-car': { ...meta, id: 'cat-car', name: 'Car payment', archived: false } },
+    });
+  });
+
+  it('explains what to do when there are no debts', () => {
+    render(<DebtsSection />);
+    expect(screen.getByText('No debts yet')).toBeInTheDocument();
+  });
+
+  it('shows each debt’s balance and how much is paid down', () => {
+    useDebtsStore.setState({ byId: { car } });
+    useBillOccurrencesStore.setState({
+      byId: {
+        car_1: {
+          ...meta,
+          id: 'car_1',
+          itemId: 'car',
+          itemKind: 'debt',
+          name: 'Car loan',
+          categoryId: 'cat-car',
+          periodId: 'pay-2026-12-04',
+          dueDate: '2026-12-10',
+          originalDueDate: '2026-12-10',
+          plannedAmountCents: 50_000,
+          actualAmountCents: null,
+          isPaid: true,
+          paidDate: '2026-12-10',
+          paidBy: 'nate@example.com',
+          locked: false,
+          notes: '',
+        },
+      },
+    });
+    render(<DebtsSection />);
+    expect(screen.getByText('$10,000.00 left')).toBeInTheDocument();
+    expect(screen.getByRole('meter', { name: 'Car loan' })).toHaveAttribute(
+      'aria-valuetext',
+      '$500.00 of $10,500.00 paid',
+    );
+  });
+
+  it('adds a debt', async () => {
+    render(<DebtsSection />);
+    await userEvent.click(screen.getByRole('button', { name: 'Add debt' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Name'), 'Student loan');
+    await userEvent.type(within(dialog).getByLabelText('Balance owed'), '5000');
+    await userEvent.type(within(dialog).getByLabelText('Interest rate (APR %)'), '4');
+    await userEvent.type(within(dialog).getByLabelText('Minimum payment'), '100');
+    await userEvent.type(within(dialog).getByLabelText('Planned payment'), '150');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add debt' }));
+    expect(actions.saveDebt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Student loan',
+        balanceCents: 500_000,
+        aprPercent: 4,
+        plannedPaymentCents: 15_000,
+        endDate: null,
+      }),
+    );
+  });
+
+  it('asks whether to update future unpaid payments after a change', async () => {
+    actions.hasFutureUnpaidOccurrences.mockReturnValue(true);
+    useDebtsStore.setState({ byId: { car } });
+    render(<DebtsSection />);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Car loan' }));
+    const planned = within(screen.getByRole('dialog')).getByLabelText('Planned payment');
+    await userEvent.clear(planned);
+    await userEvent.type(planned, '600');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(actions.saveDebt).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Update future payments' }));
+    expect(actions.saveDebt).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'car', plannedPaymentCents: 60_000 }),
+      { updateFuture: true },
+    );
+  });
+
+  it('removes a debt', async () => {
+    useDebtsStore.setState({ byId: { car } });
+    render(<DebtsSection />);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Car loan' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(actions.removeDebt).toHaveBeenCalledWith('car');
+  });
+});

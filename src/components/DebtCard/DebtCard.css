@@ -1,0 +1,54 @@
+.debt-card {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+  padding: var(--space-16);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.debt-card .progress-meter,
+.debt-card__payoff {
+  grid-column: 1 / -1;
+}
+
+.debt-card__name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.debt-card__balance {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.debt-card__rate {
+  justify-self: end;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.debt-card__payoff {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.debt-card--paidOff .debt-card__payoff {
+  color: var(--color-success-text);
+}
+
+.debt-card--never {
+  border-color: var(--color-danger-text);
+  background: var(--color-danger-subtle);
+}
+
+.debt-card--never .debt-card__payoff {
+  color: var(--color-danger-text);
+}

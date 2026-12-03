@@ -41,3 +41,39 @@ export const WithErrors: Story = {
     await expect(canvas.getByText('Give this bill a name')).toBeInTheDocument();
   },
 };
+export const NewDebt: Story = { args: { kind: 'debt', submitLabel: 'Add debt' } };
+export const EditDebt: Story = {
+  args: {
+    kind: 'debt',
+    submitLabel: 'Save changes',
+    initialValues: {
+      name: 'Car loan',
+      categoryId: 'cat-internet',
+      schedule: { kind: 'monthlyOnDay', day: 10 },
+      balanceCents: 1_250_000,
+      aprPercent: 6.5,
+      minimumPaymentCents: 30_000,
+      plannedPaymentCents: 40_000,
+      autoPay: true,
+    },
+    onCancel: () => undefined,
+    onDelete: () => undefined,
+  },
+};
+export const DebtBelowMinimum: Story = {
+  args: {
+    kind: 'debt',
+    initialValues: {
+      name: 'Credit card',
+      balanceCents: 200_000,
+      aprPercent: 24,
+      minimumPaymentCents: 5_000,
+      plannedPaymentCents: 2_500,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
+    await expect(canvas.getByText(/less than the minimum/)).toBeInTheDocument();
+  },
+};

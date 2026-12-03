@@ -5,7 +5,8 @@ import { MoneyField } from '../../components/MoneyField';
 import { Select } from '../../components/Select';
 import { Switch } from '../../components/Switch';
 import { TextField } from '../../components/TextField';
-import type { Bill, Schedule } from '../../data/schemas';
+import type { Bill, Debt, Schedule } from '../../data/schemas';
+import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
 import { latestSafePayDate } from '../../functions/latestSafePayDate';
 import { listScheduleDates } from '../../functions/listScheduleDates';
@@ -26,16 +27,44 @@ export type BillFormValues = Pick<
   | 'notes'
 >;
 
-export interface BillFormProps {
+export type DebtFormValues = Pick<
+  Debt,
+  | 'name'
+  | 'amountKind'
+  | 'categoryId'
+  | 'schedule'
+  | 'autoPay'
+  | 'graceDays'
+  | 'notes'
+  | 'balanceCents'
+  | 'aprPercent'
+  | 'minimumPaymentCents'
+  | 'plannedPaymentCents'
+>;
+
+interface SharedProps {
   categories: readonly { id: string; name: string }[];
-  initialValues?: Partial<BillFormValues>;
   /** Today, used as the starting date. */
   today: string;
   submitLabel?: string;
-  onSubmit: (values: BillFormValues) => void;
   onCancel?: () => void;
   onDelete?: () => void;
 }
+
+interface BillModeProps extends SharedProps {
+  kind?: 'bill';
+  initialValues?: Partial<BillFormValues>;
+  onSubmit: (values: BillFormValues) => void;
+}
+
+/** Debt mode: adds balance, interest rate, and minimum payment; the amount is the planned payment. */
+interface DebtModeProps extends SharedProps {
+  kind: 'debt';
+  initialValues?: Partial<DebtFormValues>;
+  onSubmit: (values: DebtFormValues) => void;
+}
+
+export type BillFormProps = BillModeProps | DebtModeProps;
 
 const TYPE_OPTIONS = [
   { value: 'bill', label: 'Bill' },
@@ -55,19 +84,35 @@ function graceExample(schedule: Schedule, graceDays: number, today: string): str
   );
 }
 
-/** Add or edit a bill or planned expense: amount, category, schedule, auto-pay, and grace days. */
-export function BillForm({
-  categories,
-  initialValues,
-  today,
-  submitLabel = 'Save',
-  onSubmit,
-  onCancel,
-  onDelete,
-}: BillFormProps) {
-  const [type, setType] = useState<Bill['type']>(initialValues?.type ?? 'bill');
+function parseRate(text: string): number | null {
+  const rate = Number(text.trim());
+  return text.trim() && Number.isFinite(rate) && rate >= 0 && rate <= 100 ? rate : null;
+}
+
+/**
+ * Add or edit a bill or planned expense: amount, category, schedule, auto-pay, and grace days.
+ * With `kind="debt"` it edits a debt instead.
+ */
+export function BillForm(props: BillFormProps) {
+  const { categories, today, submitLabel = 'Save', onCancel, onDelete } = props;
+  const isDebt = props.kind === 'debt';
+  const billValues: Partial<BillFormValues> =
+    props.kind === 'debt' ? {} : (props.initialValues ?? {});
+  const debtValues: Partial<DebtFormValues> =
+    props.kind === 'debt' ? (props.initialValues ?? {}) : {};
+  const initialValues = props.initialValues;
+  const [type, setType] = useState<Bill['type']>(billValues.type ?? 'bill');
   const [name, setName] = useState(initialValues?.name ?? '');
-  const [amountCents, setAmountCents] = useState<number | null>(initialValues?.amountCents ?? null);
+  const [amountCents, setAmountCents] = useState<number | null>(
+    (isDebt ? debtValues.plannedPaymentCents : billValues.amountCents) ?? null,
+  );
+  const [balanceCents, setBalanceCents] = useState<number | null>(debtValues.balanceCents ?? null);
+  const [rateText, setRateText] = useState(
+    debtValues.aprPercent === undefined ? '' : String(debtValues.aprPercent),
+  );
+  const [minimumCents, setMinimumCents] = useState<number | null>(
+    debtValues.minimumPaymentCents ?? null,
+  );
   const [isEstimated, setIsEstimated] = useState(initialValues?.amountKind === 'estimated');
   const [categoryId, setCategoryId] = useState(
     initialValues?.categoryId ?? categories[0]?.id ?? '',
@@ -80,8 +125,20 @@ export function BillForm({
   const [notes, setNotes] = useState(initialValues?.notes ?? '');
   const [showErrors, setShowErrors] = useState(false);
 
-  const nameError = name.trim() ? undefined : 'Give this bill a name';
-  const amountError = amountCents === null ? 'Enter an amount' : undefined;
+  const nameError = name.trim() ? undefined : `Give this ${isDebt ? 'debt' : 'bill'} a name`;
+  const amountError =
+    amountCents === null
+      ? 'Enter an amount'
+      : isDebt && minimumCents !== null && amountCents < minimumCents
+        ? `Planned payment is less than the minimum (${formatMoney(minimumCents)})`
+        : undefined;
+  const aprPercent = parseRate(rateText);
+  const debtErrors = {
+    balance: balanceCents === null ? 'Enter the balance owed' : undefined,
+    rate: aprPercent === null ? 'Enter a rate from 0 to 100' : undefined,
+    minimum: minimumCents === null ? 'Enter the minimum payment' : undefined,
+  };
+  const hasDebtError = isDebt && Object.values(debtErrors).some(Boolean);
   const categoryError = categoryId ? undefined : 'Add a category first (More → Categories)';
   const graceOptions = [...new Set([...GRACE_DAY_CHOICES, graceDays])]
     .sort((a, b) => a - b)
@@ -104,11 +161,30 @@ export function BillForm({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (nameError || amountError || categoryError || amountCents === null) {
+    if (nameError || amountError || categoryError || hasDebtError || amountCents === null) {
       setShowErrors(true);
       return;
     }
-    onSubmit({
+    const shared = {
+      name: name.trim(),
+      categoryId,
+      schedule,
+      autoPay,
+      graceDays,
+      notes: notes.trim(),
+    };
+    if (props.kind === 'debt') {
+      props.onSubmit({
+        ...shared,
+        amountKind: 'fixed',
+        balanceCents: balanceCents ?? 0,
+        aprPercent: aprPercent ?? 0,
+        minimumPaymentCents: minimumCents ?? 0,
+        plannedPaymentCents: amountCents,
+      });
+      return;
+    }
+    props.onSubmit({
       type,
       name: name.trim(),
       amountCents,
@@ -123,26 +199,57 @@ export function BillForm({
 
   return (
     <form className="bill-form" onSubmit={handleSubmit} noValidate>
-      <ChoiceGroup label="Type" options={TYPE_OPTIONS} value={type} onChange={changeType} />
+      {!isDebt && (
+        <ChoiceGroup label="Type" options={TYPE_OPTIONS} value={type} onChange={changeType} />
+      )}
       <TextField
         label="Name"
         value={name}
         onChange={setName}
-        placeholder={type === 'bill' ? 'Internet' : 'Christmas gifts'}
+        placeholder={isDebt ? 'Car loan' : type === 'bill' ? 'Internet' : 'Christmas gifts'}
         errorMessage={showErrors ? nameError : undefined}
       />
+      {isDebt && (
+        <>
+          <MoneyField
+            label="Balance owed"
+            valueCents={balanceCents}
+            onChange={setBalanceCents}
+            errorMessage={showErrors ? debtErrors.balance : undefined}
+          />
+          <TextField
+            label="Interest rate (APR %)"
+            value={rateText}
+            onChange={setRateText}
+            inputMode="decimal"
+            placeholder="6.5"
+            errorMessage={showErrors ? debtErrors.rate : undefined}
+          />
+          <MoneyField
+            label="Minimum payment"
+            valueCents={minimumCents}
+            onChange={setMinimumCents}
+            errorMessage={showErrors ? debtErrors.minimum : undefined}
+          />
+        </>
+      )}
       <div className="bill-form__group">
         <MoneyField
-          label="Amount"
+          label={isDebt ? 'Planned payment' : 'Amount'}
+          description={
+            isDebt ? 'What you plan to pay each time. Can be more than the minimum.' : undefined
+          }
           valueCents={amountCents}
           onChange={setAmountCents}
           errorMessage={showErrors ? amountError : undefined}
         />
-        <Switch
-          label="This amount changes each time (estimated)"
-          isSelected={isEstimated}
-          onChange={setIsEstimated}
-        />
+        {!isDebt && (
+          <Switch
+            label="This amount changes each time (estimated)"
+            isSelected={isEstimated}
+            onChange={setIsEstimated}
+          />
+        )}
       </div>
       <Select
         label="Category"

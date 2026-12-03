@@ -3,10 +3,19 @@ import { listAutoPayDue, PAID_BY_AUTO, PAID_BY_UNDONE } from '../../functions/li
 import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
 import type { BillOccurrence } from '../schemas';
 import { getCurrentUserEmail } from '../storage/currentUser';
+import { updateDebtBalance } from './debtActions';
 import { useBillOccurrencesStore, useBillsStore, useDebtsStore } from './entityStores';
 import { listPeriods, listVisible } from './listPeriods';
 
 const findOccurrence = (id: string) => useBillOccurrencesStore.getState().byId[id];
+
+/** Saves a change to one occurrence, keeping a debt's balance in step with its payments. */
+async function saveOccurrence(next: BillOccurrence): Promise<BillOccurrence> {
+  const before = findOccurrence(next.id);
+  const saved = await useBillOccurrencesStore.getState().save(next);
+  await updateDebtBalance(before, saved);
+  return saved;
+}
 
 export interface PaymentDetails {
   /** Leave out to keep the amount already recorded. */
@@ -23,7 +32,7 @@ export async function markOccurrencePaid(
 ): Promise<void> {
   const occurrence = findOccurrence(id);
   if (!occurrence) return;
-  await useBillOccurrencesStore.getState().save({
+  await saveOccurrence({
     ...occurrence,
     isPaid: true,
     paidDate: paidDate ?? today,
@@ -37,9 +46,7 @@ export async function markOccurrencePaid(
 export async function markOccurrenceUnpaid(id: string): Promise<void> {
   const occurrence = findOccurrence(id);
   if (!occurrence) return;
-  await useBillOccurrencesStore
-    .getState()
-    .save({ ...occurrence, isPaid: false, paidDate: null, paidBy: PAID_BY_UNDONE });
+  await saveOccurrence({ ...occurrence, isPaid: false, paidDate: null, paidBy: PAID_BY_UNDONE });
 }
 
 /**
@@ -87,7 +94,7 @@ export async function saveOccurrenceDetails(
     : occurrence.isPaid
       ? PAID_BY_UNDONE
       : occurrence.paidBy;
-  await useBillOccurrencesStore.getState().save({
+  await saveOccurrence({
     ...placed,
     isPaid: details.isPaid,
     actualAmountCents: details.actualAmountCents,
@@ -108,12 +115,12 @@ export function listAutoPayItemIds(): Set<string> {
 
 /** Marks due auto-pay bills paid on their due date. Returns the bills it marked. */
 export async function applyAutoPay(today: PlainDate = todayPlainDate()): Promise<BillOccurrence[]> {
-  const store = useBillOccurrencesStore.getState();
-  const due = listAutoPayDue(Object.values(store.byId), listAutoPayItemIds(), today);
+  const occurrences = Object.values(useBillOccurrencesStore.getState().byId);
+  const due = listAutoPayDue(occurrences, listAutoPayItemIds(), today);
   const paid: BillOccurrence[] = [];
   for (const occurrence of due) {
     paid.push(
-      await store.save({
+      await saveOccurrence({
         ...occurrence,
         isPaid: true,
         paidDate: occurrence.dueDate,

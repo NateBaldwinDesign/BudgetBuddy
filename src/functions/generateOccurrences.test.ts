@@ -82,4 +82,18 @@ describe('generateOccurrences', () => {
     });
     expect(generateOccurrences(gifts, periods, []).map((d) => d.periodId)).toEqual(['p2']);
   });
+
+  it('uses a debt’s planned payment as the amount', () => {
+    const car = {
+      ...internet,
+      id: 'car',
+      balanceCents: 1_000_000,
+      aprPercent: 6,
+      minimumPaymentCents: 30_000,
+      plannedPaymentCents: 40_000,
+    };
+    expect(generateOccurrences(toScheduledItem(car), periods, [])[0]).toEqual(
+      expect.objectContaining({ itemKind: 'debt', plannedAmountCents: 40_000 }),
+    );
+  });
 });

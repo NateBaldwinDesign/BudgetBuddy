@@ -7,8 +7,8 @@ import {
 } from '../../functions/generateOccurrences';
 import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
 import { regenerateFutureOccurrences } from '../../functions/regenerateFutureOccurrences';
-import type { Bill, EntityInput } from '../schemas';
-import { useBillOccurrencesStore, useBillsStore } from './entityStores';
+import type { Bill, Debt, EntityInput } from '../schemas';
+import { useBillOccurrencesStore, useBillsStore, useDebtsStore } from './entityStores';
 import { listPeriods, listVisible } from './listPeriods';
 
 const toOccurrence = (draft: OccurrenceDraft): EntityInput<'billOccurrences'> => ({
@@ -21,12 +21,16 @@ const toOccurrence = (draft: OccurrenceDraft): EntityInput<'billOccurrences'> =>
   notes: '',
 });
 
-/** Adds bills for upcoming pay periods that don't have them yet. */
+/** Adds bills and debt payments for upcoming pay periods that don't have them yet. */
 export async function fillBillOccurrences(periods: readonly PeriodDates[]): Promise<void> {
   const store = useBillOccurrencesStore.getState();
   const existing = Object.values(store.byId);
-  for (const bill of listVisible(useBillsStore.getState().byId)) {
-    for (const draft of generateOccurrences(toScheduledItem(bill), periods, existing)) {
+  const items = [
+    ...listVisible(useBillsStore.getState().byId),
+    ...listVisible(useDebtsStore.getState().byId),
+  ];
+  for (const item of items) {
+    for (const draft of generateOccurrences(toScheduledItem(item), periods, existing)) {
       await store.save(toOccurrence(draft));
     }
   }
@@ -60,7 +64,7 @@ export async function saveBill(
   const billsStore = useBillsStore.getState();
   const previous = billsStore.byId[bill.id];
   const saved = await billsStore.save(bill);
-  if (previous && updateFuture) await syncOccurrences(previous, saved, today);
+  if (previous && updateFuture) await syncFutureOccurrences(previous, saved, today);
   await fillBillOccurrences(listPeriods().filter((period) => period.endDate >= today));
   return saved;
 }
@@ -71,10 +75,15 @@ export async function removeBill(id: string, today: PlainDate = todayPlainDate()
   const previous = billsStore.byId[id];
   if (!previous) return;
   await billsStore.remove(id);
-  await syncOccurrences(previous, { ...previous, deleted: true }, today);
+  await syncFutureOccurrences(previous, { ...previous, deleted: true }, today);
 }
 
-async function syncOccurrences(previous: Bill, next: Bill, today: PlainDate): Promise<void> {
+/** Brings an edited (or removed) bill's or debt's future unpaid occurrences in line with it. */
+export async function syncFutureOccurrences(
+  previous: Bill | Debt,
+  next: Bill | Debt,
+  today: PlainDate,
+): Promise<void> {
   const store = useBillOccurrencesStore.getState();
   const changes = regenerateFutureOccurrences(
     toScheduledItem(previous),
@@ -88,7 +97,7 @@ async function syncOccurrences(previous: Bill, next: Bill, today: PlainDate): Pr
   for (const draft of changes.add) await store.save(toOccurrence(draft));
 }
 
-/** Whether editing this bill would change any future unpaid due dates (so we should ask). */
+/** Whether editing this bill or debt would change any future unpaid due dates (so we should ask). */
 export function hasFutureUnpaidOccurrences(billId: string, today: PlainDate = todayPlainDate()) {
   return listVisible(useBillOccurrencesStore.getState().byId).some(
     (occurrence) =>

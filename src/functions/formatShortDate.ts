@@ -14,3 +14,8 @@ export function formatDateRange(startDate: PlainDate, endDate: PlainDate): strin
   const withYear = (date: PlainDate) => format(fromPlainDate(date), 'MMM d, yyyy');
   return `${withYear(startDate)} – ${withYear(endDate)}`;
 }
+
+/** "2029-03-10" → "Mar 2029". */
+export function formatMonthYear(date: PlainDate): string {
+  return format(fromPlainDate(date), 'MMM yyyy');
+}
