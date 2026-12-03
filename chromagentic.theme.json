@@ -1,0 +1,85 @@
+{
+  "$schema": "./node_modules/chromagentic/assets/theme.schema.json",
+  "colors": {
+    "sand": "oklch(55% 0.02 70)",
+    "forest": "oklch(45% 0.08 155)",
+    "plum": "oklch(45% 0.07 340)"
+  },
+  "background": {
+    "color": "sand"
+  },
+  "needs": {
+    "sand": ["subtle-background", "divider", "control-outline", 4.5, "body-text"],
+    "forest": [
+      {
+        "use": "solid-fill",
+        "states": ["hover", "active"]
+      },
+      "focus-indicator",
+      "subtle-background",
+      "body-text"
+    ],
+    "plum": [
+      {
+        "use": "solid-fill",
+        "states": ["hover", "active"]
+      },
+      "subtle-background",
+      "body-text"
+    ],
+    "status-error": [
+      {
+        "use": "body-text",
+        "contrast": 5.5
+      },
+      "subtle-background"
+    ],
+    "status-success": [
+      {
+        "use": "body-text",
+        "contrast": 5.5
+      },
+      "subtle-background"
+    ],
+    "status-warning": [
+      {
+        "use": "body-text",
+        "contrast": 5.5
+      },
+      "subtle-background"
+    ],
+    "status-info": [
+      {
+        "use": "body-text",
+        "contrast": 5.5
+      },
+      "subtle-background"
+    ]
+  },
+  "status": true,
+  "polarityCompensation": 0.15,
+  "modes": {
+    "light": {
+      "backgroundLightness": 0.985
+    },
+    "dark": {
+      "backgroundLightness": 0.17
+    },
+    "light-high-contrast": {
+      "backgroundLightness": 1,
+      "contrastMultiplier": 2.5
+    },
+    "dark-high-contrast": {
+      "backgroundLightness": 0.1,
+      "contrastMultiplier": 2.5
+    },
+    "light-low-contrast": {
+      "backgroundLightness": 0.97,
+      "contrastMultiplier": 0.6
+    },
+    "dark-low-contrast": {
+      "backgroundLightness": 0.2,
+      "contrastMultiplier": 0.6
+    }
+  }
+}

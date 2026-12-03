@@ -1,0 +1,92 @@
+{
+  "pairs": [
+    {
+      "foreground": "--color-sand-1200",
+      "background": "--color-surface-background",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-sand-1200",
+      "background": "--color-surface-raised",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-sand-1200",
+      "background": "--color-surface-floating",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-sand-950",
+      "background": "--color-surface-raised",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-sand-740",
+      "background": "--color-surface-raised",
+      "use": "control-outline"
+    },
+    {
+      "foreground": "--color-forest-1200",
+      "background": "--color-surface-raised",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-forest-740",
+      "background": "--color-surface-raised",
+      "use": "focus-indicator"
+    },
+    {
+      "foreground": "--color-forest-on-1100",
+      "background": "--color-forest-1100",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-forest-on-1100",
+      "background": "--color-forest-1200",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-forest-on-1100",
+      "background": "--color-forest-1300",
+      "use": "body-text"
+    },
+    { "foreground": "--color-plum-on-1100", "background": "--color-plum-1100", "use": "body-text" },
+    { "foreground": "--color-forest-1200", "background": "--color-forest-100", "use": "body-text" },
+    { "foreground": "--color-plum-1200", "background": "--color-plum-100", "use": "body-text" },
+    {
+      "foreground": "--color-status-info-1000",
+      "background": "--color-status-info-100",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-status-warning-1300",
+      "background": "--color-status-warning-100",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-status-error-1000",
+      "background": "--color-status-error-100",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-status-success-1600",
+      "background": "--color-status-success-100",
+      "use": "body-text"
+    },
+    {
+      "foreground": "--color-status-info-1000",
+      "background": "--color-surface-raised",
+      "use": "icon"
+    },
+    {
+      "foreground": "--color-status-warning-1300",
+      "background": "--color-surface-raised",
+      "use": "icon"
+    },
+    {
+      "foreground": "--color-status-error-1000",
+      "background": "--color-surface-raised",
+      "use": "icon"
+    }
+  ]
+}

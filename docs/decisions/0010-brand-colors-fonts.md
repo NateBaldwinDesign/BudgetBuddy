@@ -15,3 +15,9 @@ Matches the brand words: calm, friendly, reliable, unassuming. Self-hosted fonts
 
 - Cool gray base / blue accent: felt more corporate.
 - Google Fonts CDN: doesn't work offline, privacy concerns.
+
+## Notes
+
+- Key colors: sand `oklch(55% 0.02 70)`, forest `oklch(45% 0.08 155)`, plum `oklch(45% 0.07 340)`. Polarity compensation 0.15 (text-heavy, money-focused).
+- Status text targets 5.5:1 so it also reads well on its own tinted background.
+- Personalized lightness/contrast sliders (Chromagentic runtime) are **not** included; people choose light/dark/system and regular/high/low contrast in Settings. Can be added later.

@@ -25,7 +25,7 @@ The `<html>` element carries `data-theme="light|dark"` (or none = follow system)
 
 - Spacing scale: `--space-4, -8, -12, -16, -24, -32, -48, -64`. Use **32+ between major regions**.
 - Type: `--font-heading` (Fraunces), `--font-body` (Inter). Money uses `.money` / `font-variant-numeric: tabular-nums`. Sizes `--text-sm … --text-3xl` grow with screen size via `clamp()`.
-- Colors: use **semantic** names from `theme.css` (`--color-text`, `--color-surface`, `--color-accent-fill`, `--color-info-…`). Add a new semantic name only if none fits; if a new color is needed, add a need to `chromagentic.theme.json` and regenerate.
+- Colors: use **semantic** names from `theme.css` (`--color-text`, `--color-text-muted`, `--color-surface`, `--color-border`, `--color-accent-fill`, `--color-on-accent`, `--color-secondary-…`, `--color-info-text`, `--color-warning-subtle`, …). Add a new semantic name only if none fits; if a new color is needed, add a need to `chromagentic.theme.json` and regenerate.
 - Status (info 75%, warning 90%, danger 98%+, success) always pairs color with an icon or text.
 - Check new foreground/background pairs with `npx chromagentic check-pairs`.
 
@@ -35,7 +35,11 @@ The `<html>` element carries `data-theme="light|dark"` (or none = follow system)
 .limit-card {
   padding: var(--space-24);
   border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
+  background: var(--color-surface);
   color: var(--color-text);
 }
 ```
+
+## Adding a color pair
+
+When a component puts a new foreground on a new background, add the pair (generated names) to `src/primitives/colorPairs.json`. `tokens.test.ts` runs `check-pairs` on it for every regular and high-contrast scheme. Low-contrast schemes are an opt-in personal choice and may go below WCAG on purpose.
