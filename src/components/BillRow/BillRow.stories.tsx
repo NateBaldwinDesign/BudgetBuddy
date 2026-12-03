@@ -1,0 +1,26 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { BillRow } from './BillRow';
+
+const meta = {
+  title: 'Components/BillRow',
+  component: BillRow,
+  args: { name: 'Internet', dueDate: '2026-12-10', amountCents: 7500, categoryName: 'Internet' },
+  decorators: [
+    (Story) => (
+      <ul style={{ margin: 0, padding: 0 }}>
+        <Story />
+      </ul>
+    ),
+  ],
+} satisfies Meta<typeof BillRow>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Unpaid: Story = {};
+export const Paid: Story = { args: { isPaid: true } };
+export const AutoPay: Story = { args: { isAutoPay: true } };
+export const Estimated: Story = {
+  args: { name: 'Electric', amountCents: 14000, isEstimated: true },
+};
+export const Overdue: Story = { args: { isOverdue: true } };
+export const Locked: Story = { args: { isLocked: true } };

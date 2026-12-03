@@ -1,0 +1,15 @@
+.bill-form {
+  display: grid;
+  gap: var(--space-24);
+}
+
+.bill-form__group {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.bill-form__actions {
+  display: grid;
+  gap: var(--space-12);
+  margin-block-start: var(--space-8);
+}

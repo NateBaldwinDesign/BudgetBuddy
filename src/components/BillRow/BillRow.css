@@ -1,0 +1,10 @@
+.bill-row__details {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.bill-row__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}

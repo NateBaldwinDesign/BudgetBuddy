@@ -15,6 +15,7 @@ import { INCOME_SOURCE_LABELS } from '../../functions/incomeSourceLabels';
 import { todayPlainDate } from '../../functions/plainDate';
 import { IncomeForm, type IncomeFormValues } from '../../patterns/IncomeForm';
 import { IncomePaymentSheet } from './IncomePaymentSheet';
+import { PeriodBills } from './PeriodBills';
 import './PaycheckPage.css';
 
 function usePeriods() {
@@ -111,6 +112,7 @@ export function PaycheckPage() {
           Add one-off income
         </Button>
       </section>
+      <PeriodBills periodId={periodId} today={today} />
       <IncomePaymentSheet entry={editing} onClose={() => setEditingId(null)} />
       <BottomSheet
         title="Add one-off income"

@@ -6,7 +6,7 @@ import { generatePayPeriods } from '../../functions/generatePayPeriods';
 import { movePaycheckDate } from '../../functions/movePaycheckDate';
 import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
 import { updateIncomeEntriesForSource } from '../../functions/updateIncomeEntriesForSource';
-import type { EntityInput, IncomeEntry, IncomeSource, PayPeriod } from '../schemas';
+import type { EntityInput, IncomeEntry, IncomeSource } from '../schemas';
 import { DEFAULT_SETTINGS } from '../sync/createBudgetSpreadsheet';
 import {
   useIncomeEntriesStore,
@@ -14,19 +14,13 @@ import {
   usePayPeriodsStore,
   useSettingsStore,
 } from './entityStores';
-
-const visible = <Row extends { deleted: boolean }>(byId: Record<string, Row>) =>
-  Object.values(byId).filter((row) => !row.deleted);
+import { fillBillOccurrences, placeOccurrencesInPeriods } from './billActions';
+import { listPeriods, listVisible } from './listPeriods';
 
 function periodLengthDays(): number {
   const value = useSettingsStore.getState().byId.payPeriodDays?.value;
   return Number(value ?? DEFAULT_SETTINGS.payPeriodDays) || 14;
 }
-
-const listPeriods = (): PayPeriod[] =>
-  visible(usePayPeriodsStore.getState().byId).sort((a, b) =>
-    a.startDate.localeCompare(b.startDate),
-  );
 
 /**
  * Fills in pay periods about 6 months ahead, then the expected income for them.
@@ -46,18 +40,19 @@ export async function fillUpcoming(today: PlainDate = todayPlainDate()): Promise
   const openPeriods = listPeriods().filter((period) => period.endDate >= today);
   const entriesStore = useIncomeEntriesStore.getState();
   const existing = Object.values(entriesStore.byId);
-  for (const source of visible(useIncomeSourcesStore.getState().byId)) {
+  for (const source of listVisible(useIncomeSourcesStore.getState().byId)) {
     for (const draft of generateIncomeEntries(source, openPeriods, existing)) {
       await entriesStore.save(draft);
     }
   }
+  await fillBillOccurrences(openPeriods);
 }
 
 /** Puts each income payment in the pay period that contains its date (after paydays change). */
 async function placeIncomeInPeriods(): Promise<void> {
   const periods = listPeriods();
   const entriesStore = useIncomeEntriesStore.getState();
-  for (const entry of visible(entriesStore.byId)) {
+  for (const entry of listVisible(entriesStore.byId)) {
     const period = findPeriodForDate(entry.date, periods);
     if (period && period.id !== entry.periodId)
       await entriesStore.save({ ...entry, periodId: period.id });
@@ -76,12 +71,13 @@ export async function movePaycheck(periodId: string, newDate: PlainDate): Promis
     if (saved) await periodsStore.save({ ...saved, ...period });
   }
   const entriesStore = useIncomeEntriesStore.getState();
-  for (const entry of visible(entriesStore.byId)) {
+  for (const entry of listVisible(entriesStore.byId)) {
     if (entry.source === 'paycheck' && entry.date === oldStart) {
       await entriesStore.save({ ...entry, date: newDate });
     }
   }
   await placeIncomeInPeriods();
+  await placeOccurrencesInPeriods();
   return null;
 }
 
@@ -204,12 +200,13 @@ export async function applyPayCalendarDates(
   }
   const paydays = new Set(listPeriods().map((period) => period.startDate));
   const entriesStore = useIncomeEntriesStore.getState();
-  for (const entry of visible(entriesStore.byId)) {
+  for (const entry of listVisible(entriesStore.byId)) {
     const isOldPaycheck = entry.source === 'paycheck' && entry.sourceId && !entry.isReceived;
     if (isOldPaycheck && entry.date > today && !paydays.has(entry.date)) {
       await entriesStore.remove(entry.id);
     }
   }
   await placeIncomeInPeriods();
+  await placeOccurrencesInPeriods();
   await fillUpcoming(today);
 }

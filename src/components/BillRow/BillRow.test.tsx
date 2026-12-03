@@ -1,0 +1,40 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { BillRow } from './BillRow';
+
+const renderRow = (props: Partial<Parameters<typeof BillRow>[0]> = {}) =>
+  render(
+    <ul>
+      <BillRow name="Internet" dueDate="2026-12-10" amountCents={7500} {...props} />
+    </ul>,
+  );
+
+describe('BillRow', () => {
+  it('shows the name, due date, category, and amount', () => {
+    renderRow({ categoryName: 'Internet bills' });
+    expect(screen.getByText('Internet')).toBeInTheDocument();
+    expect(screen.getByText('Due Dec 10 · Internet bills')).toBeInTheDocument();
+    expect(screen.getByText('$75.00')).toBeInTheDocument();
+  });
+
+  it('marks estimated amounts and shows status badges', () => {
+    renderRow({ isEstimated: true, isAutoPay: true, isOverdue: true, isLocked: true });
+    expect(screen.getByText('≈ $75.00')).toBeInTheDocument();
+    for (const label of ['Estimated', 'Auto-pay', 'Overdue', 'Locked'])
+      expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  it('shows Paid instead of Overdue once paid', () => {
+    renderRow({ isPaid: true, isOverdue: true });
+    expect(screen.getByText('Paid')).toBeInTheDocument();
+    expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
+  });
+
+  it('opens details when tapped', async () => {
+    const onPress = vi.fn();
+    renderRow({ onPress });
+    await userEvent.click(screen.getByRole('button', { name: /Internet/ }));
+    expect(onPress).toHaveBeenCalled();
+  });
+});
