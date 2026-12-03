@@ -1,0 +1,25 @@
+.import-page__input,
+.import-page__tabs,
+.import-page__review {
+  display: grid;
+  gap: var(--space-16);
+  margin-block-start: var(--space-region);
+}
+
+.import-page__tabs h2,
+.import-page__tabs ul,
+.import-page__tabs p {
+  margin: 0;
+}
+
+.import-page__tab-name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.import-page__note {
+  color: var(--color-text-muted);
+}
+
+.import-page__note ul {
+  margin-block-start: var(--space-8);
+}

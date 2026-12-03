@@ -1,0 +1,18 @@
+.import-review {
+  display: grid;
+  gap: var(--space-region);
+}
+
+.import-review__section {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.import-review__section h2 {
+  margin: 0;
+}
+
+.import-review__hint {
+  margin: 0 0 var(--space-8);
+  color: var(--color-text-muted);
+}

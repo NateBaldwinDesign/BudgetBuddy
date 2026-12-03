@@ -1,0 +1,40 @@
+.file-drop-field {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-12);
+  padding: var(--space-32) var(--space-16);
+  border: var(--border-width-strong) dashed var(--color-border-control);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.file-drop-field[data-drop-target] {
+  border-color: var(--color-accent-fill);
+  background: color-mix(in oklch, var(--color-accent-fill) 10%, var(--color-surface));
+}
+
+.file-drop-field[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.file-drop-field__label {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.file-drop-field__description {
+  font-size: var(--text-sm);
+}
+
+.file-drop-field--error {
+  border-color: var(--color-danger-text);
+}
+
+.file-drop-field__error {
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}

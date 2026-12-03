@@ -1,0 +1,41 @@
+November 20 Paycheck,,,,,,
+Due Date,Auto Pay? ,Amount,Company,Category,Paid?,TOTAL
+11/20,N,$200.00,Church,Faith,TRUE,
+11/20,N,$150.00,Bank Card Min Payment,Credit Cards,TRUE,
+11/21,Y,$15.00,Streaming Co,Entertainment,TRUE,
+11/21,Y,$20.00,Life Co,Life Insurance,TRUE,
+11/21,Y,$30.50,Life Co,Life Insurance,TRUE,
+11/23,Y,$80.00,Local Internet,Internet,FALSE,
+11/28,Y,$20.00,Domain Host,Misc Domain,FALSE,
+11/29,Y,$20.00,Domain Host,Misc Domain,FALSE,
+12/2,Y,$4.99,App Store,Nate's ?,FALSE,
+12/5,Y,$1.50,Small Fee,,FALSE,
+12/7,Y,,Missing Amount Co,Business,FALSE,
+,,,,,,"$1,234.56"
+,,,,,,
+GROCERIES,,,,,,
+No Date,N,"$1,000",Multiple,Groceries,,
+,,,,,,"$1,000.00"
+What has been spent,,,,,,
+GASOLINE,,,,,,
+No Date,N,$200,Gas,Vehicles,,
+,,,,,,$200.00
+What has been spent,,,,,,
+HOUSEHOLD NEEDS,,,,,,
+No Date,N,$400.00,Multple,Household Needs ,,
+,,,,,,$400
+What has been spent,,,,,,
+MISC,,,,,,
+No Date,N,$100,Date night,Entertainment,,
+No Date,N,$250,Thanksgiving,Tradition,,
+,,,,,,
+,,,,,,"$350.00"
+,,,,,Total,"$3,184.56"
+,,,,,,
+Monies ,,,,,,
+Amount,Where is it?,,,,,
+"$2,500.00",Checking,,,,,
+$300.25,Savings,,,,,
+$0.00,Venmo,,,,,
+,,,,,,
+"$2,800",Total,,,,,

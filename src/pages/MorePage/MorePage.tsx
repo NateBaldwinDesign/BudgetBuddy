@@ -85,6 +85,11 @@ export function MorePage() {
           subtitle="Paste your employer’s list of paydays"
           onPress={() => navigate('/more/pay-calendar')}
         />
+        <ListRow
+          title="Import from old sheets"
+          subtitle="Bring in bills and limits from your old pay-period tabs"
+          onPress={() => navigate('/more/import')}
+        />
       </ul>
       <BudgetSettingsSection />
       <SharingSection />

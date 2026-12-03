@@ -13,5 +13,6 @@ needs to be stored.
 estimate that's easy to correct keeps the payoff date useful without extra typing.
 
 **Rejected:**
+
 - Ask for the new balance after every payment – too much typing for something predictable.
 - Store an original balance for progress – extra field that's often unknown for older loans.

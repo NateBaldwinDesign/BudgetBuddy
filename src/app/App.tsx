@@ -22,6 +22,7 @@ const MorePage = lazy(() => import('../pages/MorePage/MorePage'));
 const SetupPage = lazy(() => import('../pages/SetupPage/SetupPage'));
 const CategoriesPage = lazy(() => import('../pages/CategoriesPage/CategoriesPage'));
 const PayCalendarPage = lazy(() => import('../pages/PayCalendarPage/PayCalendarPage'));
+const ImportPage = lazy(() => import('../pages/ImportPage/ImportPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage/NotFoundPage'));
 
 function useDisplayPreferences() {
@@ -99,6 +100,7 @@ export function App() {
             <Route path="/more" component={MorePage} />
             <Route path="/more/categories" component={CategoriesPage} />
             <Route path="/more/pay-calendar" component={PayCalendarPage} />
+            <Route path="/more/import" component={ImportPage} />
             <Route component={NotFoundPage} />
           </Switch>
         </Suspense>
