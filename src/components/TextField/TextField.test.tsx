@@ -18,4 +18,13 @@ describe('TextField', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Please add a name')).toBeInTheDocument();
   });
+
+  it('accepts several lines when multiline', async () => {
+    const onChange = vi.fn();
+    render(<TextField label="Paydays" isMultiline onChange={onChange} />);
+    const box = screen.getByLabelText('Paydays');
+    expect(box.tagName).toBe('TEXTAREA');
+    await userEvent.type(box, '12/4{enter}12/18');
+    expect(onChange).toHaveBeenLastCalledWith('12/4\n12/18');
+  });
 });

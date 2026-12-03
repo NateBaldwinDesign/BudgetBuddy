@@ -3,6 +3,7 @@ import {
   Input,
   Label,
   Text,
+  TextArea,
   TextField as AriaTextField,
   type TextFieldProps as AriaTextFieldProps,
 } from 'react-aria-components';
@@ -20,6 +21,8 @@ export interface TextFieldProps extends Omit<
   placeholder?: string;
   /** Text shown inside the box before the value, e.g. "$". */
   prefix?: string;
+  /** A taller box for several lines of text (e.g. a pasted list). */
+  isMultiline?: boolean;
 }
 
 /** A labeled single-line input with help text and an error message. Built on React Aria TextField. */
@@ -29,6 +32,7 @@ export function TextField({
   errorMessage,
   placeholder,
   prefix,
+  isMultiline = false,
   ...props
 }: TextFieldProps) {
   return (
@@ -40,7 +44,15 @@ export function TextField({
             {prefix}
           </span>
         )}
-        <Input className="text-field__input" placeholder={placeholder} />
+        {isMultiline ? (
+          <TextArea
+            className="text-field__input text-field__input--multiline"
+            placeholder={placeholder}
+            rows={6}
+          />
+        ) : (
+          <Input className="text-field__input" placeholder={placeholder} />
+        )}
       </div>
       {description && (
         <Text slot="description" className="text-field__description">

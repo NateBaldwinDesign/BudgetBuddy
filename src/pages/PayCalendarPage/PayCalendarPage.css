@@ -1,0 +1,34 @@
+.pay-calendar-page__input,
+.pay-calendar-page__preview {
+  display: grid;
+  gap: var(--space-16);
+  margin-block-start: var(--space-region);
+}
+
+.pay-calendar-page__preview h2 {
+  margin: 0;
+}
+
+.pay-calendar-page__file {
+  display: grid;
+  gap: var(--space-8);
+  min-block-size: var(--tap-target);
+}
+
+.pay-calendar-page__dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-8);
+  margin: 0;
+  padding-inline-start: var(--space-24);
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-calendar-page__note {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.pay-calendar-page__note ul {
+  margin-block: var(--space-8) 0;
+}

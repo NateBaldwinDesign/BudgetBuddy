@@ -80,6 +80,11 @@ export function MorePage() {
           subtitle="Add, rename, or archive"
           onPress={() => navigate('/more/categories')}
         />
+        <ListRow
+          title="Pay calendar"
+          subtitle="Paste your employer’s list of paydays"
+          onPress={() => navigate('/more/pay-calendar')}
+        />
       </ul>
       <BudgetSettingsSection />
       <SharingSection />

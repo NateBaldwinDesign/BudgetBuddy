@@ -1,0 +1,10 @@
+.income-form {
+  display: grid;
+  gap: var(--space-24);
+}
+
+.income-form__actions {
+  display: grid;
+  gap: var(--space-12);
+  margin-block-start: var(--space-8);
+}

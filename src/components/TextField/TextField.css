@@ -61,3 +61,9 @@
   color: var(--color-danger-text);
   font-size: var(--text-sm);
 }
+
+.text-field__input--multiline {
+  min-block-size: calc(6lh + var(--space-16));
+  padding-block: var(--space-8);
+  resize: vertical;
+}

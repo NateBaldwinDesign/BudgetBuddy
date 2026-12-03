@@ -1,0 +1,22 @@
+.plan-page__section {
+  display: grid;
+  gap: var(--space-16);
+  margin-block-start: var(--space-region);
+}
+
+.plan-page__heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.plan-page__heading-row h2 {
+  margin: 0;
+}
+
+.plan-page__list {
+  margin: 0;
+  padding: 0;
+}

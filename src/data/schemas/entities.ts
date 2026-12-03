@@ -181,6 +181,7 @@ export type Category = EntityOf<'categories'>;
 export type Bill = EntityOf<'bills'>;
 export type Debt = EntityOf<'debts'>;
 export type IncomeSource = EntityOf<'incomeSources'>;
+export type IncomeSourceKind = z.infer<typeof IncomeSourceKindSchema>;
 export type PayPeriod = EntityOf<'payPeriods'>;
 export type BillOccurrence = EntityOf<'billOccurrences'>;
 export type IncomeEntry = EntityOf<'incomeEntries'>;

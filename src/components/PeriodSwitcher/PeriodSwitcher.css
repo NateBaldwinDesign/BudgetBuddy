@@ -1,0 +1,26 @@
+.period-switcher {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-8);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.period-switcher__label {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.period-switcher__dates {
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.period-switcher__position {
+  min-block-size: 1lh;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

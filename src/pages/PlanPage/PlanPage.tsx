@@ -1,8 +1,12 @@
+import { IncomeSection } from './IncomeSection';
+import './PlanPage.css';
+
 export function PlanPage() {
   return (
     <>
       <h1>Plan</h1>
-      <p>Recurring bills, debts, and income will appear here.</p>
+      <p>Set up money that repeats once, and Budget Buddy fills in every pay period.</p>
+      <IncomeSection />
     </>
   );
 }

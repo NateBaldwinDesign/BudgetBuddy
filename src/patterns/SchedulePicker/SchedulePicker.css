@@ -1,0 +1,33 @@
+.schedule-picker {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.schedule-picker__legend {
+  margin-block-end: var(--space-8);
+  padding: 0;
+  font-weight: 600;
+}
+
+.schedule-picker__row {
+  display: grid;
+  gap: var(--space-16);
+}
+
+@container (min-width: 22rem) {
+  .schedule-picker__row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.schedule-picker__summary {
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+}

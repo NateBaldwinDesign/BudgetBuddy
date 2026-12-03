@@ -4,6 +4,7 @@ import { useHashLocation } from 'wouter/use-hash-location';
 import { applyDisplayPreferences, usePreferencesStore } from '../data/stores/preferencesStore';
 import { useConnectionStore } from '../data/stores/connectionStore';
 import { loadAllStores } from '../data/stores/entityStores';
+import { fillUpcoming } from '../data/stores/payPeriodActions';
 import { retrySync, syncScheduler } from '../data/sync/connection';
 import { useSyncStatus, useSyncStatusStore } from '../data/sync/syncStatusStore';
 import { useOnlineStatus } from '../functions/useOnlineStatus';
@@ -17,6 +18,7 @@ const PlanPage = lazy(() => import('../pages/PlanPage/PlanPage'));
 const MorePage = lazy(() => import('../pages/MorePage/MorePage'));
 const SetupPage = lazy(() => import('../pages/SetupPage/SetupPage'));
 const CategoriesPage = lazy(() => import('../pages/CategoriesPage/CategoriesPage'));
+const PayCalendarPage = lazy(() => import('../pages/PayCalendarPage/PayCalendarPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage/NotFoundPage'));
 
 function useDisplayPreferences() {
@@ -36,6 +38,19 @@ function useSync(isOnline: boolean) {
   useEffect(() => {
     useSyncStatusStore.setState({ isOnline });
   }, [isOnline]);
+  useFillAfterFirstSync();
+}
+
+/**
+ * Fills in upcoming pay periods once per session, after the first sync, so a partner's
+ * edits arrive before anything new is generated.
+ */
+function useFillAfterFirstSync() {
+  const lastSyncedAt = useSyncStatusStore((state) => state.lastSyncedAt);
+  const hasSynced = lastSyncedAt !== null;
+  useEffect(() => {
+    if (hasSynced) void fillUpcoming();
+  }, [hasSynced]);
 }
 
 export function App() {
@@ -69,6 +84,7 @@ export function App() {
             <Route path="/plan" component={PlanPage} />
             <Route path="/more" component={MorePage} />
             <Route path="/more/categories" component={CategoriesPage} />
+            <Route path="/more/pay-calendar" component={PayCalendarPage} />
             <Route component={NotFoundPage} />
           </Switch>
         </Suspense>

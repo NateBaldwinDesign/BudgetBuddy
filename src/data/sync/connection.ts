@@ -1,6 +1,7 @@
 import { getCurrentUserEmail } from '../storage/currentUser';
 import { getDatabase } from '../storage/database';
 import { useConnectionStore } from '../stores/connectionStore';
+import { fillUpcoming } from '../stores/payPeriodActions';
 import { loadAllStores } from '../stores/entityStores';
 import { createGoogleAuth } from './googleAuth';
 import { pickSpreadsheet, shareWithPartner } from './googleDrive';
@@ -52,6 +53,7 @@ export async function startNewBudget(details: NewBudgetDetails): Promise<void> {
   });
   useConnectionStore.getState().setSpreadsheetId(spreadsheetId);
   await loadAllStores();
+  await fillUpcoming();
   syncScheduler.syncNow();
 }
 

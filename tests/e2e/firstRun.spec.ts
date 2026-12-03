@@ -17,4 +17,8 @@ test('first run: sign in, create a budget, and land on Home', async ({ page }) =
 
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+
+  await page.goto('./#/paycheck');
+  await expect(page.getByRole('navigation', { name: 'Pay periods' })).toBeVisible();
+  await expect(page.getByText('$3,200.00').first()).toBeVisible();
 });
