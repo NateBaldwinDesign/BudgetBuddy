@@ -1,0 +1,74 @@
+Chromagentic
+Copyright 2026 Nate Baldwin
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+-------------------------------------------------------------------------------
+Spectrum Studio color engine
+-------------------------------------------------------------------------------
+Portions of the color engine in src/math, src/scales, src/modes, and src/theme
+are adapted from the Spectrum Studio color system in the Spectrum Design Data
+project (https://github.com/adobe/spectrum-design-data,
+docs/spectrum-studio/src/features/color-system).
+
+Copyright 2026 Adobe. All rights reserved.
+Licensed under the Apache License, Version 2.0.
+
+Files adapted from that source keep the original "Copyright 2026 Adobe"
+header. They were changed to remove application UI, state, storage, and
+data-visualization code, and to add APCA support and a standalone theme API.
+
+-------------------------------------------------------------------------------
+colorjs.io
+-------------------------------------------------------------------------------
+Color conversion and gamut mapping use colorjs.io (https://colorjs.io).
+The bundled scripts (skills/chromagentic/scripts/chromagentic.mjs and
+chromagentic-runtime.mjs) include its code.
+colorjs.io is distributed under the MIT License:
+
+MIT License
+
+Copyright (c) 2021 Lea Verou, Chris Lilley
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+MCP server dependencies
+-------------------------------------------------------------------------------
+The bundled MCP server (skills/chromagentic/scripts/chromagentic-mcp.mjs)
+includes, in minified form, the code of these packages under their licenses:
+
+- @modelcontextprotocol/sdk (MIT), Copyright (c) 2024 Anthropic, PBC
+- zod (MIT), Copyright (c) 2025 Colin McDonnell
+- ajv (MIT), Copyright (c) 2015-2021 Evgeny Poberezkin
+- ajv-formats (MIT), Copyright (c) 2020 Evgeny Poberezkin
+- json-schema-traverse (MIT), Copyright (c) 2017 Evgeny Poberezkin
+- fast-deep-equal (MIT), Copyright (c) 2017 Evgeny Poberezkin
+- fast-uri (BSD-3-Clause), Copyright (c) 2011-2021 Gary Court and contributors
+- zod-to-json-schema (ISC), Copyright (c) 2020 Stefan Terdell
+
+Each license's full text is in the package's LICENSE file, published with
+the package on npm (https://www.npmjs.com).
+
+-------------------------------------------------------------------------------
+Skill content
+-------------------------------------------------------------------------------
+The skill reference files in skills/chromagentic/references are condensed and
+rewritten from Color and Contrast.com (https://colorandcontrast.com),
+by Nate Baldwin.

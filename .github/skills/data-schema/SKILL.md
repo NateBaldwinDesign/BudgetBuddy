@@ -1,0 +1,36 @@
+---
+name: data-schema
+description: How Budget Buddy defines, validates, versions, and migrates data, and how schemas map to Google Sheet tabs. Use for any change to stored data or sheet columns.
+---
+
+# Data schema
+
+## When to use
+
+Adding or changing an entity, a field, a sheet tab, or a sheet column.
+
+## Rules
+
+- One Zod schema per entity in `src/data/schemas/`, e.g. `BillSchema`. Types come from `z.infer`.
+- Every entity row has: `id` (string), `updatedAt` (ISO timestamp), `updatedBy` (email), `deleted` (boolean).
+- Money fields are integer cents (`…Cents`) in code; the sheet mapper converts to dollars.
+- Dates are `PlainDate` strings (`YYYY-MM-DD`) using the shared `PlainDateSchema`.
+- Each entity has a **sheet mapping** (`src/data/schemas/sheetTabs.ts`): tab name, ordered columns (plain-English header ↔ field), and converters. Column order in the sheet MUST match the mapping; the sync engine finds rows by `ID`, never by row number.
+- `SCHEMA_VERSION` lives in `src/data/schemas/version.ts`. Any shape change MUST:
+  1. bump `SCHEMA_VERSION`,
+  2. add a migration `migrations[n]` that converts version n−1 data to n,
+  3. add a test that old sample data migrates correctly,
+  4. add new sheet columns **at the end** of the tab so hand-made formulas don't shift,
+  5. record the change in `docs/decisions/` if it's meaningful.
+- Reading data (from IndexedDB or the sheet) MUST validate with `safeParse`. Invalid sheet rows go to the "Sheet needs attention" list; they never crash the app.
+- Never store account/card numbers, logins, or SSNs.
+
+## Example
+
+```ts
+export const CategorySchema = EntityBaseSchema.extend({
+  name: z.string().trim().min(1),
+  archived: z.boolean().default(false),
+});
+export type Category = z.infer<typeof CategorySchema>;
+```
