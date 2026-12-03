@@ -37,4 +37,17 @@ describe('BillRow', () => {
     await userEvent.click(screen.getByRole('button', { name: /Internet/ }));
     expect(onPress).toHaveBeenCalled();
   });
+
+  it('has a paid checkbox beside the row when it can be marked paid', async () => {
+    const onTogglePaid = vi.fn();
+    renderRow({ onTogglePaid, onPress: () => {} });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Mark Internet paid' }));
+    expect(onTogglePaid).toHaveBeenCalledWith(true);
+  });
+
+  it('labels a bill moved to another date', () => {
+    renderRow({ isMoved: true, isLocked: true });
+    expect(screen.getByText('Moved')).toBeInTheDocument();
+    expect(screen.queryByText('Locked')).not.toBeInTheDocument();
+  });
 });

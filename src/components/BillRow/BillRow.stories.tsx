@@ -1,3 +1,4 @@
+import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BillRow } from './BillRow';
 
@@ -24,3 +25,8 @@ export const Estimated: Story = {
 };
 export const Overdue: Story = { args: { isOverdue: true } };
 export const Locked: Story = { args: { isLocked: true } };
+export const Moved: Story = { args: { isMoved: true, isLocked: true } };
+export const WithPaidToggle: Story = { args: { onTogglePaid: fn(), onPress: fn() } };
+export const WithPaidTogglePaid: Story = {
+  args: { onTogglePaid: fn(), onPress: fn(), isPaid: true },
+};

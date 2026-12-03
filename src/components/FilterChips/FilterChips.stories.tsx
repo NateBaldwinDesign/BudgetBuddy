@@ -1,0 +1,31 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { FilterChips } from './FilterChips';
+
+type Filter = 'all' | 'unpaid' | 'paid' | 'autoPay';
+const options = [
+  { id: 'all', label: 'All', count: 8 },
+  { id: 'unpaid', label: 'Unpaid', count: 5 },
+  { id: 'paid', label: 'Paid', count: 3 },
+  { id: 'autoPay', label: 'Auto-pay', count: 4 },
+] as const;
+
+function Demo({ initial = 'all', withCounts = true }: { initial?: Filter; withCounts?: boolean }) {
+  const [value, setValue] = useState<Filter>(initial);
+  return (
+    <FilterChips
+      label="Show bills"
+      options={withCounts ? options : options.map(({ id, label }) => ({ id, label }))}
+      value={value}
+      onChange={setValue}
+    />
+  );
+}
+
+const meta = { title: 'Components/FilterChips', component: Demo } satisfies Meta<typeof Demo>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const AllChosen: Story = {};
+export const UnpaidChosen: Story = { args: { initial: 'unpaid' } };
+export const WithoutCounts: Story = { args: { withCounts: false } };

@@ -1,0 +1,35 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { PeriodSummary } from './PeriodSummary';
+
+const healthy = {
+  incomeIn: 320000,
+  billsPlanned: 142500,
+  billsPaid: 60000,
+  plannedExpenses: 0,
+  limitsTotal: 0,
+  leftAfterBills: 177500,
+  freeToSpend: 177500,
+};
+
+const meta = {
+  title: 'Components/PeriodSummary',
+  component: PeriodSummary,
+  args: { totals: healthy },
+} satisfies Meta<typeof PeriodSummary>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Healthy: Story = {};
+export const HealthyWithLimits: Story = {
+  args: {
+    totals: { ...healthy, plannedExpenses: 15000, limitsTotal: 90000, freeToSpend: 72500 },
+  },
+};
+export const Short: Story = {
+  args: { totals: { ...healthy, limitsTotal: 200000, freeToSpend: -22500 } },
+};
+export const Negative: Story = {
+  args: {
+    totals: { ...healthy, billsPlanned: 340000, leftAfterBills: -20000, freeToSpend: -20000 },
+  },
+};

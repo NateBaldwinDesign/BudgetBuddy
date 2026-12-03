@@ -1,0 +1,56 @@
+.filter-chips {
+  display: flex;
+  gap: var(--space-8);
+  overflow-x: auto;
+  padding-block: var(--space-4);
+  scrollbar-width: none;
+}
+
+.filter-chips__chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-8);
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-16);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.filter-chips__chip[data-hovered],
+.filter-chips__chip[data-pressed] {
+  background: var(--color-fill-subtle);
+}
+
+.filter-chips__chip[data-selected] {
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-text);
+}
+
+.filter-chips__chip[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.filter-chips__count {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.filter-chips__chip[data-selected] .filter-chips__count {
+  color: inherit;
+}
+
+@media (forced-colors: active) {
+  .filter-chips__chip[data-selected] {
+    border-width: 3px;
+  }
+}

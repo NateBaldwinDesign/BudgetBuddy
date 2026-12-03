@@ -24,4 +24,19 @@ describe('ListRow', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Internet' }));
     expect(onPress).toHaveBeenCalled();
   });
+
+  it('puts start content, such as a checkbox, beside the tappable part rather than inside it', () => {
+    render(
+      <ul>
+        <ListRow
+          title="Internet"
+          start={<input type="checkbox" aria-label="Done" />}
+          onPress={() => {}}
+        />
+      </ul>,
+    );
+    expect(screen.getByRole('button', { name: 'Internet' })).not.toContainElement(
+      screen.getByRole('checkbox', { name: 'Done' }),
+    );
+  });
 });

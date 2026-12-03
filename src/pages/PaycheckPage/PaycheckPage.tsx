@@ -4,10 +4,12 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { ListRow } from '../../components/ListRow';
+import { PeriodSummary } from '../../components/PeriodSummary';
 import { PeriodSwitcher } from '../../components/PeriodSwitcher';
 import type { IncomeEntry } from '../../data/schemas';
 import { useIncomeEntriesStore, usePayPeriodsStore } from '../../data/stores/entityStores';
 import { addOneOffIncome } from '../../data/stores/payPeriodActions';
+import { usePeriodTotals } from '../../data/stores/usePeriodTotals';
 import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
@@ -47,6 +49,7 @@ export function PaycheckPage() {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const periodId = chosenId ?? currentId ?? periods[0]?.id ?? '';
   const income = useIncomeForPeriod(periodId);
+  const totals = usePeriodTotals(periodId);
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = income.find((entry) => entry.id === editingId) ?? null;
   const [isAdding, setIsAdding] = useState(false);
@@ -88,6 +91,7 @@ export function PaycheckPage() {
         currentId={currentId}
         onChange={setChosenId}
       />
+      <PeriodSummary totals={totals} />
       <section className="paycheck-page__section" aria-labelledby="money-in-heading">
         <div className="paycheck-page__heading-row">
           <h2 id="money-in-heading">Money in</h2>
@@ -112,7 +116,7 @@ export function PaycheckPage() {
           Add one-off income
         </Button>
       </section>
-      <PeriodBills periodId={periodId} today={today} />
+      <PeriodBills periodId={periodId} periods={periods} today={today} />
       <IncomePaymentSheet entry={editing} onClose={() => setEditingId(null)} />
       <BottomSheet
         title="Add one-off income"

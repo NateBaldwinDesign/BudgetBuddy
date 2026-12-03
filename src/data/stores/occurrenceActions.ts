@@ -1,0 +1,125 @@
+import { findPeriodForDate } from '../../functions/findPeriodForDate';
+import { listAutoPayDue, PAID_BY_AUTO, PAID_BY_UNDONE } from '../../functions/listAutoPayDue';
+import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
+import type { BillOccurrence } from '../schemas';
+import { getCurrentUserEmail } from '../storage/currentUser';
+import { useBillOccurrencesStore, useBillsStore, useDebtsStore } from './entityStores';
+import { listPeriods, listVisible } from './listPeriods';
+
+const findOccurrence = (id: string) => useBillOccurrencesStore.getState().byId[id];
+
+export interface PaymentDetails {
+  /** Leave out to keep the amount already recorded. */
+  actualAmountCents?: number | null;
+  /** Defaults to today. */
+  paidDate?: PlainDate;
+}
+
+/** Marks one bill paid by the signed-in person. */
+export async function markOccurrencePaid(
+  id: string,
+  { actualAmountCents, paidDate }: PaymentDetails = {},
+  today: PlainDate = todayPlainDate(),
+): Promise<void> {
+  const occurrence = findOccurrence(id);
+  if (!occurrence) return;
+  await useBillOccurrencesStore.getState().save({
+    ...occurrence,
+    isPaid: true,
+    paidDate: paidDate ?? today,
+    paidBy: getCurrentUserEmail(),
+    actualAmountCents:
+      actualAmountCents === undefined ? occurrence.actualAmountCents : actualAmountCents,
+  });
+}
+
+/** Un-marks a paid bill. Auto-pay won't mark it paid again. */
+export async function markOccurrenceUnpaid(id: string): Promise<void> {
+  const occurrence = findOccurrence(id);
+  if (!occurrence) return;
+  await useBillOccurrencesStore
+    .getState()
+    .save({ ...occurrence, isPaid: false, paidDate: null, paidBy: PAID_BY_UNDONE });
+}
+
+/**
+ * Moves one bill to a new due date (and the pay period holding it). Only this bill
+ * changes; the schedule stays the same. Returns a problem message, or null.
+ */
+export async function moveOccurrence(id: string, newDate: PlainDate): Promise<string | null> {
+  const occurrence = findOccurrence(id);
+  if (!occurrence) return 'That bill no longer exists.';
+  const moved = placeOnDate(occurrence, newDate);
+  if (typeof moved === 'string') return moved;
+  await useBillOccurrencesStore.getState().save(moved);
+  return null;
+}
+
+function placeOnDate(occurrence: BillOccurrence, newDate: PlainDate): BillOccurrence | string {
+  if (newDate === occurrence.dueDate) return occurrence;
+  const period = findPeriodForDate(newDate, listPeriods());
+  if (!period) return 'Pick a date inside one of your pay periods.';
+  return { ...occurrence, dueDate: newDate, periodId: period.id, locked: true };
+}
+
+export interface OccurrenceDetails {
+  isPaid: boolean;
+  actualAmountCents: number | null;
+  paidDate: PlainDate | null;
+  dueDate: PlainDate;
+  notes: string;
+}
+
+/** Saves everything from the bill details sheet at once. Returns a problem message, or null. */
+export async function saveOccurrenceDetails(
+  id: string,
+  details: OccurrenceDetails,
+  today: PlainDate = todayPlainDate(),
+): Promise<string | null> {
+  const occurrence = findOccurrence(id);
+  if (!occurrence) return 'That bill no longer exists.';
+  const placed = placeOnDate(occurrence, details.dueDate);
+  if (typeof placed === 'string') return placed;
+  const paidBy = details.isPaid
+    ? occurrence.isPaid
+      ? occurrence.paidBy
+      : getCurrentUserEmail()
+    : occurrence.isPaid
+      ? PAID_BY_UNDONE
+      : occurrence.paidBy;
+  await useBillOccurrencesStore.getState().save({
+    ...placed,
+    isPaid: details.isPaid,
+    actualAmountCents: details.actualAmountCents,
+    paidDate: details.isPaid ? (details.paidDate ?? today) : null,
+    paidBy,
+    notes: details.notes,
+  });
+  return null;
+}
+
+/** IDs of bills and debts set to auto-pay. */
+export function listAutoPayItemIds(): Set<string> {
+  const ids = new Set<string>();
+  for (const bill of listVisible(useBillsStore.getState().byId)) if (bill.autoPay) ids.add(bill.id);
+  for (const debt of listVisible(useDebtsStore.getState().byId)) if (debt.autoPay) ids.add(debt.id);
+  return ids;
+}
+
+/** Marks due auto-pay bills paid on their due date. Returns the bills it marked. */
+export async function applyAutoPay(today: PlainDate = todayPlainDate()): Promise<BillOccurrence[]> {
+  const store = useBillOccurrencesStore.getState();
+  const due = listAutoPayDue(Object.values(store.byId), listAutoPayItemIds(), today);
+  const paid: BillOccurrence[] = [];
+  for (const occurrence of due) {
+    paid.push(
+      await store.save({
+        ...occurrence,
+        isPaid: true,
+        paidDate: occurrence.dueDate,
+        paidBy: PAID_BY_AUTO,
+      }),
+    );
+  }
+  return paid;
+}

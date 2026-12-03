@@ -4,11 +4,14 @@ import { useHashLocation } from 'wouter/use-hash-location';
 import { applyDisplayPreferences, usePreferencesStore } from '../data/stores/preferencesStore';
 import { useConnectionStore } from '../data/stores/connectionStore';
 import { loadAllStores } from '../data/stores/entityStores';
+import { applyAutoPay, markOccurrenceUnpaid } from '../data/stores/occurrenceActions';
 import { fillUpcoming } from '../data/stores/payPeriodActions';
 import { retrySync, syncScheduler } from '../data/sync/connection';
 import { useSyncStatus, useSyncStatusStore } from '../data/sync/syncStatusStore';
 import { useOnlineStatus } from '../functions/useOnlineStatus';
+import { ToastRegion, toastQueue } from '../components/Toast';
 import { AppShell } from '../patterns/AppShell';
+import { describeAutoPay } from './describeAutoPay';
 import { UpdatePromptContainer } from './UpdatePromptContainer';
 
 const HomePage = lazy(() => import('../pages/HomePage/HomePage'));
@@ -42,15 +45,21 @@ function useSync(isOnline: boolean) {
 }
 
 /**
- * Fills in upcoming pay periods once per session, after the first sync, so a partner's
- * edits arrive before anything new is generated.
+ * Fills in upcoming pay periods and applies auto-pay once per session, after the first sync,
+ * so a partner's edits arrive before anything new is generated.
  */
 function useFillAfterFirstSync() {
   const lastSyncedAt = useSyncStatusStore((state) => state.lastSyncedAt);
   const hasSynced = lastSyncedAt !== null;
   useEffect(() => {
-    if (hasSynced) void fillUpcoming();
+    if (hasSynced) void fillAndApplyAutoPay();
   }, [hasSynced]);
+}
+
+async function fillAndApplyAutoPay() {
+  await fillUpcoming();
+  const notice = describeAutoPay(await applyAutoPay(), markOccurrenceUnpaid);
+  if (notice) toastQueue.add(notice);
 }
 
 export function App() {
@@ -74,7 +83,12 @@ export function App() {
         syncStatus={syncStatus}
         isOnline={isOnline}
         onRetrySync={() => void retrySync()}
-        notice={<UpdatePromptContainer />}
+        notice={
+          <>
+            <UpdatePromptContainer />
+            <ToastRegion />
+          </>
+        }
       >
         <Suspense fallback={<p role="status">Loading…</p>}>
           <Switch>

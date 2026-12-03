@@ -1,0 +1,14 @@
+.occurrence-detail-sheet {
+  display: grid;
+  gap: var(--space-24);
+}
+
+.occurrence-detail-sheet__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.occurrence-detail-sheet__error {
+  margin: 0;
+  color: var(--color-danger-text);
+}

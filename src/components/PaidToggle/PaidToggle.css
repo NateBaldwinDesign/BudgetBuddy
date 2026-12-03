@@ -1,0 +1,51 @@
+.paid-toggle {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.paid-toggle__circle {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 2px solid var(--color-border-control);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: transparent;
+  transition:
+    background var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard);
+}
+
+.paid-toggle[data-hovered] .paid-toggle__circle,
+.paid-toggle[data-pressed] .paid-toggle__circle {
+  border-color: var(--color-accent-fill);
+}
+
+.paid-toggle[data-selected] .paid-toggle__circle {
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
+  color: var(--color-on-accent);
+}
+
+.paid-toggle[data-focus-visible] .paid-toggle__circle {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.paid-toggle[data-disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+@media (forced-colors: active) {
+  .paid-toggle[data-selected] .paid-toggle__circle {
+    background: Highlight;
+    color: HighlightText;
+  }
+}

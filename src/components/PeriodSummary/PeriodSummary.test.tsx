@@ -1,0 +1,40 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { PeriodTotals } from '../../functions/summarizePeriod';
+import { PeriodSummary } from './PeriodSummary';
+
+const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
+  incomeIn: 320000,
+  billsPlanned: 120000,
+  billsPaid: 0,
+  plannedExpenses: 0,
+  limitsTotal: 0,
+  leftAfterBills: 200000,
+  freeToSpend: 200000,
+  ...extra,
+});
+
+describe('PeriodSummary', () => {
+  it('leads with what is left after bills and says it is on track', () => {
+    render(<PeriodSummary totals={totals()} />);
+    expect(screen.getByText('Left after bills')).toBeInTheDocument();
+    expect(screen.getByText('$2,000.00')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('On track');
+    expect(screen.queryByText('Spending limits')).not.toBeInTheDocument();
+  });
+
+  it('leads with free-to-spend once there are spending limits, and warns when short', () => {
+    render(<PeriodSummary totals={totals({ limitsTotal: 250000, freeToSpend: -50000 })} />);
+    expect(screen.getByText('Free to spend')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Spending limits are $500.00 more than what’s left.',
+    );
+  });
+
+  it('warns when bills are more than the money coming in', () => {
+    render(<PeriodSummary totals={totals({ leftAfterBills: -1000, freeToSpend: -1000 })} />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Bills are $10.00 more than the money coming in.',
+    );
+  });
+});

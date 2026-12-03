@@ -58,3 +58,14 @@
 .list-row--muted .list-row__title {
   color: var(--color-text-muted);
 }
+
+.list-row--with-start {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.list-row--with-start .list-row__body {
+  flex: 1;
+  min-inline-size: 0;
+}

@@ -1,0 +1,32 @@
+import { useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { summarizePeriod, type PeriodTotals } from '../../functions/summarizePeriod';
+import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
+import {
+  useBillsStore,
+  useIncomeEntriesStore,
+  useOccurrencesForPeriod,
+  useSpendingLimitsStore,
+} from './entityStores';
+
+/** Money in, bills, limits, and what's left for one pay period. Updates as data changes. */
+export function usePeriodTotals(periodId: string): PeriodTotals {
+  const income = useIncomeEntriesStore(
+    useShallow((state) =>
+      Object.values(state.byId).filter((entry) => !entry.deleted && entry.periodId === periodId),
+    ),
+  );
+  const occurrences = useOccurrencesForPeriod(periodId);
+  const billsById = useBillsStore((state) => state.byId);
+  const limitsTotalCents = useSpendingLimitsStore((state) =>
+    totalLimitsForPeriod(Object.values(state.byId), periodId),
+  );
+  return useMemo(() => {
+    const plannedExpenseItemIds = new Set(
+      Object.values(billsById)
+        .filter((bill) => bill.type === 'plannedExpense')
+        .map((bill) => bill.id),
+    );
+    return summarizePeriod({ income, occurrences, plannedExpenseItemIds, limitsTotalCents });
+  }, [income, occurrences, billsById, limitsTotalCents]);
+}

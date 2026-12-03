@@ -12,10 +12,12 @@ export interface ListRowProps {
   onPress?: () => void;
   /** Muted look for archived or paid items. */
   isMuted?: boolean;
+  /** Left-side control kept outside the tappable area, e.g. a "paid" checkbox. */
+  start?: ReactNode;
 }
 
 /** One row in a list: title, optional second line, and optional right-side content. Wrap rows in a <ul>. */
-export function ListRow({ title, subtitle, end, onPress, isMuted = false }: ListRowProps) {
+export function ListRow({ title, subtitle, end, onPress, isMuted = false, start }: ListRowProps) {
   const content = (
     <>
       <span className="list-row__text">
@@ -26,7 +28,10 @@ export function ListRow({ title, subtitle, end, onPress, isMuted = false }: List
     </>
   );
   return (
-    <li className={`list-row${isMuted ? ' list-row--muted' : ''}`}>
+    <li
+      className={`list-row${isMuted ? ' list-row--muted' : ''}${start ? ' list-row--with-start' : ''}`}
+    >
+      {start}
       {onPress ? (
         <Button className="list-row__body list-row__body--pressable" onPress={onPress}>
           {content}

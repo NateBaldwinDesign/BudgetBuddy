@@ -57,7 +57,9 @@ describe('PaycheckPage', () => {
     const switcher = screen.getByRole('navigation', { name: 'Pay periods' });
     expect(within(switcher).getByText('This paycheck')).toBeInTheDocument();
     expect(screen.getByText('Nate paycheck')).toBeInTheDocument();
-    expect(screen.getAllByText('$3,200.00')).toHaveLength(2);
+    const moneyIn = screen.getByRole('region', { name: 'Money in' });
+    expect(within(moneyIn).getAllByText('$3,200.00')).toHaveLength(2);
+    expect(screen.getByRole('status')).toHaveTextContent('On track');
   });
 
   it('switches to another pay period', async () => {

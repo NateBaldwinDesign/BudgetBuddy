@@ -1,5 +1,6 @@
 import { Badge } from '../Badge';
 import { ListRow } from '../ListRow';
+import { PaidToggle } from '../PaidToggle';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
 import './BillRow.css';
@@ -15,7 +16,11 @@ export interface BillRowProps {
   isOverdue?: boolean;
   /** Kept in its pay period by a balancing choice, so it isn't moved again unasked. */
   isLocked?: boolean;
+  /** Moved to a different date than its schedule gave it. */
+  isMoved?: boolean;
   onPress?: () => void;
+  /** Shows a round "paid" checkbox at the start of the row. */
+  onTogglePaid?: (isPaid: boolean) => void;
 }
 
 /** One bill or debt payment in a list: name, due date, status badges, and amount. */
@@ -29,15 +34,18 @@ export function BillRow({
   isPaid = false,
   isOverdue = false,
   isLocked = false,
+  isMoved = false,
   onPress,
+  onTogglePaid,
 }: BillRowProps) {
   const details = [`Due ${formatShortDate(dueDate)}`, categoryName].filter(Boolean).join(' · ');
-  const showBadges = isPaid || isOverdue || isAutoPay || isEstimated || isLocked;
+  const showBadges = isPaid || isOverdue || isAutoPay || isEstimated || isLocked || isMoved;
   return (
     <ListRow
       title={name}
       isMuted={isPaid}
       onPress={onPress}
+      start={onTogglePaid && <PaidToggle name={name} isPaid={isPaid} onChange={onTogglePaid} />}
       subtitle={
         <span className="bill-row__details">
           <span>{details}</span>
@@ -47,7 +55,7 @@ export function BillRow({
               {!isPaid && isOverdue && <Badge tone="danger">Overdue</Badge>}
               {isAutoPay && <Badge>Auto-pay</Badge>}
               {isEstimated && <Badge tone="info">Estimated</Badge>}
-              {isLocked && <Badge>Locked</Badge>}
+              {isMoved ? <Badge>Moved</Badge> : isLocked && <Badge>Locked</Badge>}
             </span>
           )}
         </span>

@@ -1,0 +1,106 @@
+.period-summary {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-16);
+  margin-block-start: var(--space-24);
+  padding: var(--space-24);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+}
+
+.period-summary__hero {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.period-summary__hero-label {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.period-summary__hero-amount {
+  font-family: var(--font-heading);
+  font-size: var(--text-4xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.period-summary__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-medium);
+}
+
+.period-summary--healthy .period-summary__status {
+  background: var(--color-success-subtle);
+  color: var(--color-success-text);
+}
+
+.period-summary--short .period-summary__status {
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+}
+
+.period-summary--negative .period-summary__status {
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-text);
+}
+
+.period-summary__rows {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.period-summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.period-summary__row dt {
+  color: var(--color-text-muted);
+}
+
+.period-summary__row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.period-summary__row--total {
+  padding-block-start: var(--space-8);
+  border-block-start: var(--border-width) solid var(--color-border);
+  font-weight: var(--font-weight-semibold);
+}
+
+.period-summary__row--total dt {
+  color: var(--color-text);
+}
+
+@container (width >= 32rem) {
+  .period-summary {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .period-summary__status {
+    grid-column: 1;
+  }
+
+  .period-summary__rows {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (forced-colors: active) {
+  .period-summary__status {
+    border: var(--border-width) solid CanvasText;
+  }
+}
