@@ -54,3 +54,12 @@
     border-width: 3px;
   }
 }
+
+.filter-chips-field {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.filter-chips-field__label {
+  font-weight: var(--font-weight-semibold);
+}

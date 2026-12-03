@@ -1,0 +1,26 @@
+.purchase-form {
+  display: grid;
+  gap: var(--space-24);
+}
+
+.purchase-form__category {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.purchase-form__category .filter-chips {
+  flex-wrap: wrap;
+}
+
+.purchase-form__error {
+  margin: 0;
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+}
+
+.purchase-form__actions {
+  display: grid;
+  gap: var(--space-12);
+  margin-block-start: var(--space-8);
+}

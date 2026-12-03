@@ -1,0 +1,57 @@
+.limit-card {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-8) var(--space-16);
+  padding: var(--space-16);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.limit-card .progress-meter,
+.limit-card__status {
+  grid-column: 1 / -1;
+}
+
+.limit-card__name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.limit-card__amounts {
+  font-variant-numeric: tabular-nums;
+}
+
+.limit-card__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.limit-card--ok .limit-card__status {
+  color: var(--color-success-text);
+}
+
+.limit-card--info .limit-card__status {
+  color: var(--color-info-text);
+}
+
+.limit-card--caution {
+  background: var(--color-warning-subtle);
+}
+
+.limit-card--caution .limit-card__status {
+  color: var(--color-warning-text);
+}
+
+.limit-card--danger {
+  border-color: var(--color-danger-text);
+  background: var(--color-danger-subtle);
+}
+
+.limit-card--danger .limit-card__status {
+  color: var(--color-danger-text);
+}

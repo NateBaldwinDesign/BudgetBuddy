@@ -1,0 +1,31 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { fn } from 'storybook/test';
+import { PurchaseForm } from './PurchaseForm';
+
+const categories = ['Groceries', 'Gas', 'Household needs', 'Entertainment', 'Health', 'Misc'].map(
+  (name) => ({ id: name.toLowerCase(), name }),
+);
+
+const meta = {
+  title: 'Patterns/PurchaseForm',
+  component: PurchaseForm,
+  args: { categories, today: '2026-12-20', onSubmit: fn(), onCancel: fn() },
+} satisfies Meta<typeof PurchaseForm>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Empty: Story = {};
+export const Editing: Story = {
+  args: {
+    initialValues: {
+      amountCents: 4250,
+      categoryId: 'groceries',
+      date: '2026-12-19',
+      note: 'Costco',
+    },
+    onDelete: fn(),
+  },
+};
+export const SaveProblem: Story = {
+  args: { errorMessage: 'Pick a date inside one of your pay periods.' },
+};

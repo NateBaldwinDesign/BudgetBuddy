@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Button as AriaButton, type ButtonProps as AriaButtonProps } from 'react-aria-components';
 import './Button.css';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
+/** floating: a primary button pinned above the bottom navigation, for the page's main action. */
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'floating';
 
 export interface ButtonProps extends Omit<AriaButtonProps, 'className' | 'children' | 'style'> {
   variant?: ButtonVariant;

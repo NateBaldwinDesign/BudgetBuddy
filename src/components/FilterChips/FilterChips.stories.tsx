@@ -10,11 +10,18 @@ const options = [
   { id: 'autoPay', label: 'Auto-pay', count: 4 },
 ] as const;
 
-function Demo({ initial = 'all', withCounts = true }: { initial?: Filter; withCounts?: boolean }) {
-  const [value, setValue] = useState<Filter>(initial);
+interface DemoProps {
+  initial?: Filter | null;
+  withCounts?: boolean;
+  isLabelVisible?: boolean;
+}
+
+function Demo({ initial = 'all', withCounts = true, isLabelVisible = false }: DemoProps) {
+  const [value, setValue] = useState<Filter | null>(initial);
   return (
     <FilterChips
       label="Show bills"
+      isLabelVisible={isLabelVisible}
       options={withCounts ? options : options.map(({ id, label }) => ({ id, label }))}
       value={value}
       onChange={setValue}
@@ -29,3 +36,6 @@ type Story = StoryObj<typeof meta>;
 export const AllChosen: Story = {};
 export const UnpaidChosen: Story = { args: { initial: 'unpaid' } };
 export const WithoutCounts: Story = { args: { withCounts: false } };
+export const NothingChosenWithLabel: Story = {
+  args: { initial: null, isLabelVisible: true },
+};

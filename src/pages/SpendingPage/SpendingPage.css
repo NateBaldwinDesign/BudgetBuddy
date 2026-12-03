@@ -1,0 +1,33 @@
+.spending-page__section {
+  display: grid;
+  gap: var(--space-16);
+  margin-block-start: var(--space-region);
+}
+
+.spending-page__heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.spending-page__heading-row h2 {
+  margin: 0;
+}
+
+.spending-page__total {
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.spending-page__cards,
+.spending-page__list {
+  margin: 0;
+  padding: 0;
+}
+
+.spending-page__cards {
+  display: grid;
+  gap: var(--space-12);
+  list-style: none;
+}

@@ -1,6 +1,8 @@
 import { useLocation } from 'wouter';
 import { ListRow } from '../../components/ListRow';
 import { useBillsStore, useDebtsStore } from '../../data/stores/entityStores';
+import { todayPlainDate } from '../../functions/plainDate';
+import { AddPurchaseButton } from '../../views/PurchaseSheet';
 import './HomePage.css';
 
 const hasVisibleRows = (byId: Record<string, { deleted: boolean }>) =>
@@ -39,6 +41,7 @@ export function HomePage() {
     <>
       <h1>Home</h1>
       {hasBills || hasDebts ? <p>Your paycheck summary will appear here.</p> : <GettingStarted />}
+      <AddPurchaseButton today={todayPlainDate()} />
     </>
   );
 }

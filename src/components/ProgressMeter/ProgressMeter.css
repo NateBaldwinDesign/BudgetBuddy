@@ -1,0 +1,51 @@
+.progress-meter {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.progress-meter__label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.progress-meter__track {
+  overflow: hidden;
+  block-size: var(--space-12);
+  border-radius: var(--radius-full);
+  background: var(--color-fill-subtle);
+}
+
+.progress-meter__fill {
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--progress-meter-color, var(--color-accent-fill));
+  transition: inline-size var(--duration-normal) var(--easing-standard);
+}
+
+.progress-meter--info {
+  --progress-meter-color: var(--color-info-text);
+}
+
+.progress-meter--caution {
+  --progress-meter-color: var(--color-warning-text);
+}
+
+.progress-meter--danger {
+  --progress-meter-color: var(--color-danger-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-meter__fill {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .progress-meter__track {
+    border: var(--border-width) solid CanvasText;
+  }
+
+  .progress-meter__fill {
+    background: Highlight;
+  }
+}

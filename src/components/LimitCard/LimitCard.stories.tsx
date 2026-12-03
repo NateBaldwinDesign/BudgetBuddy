@@ -1,0 +1,39 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { LimitCard } from './LimitCard';
+
+const summary = {
+  categoryId: 'food',
+  categoryName: 'Groceries',
+  limitCents: 40000,
+  usedCents: 12000,
+};
+
+const meta = {
+  title: 'Components/LimitCard',
+  component: LimitCard,
+  args: { summary, status: 'ok' },
+  decorators: [
+    (Story) => (
+      <ul style={{ listStyle: 'none', padding: 0 }}>
+        <Story />
+      </ul>
+    ),
+  ],
+} satisfies Meta<typeof LimitCard>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const OnTrack: Story = {};
+export const HeadsUp: Story = {
+  args: { summary: { ...summary, usedCents: 31000 }, status: 'info' },
+};
+export const GettingClose: Story = {
+  args: { summary: { ...summary, usedCents: 37000 }, status: 'caution' },
+};
+export const AtLimit: Story = {
+  args: { summary: { ...summary, usedCents: 39500 }, status: 'danger' },
+};
+export const Over: Story = {
+  args: { summary: { ...summary, usedCents: 45000 }, status: 'danger' },
+};
+export const NoLimit: Story = { args: { summary: { ...summary, limitCents: null } } };

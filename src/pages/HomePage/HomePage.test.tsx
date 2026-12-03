@@ -20,4 +20,9 @@ describe('HomePage', () => {
     render(<HomePage />);
     expect(screen.queryByRole('heading', { name: 'Getting started' })).not.toBeInTheDocument();
   });
+
+  it('offers the floating button to log a purchase', () => {
+    render(<HomePage />);
+    expect(screen.getByRole('button', { name: 'Purchase' })).toBeInTheDocument();
+  });
 });

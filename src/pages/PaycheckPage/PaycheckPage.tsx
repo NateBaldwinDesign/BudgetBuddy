@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
@@ -7,28 +7,19 @@ import { ListRow } from '../../components/ListRow';
 import { PeriodSummary } from '../../components/PeriodSummary';
 import { PeriodSwitcher } from '../../components/PeriodSwitcher';
 import type { IncomeEntry } from '../../data/schemas';
-import { useIncomeEntriesStore, usePayPeriodsStore } from '../../data/stores/entityStores';
+import { useIncomeEntriesStore } from '../../data/stores/entityStores';
 import { addOneOffIncome } from '../../data/stores/payPeriodActions';
+import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
 import { usePeriodTotals } from '../../data/stores/usePeriodTotals';
-import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
 import { INCOME_SOURCE_LABELS } from '../../functions/incomeSourceLabels';
 import { todayPlainDate } from '../../functions/plainDate';
 import { IncomeForm, type IncomeFormValues } from '../../patterns/IncomeForm';
+import { AddPurchaseButton } from '../../views/PurchaseSheet';
 import { IncomePaymentSheet } from './IncomePaymentSheet';
 import { PeriodBills } from './PeriodBills';
 import './PaycheckPage.css';
-
-function usePeriods() {
-  return usePayPeriodsStore(
-    useShallow((state) =>
-      Object.values(state.byId)
-        .filter((period) => !period.deleted)
-        .sort((a, b) => a.startDate.localeCompare(b.startDate)),
-    ),
-  );
-}
 
 function useIncomeForPeriod(periodId: string): IncomeEntry[] {
   return useIncomeEntriesStore(
@@ -44,10 +35,7 @@ const amountOf = (entry: IncomeEntry) => entry.actualCents ?? entry.expectedCent
 
 export function PaycheckPage() {
   const today = todayPlainDate();
-  const periods = usePeriods();
-  const currentId = useMemo(() => findPeriodForDate(today, periods)?.id, [today, periods]);
-  const [chosenId, setChosenId] = useState<string | null>(null);
-  const periodId = chosenId ?? currentId ?? periods[0]?.id ?? '';
+  const { periods, periodId, currentId, setChosenId } = usePeriodChoice(today);
   const income = useIncomeForPeriod(periodId);
   const totals = usePeriodTotals(periodId);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -143,6 +131,7 @@ export function PaycheckPage() {
           onCancel={() => setIsAdding(false)}
         />
       </BottomSheet>
+      <AddPurchaseButton today={today} />
     </>
   );
 }
