@@ -5,6 +5,8 @@ import './PeriodSummary.css';
 
 export interface PeriodSummaryProps {
   totals: PeriodTotals;
+  /** Hide the status line when another part of the page already shows it. */
+  showStatus?: boolean;
 }
 
 type Health = 'healthy' | 'short' | 'negative';
@@ -28,7 +30,7 @@ function describeHealth({ leftAfterBills, freeToSpend }: PeriodTotals) {
 }
 
 /** The top card on a pay period: money in, money out, and what's left. */
-export function PeriodSummary({ totals }: PeriodSummaryProps) {
+export function PeriodSummary({ totals, showStatus = true }: PeriodSummaryProps) {
   const { health, Icon, message } = describeHealth(totals);
   const rows: [string, number][] = [
     ['Money in', totals.incomeIn],
@@ -48,10 +50,12 @@ export function PeriodSummary({ totals }: PeriodSummaryProps) {
           {formatMoney(hasLimits ? totals.freeToSpend : totals.leftAfterBills)}
         </span>
       </div>
-      <p className="period-summary__status" role="status">
-        <Icon aria-hidden="true" size={20} />
-        {message}
-      </p>
+      {showStatus && (
+        <p className="period-summary__status" role="status">
+          <Icon aria-hidden="true" size={20} />
+          {message}
+        </p>
+      )}
       <dl className="period-summary__rows">
         {rows.map(([label, cents]) => (
           <div key={label} className="period-summary__row">

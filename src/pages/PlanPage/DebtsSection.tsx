@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { DebtCard } from '../../components/DebtCard';
@@ -7,43 +6,14 @@ import { EmptyState } from '../../components/EmptyState';
 import type { Debt, EntityInput } from '../../data/schemas';
 import { hasFutureUnpaidOccurrences } from '../../data/stores/billActions';
 import { removeDebt, saveDebt } from '../../data/stores/debtActions';
-import {
-  useBillOccurrencesStore,
-  useCategories,
-  useDebtsStore,
-} from '../../data/stores/entityStores';
+import { useCategories } from '../../data/stores/entityStores';
+import { useDebts, usePaidByDebt } from '../../data/stores/useDebts';
 import { createId } from '../../functions/createId';
 import { estimatePayoff } from '../../functions/estimatePayoff';
 import { todayPlainDate } from '../../functions/plainDate';
 import { BillForm, type DebtFormValues } from '../../patterns/BillForm';
 
 type Editing = { kind: 'new' } | { kind: 'edit'; debt: Debt } | null;
-
-function useDebts(): Debt[] {
-  return useDebtsStore(
-    useShallow((state) =>
-      Object.values(state.byId)
-        .filter((debt) => !debt.deleted)
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    ),
-  );
-}
-
-/** Total paid so far toward each debt, by debt id. */
-function usePaidByDebt(): Record<string, number> {
-  return useBillOccurrencesStore(
-    useShallow((state) => {
-      const paid: Record<string, number> = {};
-      for (const occurrence of Object.values(state.byId)) {
-        if (occurrence.itemKind !== 'debt' || !occurrence.isPaid || occurrence.deleted) continue;
-        paid[occurrence.itemId] =
-          (paid[occurrence.itemId] ?? 0) +
-          (occurrence.actualAmountCents ?? occurrence.plannedAmountCents);
-      }
-      return paid;
-    }),
-  );
-}
 
 const changesPayments = (debt: Debt, values: DebtFormValues) =>
   debt.name !== values.name ||

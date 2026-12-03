@@ -1,50 +1,29 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { LimitCard } from '../../components/LimitCard';
 import { ListRow } from '../../components/ListRow';
 import { PeriodSwitcher } from '../../components/PeriodSwitcher';
-import {
-  useCategories,
-  usePurchasesStore,
-  useSpendingLimitsStore,
-} from '../../data/stores/entityStores';
-import { useSetting } from '../../data/stores/settings';
+import { useCategories, usePurchasesStore } from '../../data/stores/entityStores';
+import { useLimitSummaries } from '../../data/stores/useLimitSummaries';
 import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
-import { getLimitStatus } from '../../functions/getLimitStatus';
 import { todayPlainDate } from '../../functions/plainDate';
-import { summarizeLimits } from '../../functions/summarizeLimits';
 import { LimitsSheet } from '../../views/LimitsSheet';
 import { AddPurchaseButton, PurchaseSheet } from '../../views/PurchaseSheet';
 import './SpendingPage.css';
-
-function useWarningLevels() {
-  const info = useSetting('warningInfoPercent');
-  const caution = useSetting('warningCautionPercent');
-  const danger = useSetting('warningDangerPercent');
-  return useMemo(
-    () => ({ info: Number(info), caution: Number(caution), danger: Number(danger) }),
-    [info, caution, danger],
-  );
-}
 
 export function SpendingPage() {
   const today = todayPlainDate();
   const { periods, periodId, currentId, setChosenId } = usePeriodChoice(today);
   const categories = useCategories();
-  const limits = useSpendingLimitsStore(useShallow((state) => Object.values(state.byId)));
   const allPurchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
-  const levels = useWarningLevels();
+  const summaries = useLimitSummaries(periodId);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isEditingLimits, setIsEditingLimits] = useState(false);
 
-  const summaries = useMemo(
-    () => summarizeLimits({ categories, limits, purchases: allPurchases, periodId }),
-    [categories, limits, allPurchases, periodId],
-  );
   const purchases = allPurchases
     .filter((purchase) => !purchase.deleted && purchase.periodId === periodId)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -78,16 +57,8 @@ export function SpendingPage() {
           />
         ) : (
           <ul className="spending-page__cards">
-            {summaries.map((summary) => (
-              <LimitCard
-                key={summary.categoryId}
-                summary={summary}
-                status={
-                  summary.limitCents === null
-                    ? 'ok'
-                    : getLimitStatus(summary.usedCents, summary.limitCents, levels)
-                }
-              />
+            {summaries.map(({ summary, status }) => (
+              <LimitCard key={summary.categoryId} summary={summary} status={status} />
             ))}
           </ul>
         )}

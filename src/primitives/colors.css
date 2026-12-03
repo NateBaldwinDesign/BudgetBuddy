@@ -28,7 +28,8 @@
  * --color-plum-on-1100: made for text on solid fills. 4.79:1 against --color-plum-1100 (lowest across modes). Safe for text and icons on plum-1100.
  */
 
-:root, [data-theme="light"] {
+:root,
+[data-theme='light'] {
   color-scheme: light;
   --color-sand-100: oklch(93.74% 4.98% 69.99);
   --color-sand-300: oklch(84.24% 4.93% 69.98);
@@ -245,7 +246,7 @@
   }
 }
 
-[data-theme="dark"] {
+[data-theme='dark'] {
   color-scheme: dark;
   --color-sand-100: oklch(24.7% 3.56% 67.94);
   --color-sand-300: oklch(34.98% 3.6% 68.93);
@@ -276,7 +277,8 @@
   --color-surface-floating: oklch(28.74% 8.45% 70);
 }
 
-[data-theme="light-high-contrast"], [data-theme="light"][data-contrast="more"] {
+[data-theme='light-high-contrast'],
+[data-theme='light'][data-contrast='more'] {
   color-scheme: light;
   --color-sand-100: oklch(89.39% 2.87% 69.17);
   --color-sand-300: oklch(71.55% 4.39% 69.68);
@@ -312,7 +314,8 @@
   }
 }
 
-[data-theme="dark-high-contrast"], [data-theme="dark"][data-contrast="more"] {
+[data-theme='dark-high-contrast'],
+[data-theme='dark'][data-contrast='more'] {
   color-scheme: dark;
   --color-sand-100: oklch(29.13% 2.83% 68.24);
   --color-sand-300: oklch(44.47% 4.12% 69.69);
@@ -347,7 +350,8 @@
   }
 }
 
-[data-theme="light-low-contrast"], [data-theme="light"][data-contrast="less"] {
+[data-theme='light-low-contrast'],
+[data-theme='light'][data-contrast='less'] {
   color-scheme: light;
   --color-sand-100: oklch(94.07% 4.99% 70);
   --color-sand-300: oklch(85.74% 4.94% 69.98);
@@ -382,7 +386,8 @@
   }
 }
 
-[data-theme="dark-low-contrast"], [data-theme="dark"][data-contrast="less"] {
+[data-theme='dark-low-contrast'],
+[data-theme='dark'][data-contrast='less'] {
   color-scheme: dark;
   --color-sand-100: oklch(24.33% 4.12% 68.68);
   --color-sand-300: oklch(32.73% 3.75% 68.83);
@@ -413,7 +418,7 @@
   --color-surface-floating: oklch(26.91% 6.73% 70);
 }
 
-:root:not([data-theme])[data-contrast="more"] {
+:root:not([data-theme])[data-contrast='more'] {
   color-scheme: light;
   --color-sand-100: oklch(89.39% 2.87% 69.17);
   --color-sand-300: oklch(71.55% 4.39% 69.68);
@@ -450,7 +455,7 @@
 }
 
 @media (prefers-contrast: more) {
-  [data-theme="light"]:not([data-contrast]) {
+  [data-theme='light']:not([data-contrast]) {
     color-scheme: light;
     --color-sand-100: oklch(89.39% 2.87% 69.17);
     --color-sand-300: oklch(71.55% 4.39% 69.68);
@@ -487,7 +492,7 @@
   }
 }
 
-:root:not([data-theme])[data-contrast="less"] {
+:root:not([data-theme])[data-contrast='less'] {
   color-scheme: light;
   --color-sand-100: oklch(94.07% 4.99% 70);
   --color-sand-300: oklch(85.74% 4.94% 69.98);
@@ -523,7 +528,7 @@
 }
 
 @media (prefers-contrast: less) {
-  [data-theme="light"]:not([data-contrast]) {
+  [data-theme='light']:not([data-contrast]) {
     color-scheme: light;
     --color-sand-100: oklch(94.07% 4.99% 70);
     --color-sand-300: oklch(85.74% 4.94% 69.98);
@@ -560,7 +565,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme])[data-contrast="more"] {
+  :root:not([data-theme])[data-contrast='more'] {
     color-scheme: dark;
     --color-sand-100: oklch(29.13% 2.83% 68.24);
     --color-sand-300: oklch(44.47% 4.12% 69.69);
@@ -597,7 +602,7 @@
 }
 
 @media (prefers-contrast: more) {
-  [data-theme="dark"]:not([data-contrast]) {
+  [data-theme='dark']:not([data-contrast]) {
     color-scheme: dark;
     --color-sand-100: oklch(29.13% 2.83% 68.24);
     --color-sand-300: oklch(44.47% 4.12% 69.69);
@@ -634,7 +639,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme])[data-contrast="less"] {
+  :root:not([data-theme])[data-contrast='less'] {
     color-scheme: dark;
     --color-sand-100: oklch(24.33% 4.12% 68.68);
     --color-sand-300: oklch(32.73% 3.75% 68.83);
@@ -667,7 +672,7 @@
 }
 
 @media (prefers-contrast: less) {
-  [data-theme="dark"]:not([data-contrast]) {
+  [data-theme='dark']:not([data-contrast]) {
     color-scheme: dark;
     --color-sand-100: oklch(24.33% 4.12% 68.68);
     --color-sand-300: oklch(32.73% 3.75% 68.83);

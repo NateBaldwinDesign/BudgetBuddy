@@ -37,4 +37,9 @@ describe('PeriodSummary', () => {
       'Bills are $10.00 more than the money coming in.',
     );
   });
+
+  it('can hide the status line', () => {
+    render(<PeriodSummary totals={totals({})} showStatus={false} />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
 });

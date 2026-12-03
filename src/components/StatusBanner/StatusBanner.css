@@ -1,0 +1,40 @@
+.status-banner {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-16) var(--space-24);
+  border-radius: var(--radius-lg);
+  border: var(--border-width) solid currentcolor;
+}
+
+.status-banner__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.status-banner__text {
+  margin: 0;
+  padding-inline-start: var(--space-24);
+  color: var(--color-text);
+}
+
+p.status-banner__text {
+  padding-inline-start: 0;
+}
+
+.status-banner--on-track {
+  background: var(--color-success-subtle);
+  color: var(--color-success-text);
+}
+
+.status-banner--watch {
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+}
+
+.status-banner--danger {
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-text);
+}

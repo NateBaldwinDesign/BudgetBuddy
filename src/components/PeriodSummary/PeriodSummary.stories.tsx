@@ -33,3 +33,4 @@ export const Negative: Story = {
     totals: { ...healthy, billsPlanned: 340000, leftAfterBills: -20000, freeToSpend: -20000 },
   },
 };
+export const WithoutStatus: Story = { args: { showStatus: false } };

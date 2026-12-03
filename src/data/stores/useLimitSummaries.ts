@@ -1,0 +1,41 @@
+import { useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { getLimitStatus, type LimitStatus } from '../../functions/getLimitStatus';
+import { summarizeLimits, type LimitSummary } from '../../functions/summarizeLimits';
+import { useCategories, usePurchasesStore, useSpendingLimitsStore } from './entityStores';
+import { useSetting } from './settings';
+
+export interface LimitSummaryWithStatus {
+  summary: LimitSummary;
+  status: LimitStatus;
+}
+
+/** Our warning levels (as percents of a limit) from shared settings. */
+export function useWarningLevels() {
+  const info = useSetting('warningInfoPercent');
+  const caution = useSetting('warningCautionPercent');
+  const danger = useSetting('warningDangerPercent');
+  return useMemo(
+    () => ({ info: Number(info), caution: Number(caution), danger: Number(danger) }),
+    [info, caution, danger],
+  );
+}
+
+/** Spending per category for one pay period, each with its warning status. */
+export function useLimitSummaries(periodId: string): LimitSummaryWithStatus[] {
+  const categories = useCategories();
+  const limits = useSpendingLimitsStore(useShallow((state) => Object.values(state.byId)));
+  const purchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
+  const levels = useWarningLevels();
+  return useMemo(
+    () =>
+      summarizeLimits({ categories, limits, purchases, periodId }).map((summary) => ({
+        summary,
+        status:
+          summary.limitCents === null
+            ? 'ok'
+            : getLimitStatus(summary.usedCents, summary.limitCents, levels),
+      })),
+    [categories, limits, purchases, periodId, levels],
+  );
+}

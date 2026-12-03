@@ -1,13 +1,137 @@
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { useBillsStore, useDebtsStore } from '../../data/stores/entityStores';
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BillOccurrence } from '../../data/schemas';
+import {
+  useBillOccurrencesStore,
+  useBillsStore,
+  useCategoriesStore,
+  useDebtsStore,
+  useIncomeEntriesStore,
+  useMoneyLocationsStore,
+  usePayPeriodsStore,
+  usePurchasesStore,
+  useSettingsStore,
+  useSpendingLimitsStore,
+} from '../../data/stores/entityStores';
 import { HomePage } from './HomePage';
+
+const meta = {
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  updatedBy: 'nate@example.com',
+  deleted: false,
+};
+const bill = (id: string, graceDays: number) => ({
+  ...meta,
+  id,
+  name: id,
+  type: 'bill' as const,
+  categoryId: 'misc',
+  amountKind: 'fixed' as const,
+  amountCents: 5000,
+  autoPay: false,
+  graceDays,
+  schedule: { kind: 'monthlyOnDay' as const, day: 10 },
+  endDate: null,
+  notes: '',
+  active: true,
+});
+const occurrence = (id: string, dueDate: string, extra: Partial<BillOccurrence> = {}) => ({
+  ...meta,
+  id,
+  itemId: id,
+  itemKind: 'bill' as const,
+  name: id,
+  categoryId: 'misc',
+  dueDate,
+  originalDueDate: dueDate,
+  periodId: dueDate < '2026-12-18' ? 'p1' : 'p2',
+  plannedAmountCents: 5000,
+  actualAmountCents: null,
+  isPaid: false,
+  paidDate: null,
+  paidBy: null,
+  locked: false,
+  notes: '',
+  ...extra,
+});
+const period = (id: string, startDate: string, endDate: string) => ({
+  ...meta,
+  id,
+  startDate,
+  endDate,
+  leftoverChoice: null,
+  leftoverAmountCents: null,
+  status: 'open' as const,
+});
+
+function seedBudget() {
+  usePayPeriodsStore.setState({
+    byId: {
+      p1: period('p1', '2026-12-04', '2026-12-17'),
+      p2: period('p2', '2026-12-18', '2026-12-31'),
+    },
+  });
+  useBillsStore.setState({
+    byId: { Phone: bill('Phone', 0), Water: bill('Water', 5), Internet: bill('Internet', 0) },
+  });
+  useBillOccurrencesStore.setState({
+    byId: {
+      Phone: occurrence('Phone', '2026-12-08'),
+      Water: occurrence('Water', '2026-12-11'),
+      Internet: occurrence('Internet', '2026-12-20'),
+      Trash: occurrence('Trash', '2026-12-14', { isPaid: true }),
+    },
+  });
+  useIncomeEntriesStore.setState({
+    byId: {
+      pay: {
+        ...meta,
+        id: 'pay',
+        sourceId: null,
+        source: 'paycheck',
+        name: 'Paycheck',
+        date: '2026-12-04',
+        periodId: 'p1',
+        expectedCents: 300000,
+        actualCents: null,
+        isReceived: false,
+        notes: '',
+      },
+    },
+  });
+  useCategoriesStore.setState({
+    byId: { gas: { ...meta, id: 'gas', name: 'Gas', archived: false } },
+  });
+  useSpendingLimitsStore.setState({
+    byId: { l1: { ...meta, id: 'l1', categoryId: 'gas', periodId: null, amountCents: 10000 } },
+  });
+  useMoneyLocationsStore.setState({
+    byId: {
+      checking: { ...meta, id: 'checking', nickname: 'Checking', balanceCents: 150000 },
+      savings: { ...meta, id: 'savings', nickname: 'Savings', balanceCents: 50025 },
+    },
+  });
+}
 
 describe('HomePage', () => {
   beforeEach(() => {
-    useBillsStore.setState({ byId: {} });
-    useDebtsStore.setState({ byId: {} });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 12, 9));
+    for (const reset of [
+      () => useBillsStore.setState({ byId: {} }),
+      () => useDebtsStore.setState({ byId: {} }),
+      () => useBillOccurrencesStore.setState({ byId: {} }),
+      () => usePayPeriodsStore.setState({ byId: {} }),
+      () => useIncomeEntriesStore.setState({ byId: {} }),
+      () => useCategoriesStore.setState({ byId: {} }),
+      () => useSpendingLimitsStore.setState({ byId: {} }),
+      () => usePurchasesStore.setState({ byId: {} }),
+      () => useMoneyLocationsStore.setState({ byId: {} }),
+      () => useSettingsStore.setState({ byId: {} }),
+    ])
+      reset();
   });
+  afterEach(() => vi.useRealTimers());
 
   it('shows next steps before any bills are added', () => {
     render(<HomePage />);
@@ -15,14 +139,48 @@ describe('HomePage', () => {
     expect(screen.getByRole('button', { name: /Add your bills and debts/ })).toBeInTheDocument();
   });
 
-  it('hides next steps once a bill exists', () => {
-    useBillsStore.setState({ byId: { b1: { deleted: false } as never } });
-    render(<HomePage />);
-    expect(screen.queryByRole('heading', { name: 'Getting started' })).not.toBeInTheDocument();
-  });
-
   it('offers the floating button to log a purchase', () => {
     render(<HomePage />);
     expect(screen.getByRole('button', { name: 'Purchase' })).toBeInTheDocument();
+  });
+
+  it('says why this pay period is in the danger zone', () => {
+    seedBudget();
+    render(<HomePage />);
+    expect(screen.queryByRole('heading', { name: 'Getting started' })).not.toBeInTheDocument();
+    const banner = screen.getByRole('region', { name: 'Danger zone' });
+    expect(banner).toHaveTextContent('Phone is late');
+    expect(banner).toHaveTextContent('Water is past due. Pay by Dec 16 to stay safe');
+  });
+
+  it('lists unpaid overdue bills and bills due in the next 14 days', () => {
+    seedBudget();
+    render(<HomePage />);
+    const overdue = screen.getByRole('region', { name: 'Unpaid & overdue' });
+    expect(
+      within(overdue)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual([expect.stringContaining('Phone'), expect.stringContaining('Water')]);
+    const upcoming = screen.getByRole('region', { name: 'Due in the next 14 days' });
+    expect(within(upcoming).getByText('Internet')).toBeInTheDocument();
+    expect(within(upcoming).queryByText('Trash')).not.toBeInTheDocument();
+  });
+
+  it('shows money in, spending limits, and where our money is', () => {
+    seedBudget();
+    render(<HomePage />);
+    expect(screen.getByText('$3,000.00')).toBeInTheDocument();
+    const limits = screen.getByRole('region', { name: 'Spending limits' });
+    expect(within(limits).getByRole('listitem')).toHaveTextContent('Gas');
+    expect(screen.getByText('$2,000.25')).toBeInTheDocument();
+  });
+
+  it('says when there is nothing overdue or coming up', () => {
+    seedBudget();
+    useBillOccurrencesStore.setState({ byId: {} });
+    render(<HomePage />);
+    expect(screen.getByText('Nothing overdue')).toBeInTheDocument();
+    expect(screen.getByText('Nothing due in the next 14 days')).toBeInTheDocument();
   });
 });
