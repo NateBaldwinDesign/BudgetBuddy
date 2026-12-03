@@ -1,0 +1,47 @@
+.conflict-card {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-16);
+  padding: var(--space-16);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-subtle);
+}
+
+.conflict-card__title {
+  font-size: var(--text-lg);
+}
+
+.conflict-card__field {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.conflict-card__choices {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.conflict-card__choice {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.conflict-card__who {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.conflict-card__value {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@container (min-width: 30rem) {
+  .conflict-card__choices {
+    grid-template-columns: 1fr 1fr;
+  }
+}

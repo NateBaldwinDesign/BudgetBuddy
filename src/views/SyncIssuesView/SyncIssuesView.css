@@ -1,0 +1,5 @@
+.sync-issues-view,
+.sync-issues-view__group {
+  display: grid;
+  gap: var(--space-24);
+}

@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Route, Router, Switch } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { applyDisplayPreferences, usePreferencesStore } from '../data/stores/preferencesStore';
+import { syncScheduler } from '../data/sync/connection';
+import { useSyncStatus, useSyncStatusStore } from '../data/sync/syncStatusStore';
 import { useOnlineStatus } from '../functions/useOnlineStatus';
 import { AppShell } from '../patterns/AppShell';
 import { UpdatePromptContainer } from './UpdatePromptContainer';
@@ -21,15 +23,26 @@ function useDisplayPreferences() {
   }, [theme, contrast]);
 }
 
+/** Starts background syncing and keeps the online/offline state in the sync status. */
+function useSync(isOnline: boolean) {
+  useEffect(() => syncScheduler.start(), []);
+  useEffect(() => {
+    useSyncStatusStore.setState({ isOnline });
+  }, [isOnline]);
+}
+
 export function App() {
   useDisplayPreferences();
   const isOnline = useOnlineStatus();
+  useSync(isOnline);
+  const syncStatus = useSyncStatus();
 
   return (
     <Router hook={useHashLocation}>
       <AppShell
-        syncStatus={isOnline ? 'saved' : 'offline'}
+        syncStatus={syncStatus}
         isOnline={isOnline}
+        onRetrySync={syncScheduler.syncNow}
         notice={<UpdatePromptContainer />}
       >
         <Suspense fallback={<p role="status">Loading…</p>}>

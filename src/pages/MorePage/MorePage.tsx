@@ -1,4 +1,11 @@
+import { useState } from 'react';
 import { ChoiceGroup } from '../../components/ChoiceGroup';
+import { getSpreadsheetId } from '../../data/storage/currentUser';
+import type { ConflictRecord } from '../../data/storage/database';
+import { spreadsheetUrl, syncController, syncScheduler } from '../../data/sync/connection';
+import { resolveConflict, type ConflictChoice } from '../../data/sync/resolveConflict';
+import { useSyncStatusStore } from '../../data/sync/syncStatusStore';
+import { SyncIssuesView } from '../../views/SyncIssuesView';
 import {
   usePreferencesStore,
   type ContrastPreference,
@@ -19,6 +26,38 @@ const CONTRAST_OPTIONS = [
   { value: 'less', label: 'Low' },
 ] as const satisfies readonly { value: ContrastPreference; label: string }[];
 
+function SyncIssuesSection() {
+  const conflicts = useSyncStatusStore((state) => state.conflicts);
+  const needsAttention = useSyncStatusStore((state) => state.needsAttention);
+  const [busyConflictId, setBusyConflictId] = useState<string | null>(null);
+  if (conflicts.length === 0 && needsAttention.length === 0) return null;
+
+  const spreadsheetId = getSpreadsheetId();
+  const handleResolve = async (conflict: ConflictRecord, choice: ConflictChoice) => {
+    setBusyConflictId(conflict.id);
+    try {
+      await resolveConflict(conflict, choice);
+      await syncController.refreshCounts();
+      syncScheduler.syncNow();
+    } finally {
+      setBusyConflictId(null);
+    }
+  };
+
+  return (
+    <section className="more-page__section" aria-labelledby="sync-heading">
+      <h2 id="sync-heading">Saving to Google Sheets</h2>
+      <SyncIssuesView
+        conflicts={conflicts}
+        needsAttention={needsAttention}
+        sheetUrl={spreadsheetId ? spreadsheetUrl(spreadsheetId) : undefined}
+        busyConflictId={busyConflictId}
+        onResolve={(conflict, choice) => void handleResolve(conflict, choice)}
+      />
+    </section>
+  );
+}
+
 export function MorePage() {
   const theme = usePreferencesStore((state) => state.theme);
   const contrast = usePreferencesStore((state) => state.contrast);
@@ -28,6 +67,7 @@ export function MorePage() {
   return (
     <>
       <h1>More</h1>
+      <SyncIssuesSection />
       <section className="more-page__section" aria-labelledby="display-heading">
         <h2 id="display-heading">Display</h2>
         <ChoiceGroup label="Theme" options={THEME_OPTIONS} value={theme} onChange={setTheme} />

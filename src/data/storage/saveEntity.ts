@@ -2,6 +2,9 @@ import { ENTITY_SCHEMAS, type EntityInput, type EntityName, type EntityOf } from
 import { getCurrentUserEmail } from './currentUser';
 import { getDatabase, type BudgetDatabase } from './database';
 
+/** Fired on window after any local change, so sync can run a few seconds later. */
+export const LOCAL_CHANGE_EVENT = 'budget-buddy:local-change';
+
 export interface SaveOptions {
   database?: BudgetDatabase;
   userEmail?: string;
@@ -45,6 +48,7 @@ export async function saveEntity<Name extends EntityName>(
     }
     await table.put(row);
   });
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(LOCAL_CHANGE_EVENT));
   return row;
 }
 

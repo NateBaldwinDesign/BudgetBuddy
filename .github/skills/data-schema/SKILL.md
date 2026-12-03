@@ -15,7 +15,7 @@ Adding or changing an entity, a field, a sheet tab, or a sheet column.
 - Every entity row has: `id` (string), `updatedAt` (ISO timestamp), `updatedBy` (email), `deleted` (boolean).
 - Money fields are integer cents (`…Cents`) in code; the sheet mapper converts to dollars.
 - Dates are `PlainDate` strings (`YYYY-MM-DD`) using the shared `PlainDateSchema`.
-- Each entity has a **sheet mapping** (`src/data/schemas/sheetTabs.ts`): tab name, ordered columns (plain-English header ↔ field), and converters. Column order in the sheet MUST match the mapping; the sync engine finds rows by `ID`, never by row number.
+- Each entity has a **sheet mapping** (`src/data/sync/sheetTabs.ts`): tab name, columns (plain-English header ↔ field), and converters. The sync engine reads columns by header (so hand-reordered columns still work) and finds rows by `ID`, never by row number. New tabs start with `ID` and end with `Updated`, `Updated By`, `Deleted`.
 - `SCHEMA_VERSION` lives in `src/data/schemas/version.ts`. Any shape change MUST:
   1. bump `SCHEMA_VERSION`,
   2. add a migration `migrations[n]` that converts version n−1 data to n,

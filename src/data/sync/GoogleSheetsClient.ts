@@ -1,0 +1,163 @@
+import type { GoogleRequest } from './googleRequest';
+import type { RowWrite, SheetsClient, TabSetup } from './SheetsClient';
+
+const SHEETS_API = 'https://sheets.googleapis.com/v4/spreadsheets';
+
+/** 'Tab name' quoted for A1 ranges (single quotes inside a name are doubled). */
+export const quoteTab = (title: string) => `'${title.replace(/'/g, "''")}'`;
+
+interface CreatedSpreadsheet {
+  spreadsheetId: string;
+  sheets?: { properties: { sheetId: number; title: string } }[];
+}
+
+/** Talks to the real Google Sheets API. Writes use RAW values so nothing typed is run as a formula. */
+export class GoogleSheetsClient implements SheetsClient {
+  private readonly request: GoogleRequest;
+
+  constructor(request: GoogleRequest) {
+    this.request = request;
+  }
+
+  async createSpreadsheet(title: string, tabs: TabSetup[]): Promise<string> {
+    const created = (await this.request(SHEETS_API, {
+      method: 'POST',
+      body: JSON.stringify({
+        properties: { title },
+        sheets: tabs.map((tab) => ({
+          properties: {
+            title: tab.title,
+            gridProperties: { frozenRowCount: tab.headers.length > 0 ? 1 : 0 },
+          },
+          data: [
+            {
+              rowData: [
+                {
+                  values: tab.headers.map((header) => ({
+                    userEnteredValue: { stringValue: header },
+                    userEnteredFormat: { textFormat: { bold: true } },
+                  })),
+                },
+              ],
+            },
+          ],
+        })),
+      }),
+    })) as CreatedSpreadsheet;
+
+    const sheetIdByTitle = new Map(
+      created.sheets?.map((sheet) => [sheet.properties.title, sheet.properties.sheetId]),
+    );
+    const requests = tabs.flatMap((tab) => {
+      const sheetId = sheetIdByTitle.get(tab.title);
+      if (sheetId === undefined) return [];
+      const columnRange = (index: number) => ({
+        sheetId,
+        startRowIndex: 1,
+        startColumnIndex: index,
+        endColumnIndex: index + 1,
+      });
+      const formatRequests = tab.formats.flatMap((format, index): Record<string, unknown>[] => {
+        if (format === 'money') {
+          return [
+            {
+              repeatCell: {
+                range: columnRange(index),
+                cell: {
+                  userEnteredFormat: { numberFormat: { type: 'CURRENCY', pattern: '"$"#,##0.00' } },
+                },
+                fields: 'userEnteredFormat.numberFormat',
+              },
+            },
+          ];
+        }
+        if (format === 'boolean') {
+          return [
+            {
+              setDataValidation: {
+                range: columnRange(index),
+                rule: { condition: { type: 'BOOLEAN' } },
+              },
+            },
+          ];
+        }
+        return [];
+      });
+      const protection = tab.isProtected
+        ? [{ addProtectedRange: { protectedRange: { range: { sheetId }, warningOnly: true } } }]
+        : [];
+      return [...formatRequests, ...protection];
+    });
+    if (requests.length > 0) {
+      await this.request(`${SHEETS_API}/${created.spreadsheetId}:batchUpdate`, {
+        method: 'POST',
+        body: JSON.stringify({ requests }),
+      });
+    }
+    return created.spreadsheetId;
+  }
+
+  async readTabs(
+    spreadsheetId: string,
+    titles: string[],
+  ): Promise<Record<string, unknown[][] | undefined>> {
+    const metadata = (await this.request(
+      `${SHEETS_API}/${spreadsheetId}?fields=sheets.properties.title`,
+    )) as { sheets?: { properties: { title: string } }[] };
+    const existing = new Set(metadata.sheets?.map((sheet) => sheet.properties.title));
+    const present = titles.filter((title) => existing.has(title));
+    const result: Record<string, unknown[][] | undefined> = Object.fromEntries(
+      titles.map((title) => [title, undefined]),
+    );
+    if (present.length === 0) return result;
+
+    const params = new URLSearchParams({
+      valueRenderOption: 'UNFORMATTED_VALUE',
+      dateTimeRenderOption: 'FORMATTED_STRING',
+      majorDimension: 'ROWS',
+    });
+    for (const title of present) params.append('ranges', quoteTab(title));
+    const response = (await this.request(
+      `${SHEETS_API}/${spreadsheetId}/values:batchGet?${params.toString()}`,
+    )) as {
+      valueRanges?: { values?: unknown[][] }[];
+    };
+    present.forEach((title, index) => {
+      result[title] = response.valueRanges?.[index]?.values ?? [];
+    });
+    return result;
+  }
+
+  async writeRows(spreadsheetId: string, writes: RowWrite[]): Promise<void> {
+    await this.request(`${SHEETS_API}/${spreadsheetId}/values:batchUpdate`, {
+      method: 'POST',
+      body: JSON.stringify({
+        valueInputOption: 'RAW',
+        data: writes.map((write) => ({
+          range: `${quoteTab(write.tab)}!A${write.rowNumber}`,
+          values: [write.cells],
+        })),
+      }),
+    });
+  }
+
+  async appendRows(spreadsheetId: string, tab: string, rows: unknown[][]): Promise<void> {
+    await this.request(
+      `${SHEETS_API}/${spreadsheetId}/values/${quoteTab(tab)}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+      { method: 'POST', body: JSON.stringify({ values: rows }) },
+    );
+  }
+
+  async replaceTab(spreadsheetId: string, tab: string, rows: unknown[][]): Promise<void> {
+    await this.request(`${SHEETS_API}/${spreadsheetId}/values/${quoteTab(tab)}:clear`, {
+      method: 'POST',
+    });
+    await this.request(
+      `${SHEETS_API}/${spreadsheetId}/values/${quoteTab(tab)}!A1?valueInputOption=RAW`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ values: rows }),
+      },
+    );
+  }
+}

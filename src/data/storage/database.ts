@@ -17,6 +17,8 @@ export interface ConflictRecord {
   id: string;
   entity: EntityName;
   entityId: string;
+  /** Readable name of the item, e.g. "Netflix". */
+  itemName: string;
   field: string;
   ourValue: unknown;
   theirValue: unknown;
