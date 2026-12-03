@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { migrateSnapshot, type Migrations } from './migrations';
+import { SCHEMA_VERSION } from './version';
+
+describe('migrateSnapshot', () => {
+  it('returns data unchanged when already current', () => {
+    const snapshot = { categories: [{ id: 'a', name: 'Gas' }] };
+    expect(migrateSnapshot(snapshot, SCHEMA_VERSION)).toEqual(snapshot);
+  });
+
+  it('runs each migration in order from the saved version to the target', () => {
+    const migrations: Migrations = {
+      2: (data) => ({
+        ...data,
+        categories: (data.categories ?? []).map((row) => ({ ...row, archived: false })),
+      }),
+      3: (data) => ({
+        ...data,
+        categories: (data.categories ?? []).map((row) => ({
+          ...row,
+          name: String(row.name).toUpperCase(),
+        })),
+      }),
+    };
+    const v1 = { categories: [{ id: 'a', name: 'Gas' }] };
+    expect(migrateSnapshot(v1, 1, { migrations, toVersion: 3 })).toEqual({
+      categories: [{ id: 'a', name: 'GAS', archived: false }],
+    });
+    expect(migrateSnapshot(v1, 2, { migrations, toVersion: 3 })).toEqual({
+      categories: [{ id: 'a', name: 'GAS' }],
+    });
+  });
+
+  it('refuses data from a newer app version', () => {
+    expect(() => migrateSnapshot({}, SCHEMA_VERSION + 1)).toThrow(/newer version/);
+  });
+
+  it('refuses when a migration step is missing', () => {
+    expect(() => migrateSnapshot({}, 1, { migrations: {}, toVersion: 2 })).toThrow(/migration/);
+  });
+});

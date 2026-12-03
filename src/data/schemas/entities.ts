@@ -1,0 +1,192 @@
+import { z } from 'zod';
+import {
+  CentsSchema,
+  EntityBaseSchema,
+  IdSchema,
+  NonNegativeCentsSchema,
+  PlainDateSchema,
+  PositiveCentsSchema,
+} from './common';
+import { ScheduleSchema } from './schedule';
+
+const NameSchema = z.string().trim().min(1);
+const NotesSchema = z.string().default('');
+const NullableDateSchema = PlainDateSchema.nullable().default(null);
+
+export const CategorySchema = EntityBaseSchema.extend({
+  name: NameSchema,
+  archived: z.boolean().default(false),
+});
+
+/** Fields shared by bills and debts (both are scheduled and appear in pay periods). */
+const ScheduledCostFields = {
+  name: NameSchema,
+  categoryId: IdSchema,
+  amountKind: z.enum(['fixed', 'estimated']),
+  autoPay: z.boolean(),
+  /** Days after the due date it can still be paid safely. Used by bill balancing. */
+  graceDays: z.int().min(0).max(60),
+  schedule: ScheduleSchema,
+  endDate: NullableDateSchema,
+  notes: NotesSchema,
+  active: z.boolean().default(true),
+};
+
+export const BillSchema = EntityBaseSchema.extend({
+  ...ScheduledCostFields,
+  type: z.enum(['bill', 'plannedExpense']),
+  amountCents: NonNegativeCentsSchema,
+});
+
+export const DebtSchema = EntityBaseSchema.extend({
+  ...ScheduledCostFields,
+  balanceCents: NonNegativeCentsSchema,
+  aprPercent: z.number().min(0).max(100),
+  minimumPaymentCents: NonNegativeCentsSchema,
+  plannedPaymentCents: NonNegativeCentsSchema,
+});
+
+export const INCOME_SOURCES = [
+  'paycheck',
+  'venmo',
+  'bakery',
+  'farmStand',
+  'market',
+  'other',
+] as const;
+export const IncomeSourceKindSchema = z.enum(INCOME_SOURCES);
+
+/** Recurring income (e.g. the biweekly paycheck). */
+export const IncomeSourceSchema = EntityBaseSchema.extend({
+  name: NameSchema,
+  source: IncomeSourceKindSchema,
+  amountCents: NonNegativeCentsSchema,
+  schedule: ScheduleSchema,
+  endDate: NullableDateSchema,
+  notes: NotesSchema,
+  active: z.boolean().default(true),
+});
+
+export const PayPeriodSchema = EntityBaseSchema.extend({
+  startDate: PlainDateSchema,
+  endDate: PlainDateSchema,
+  leftoverChoice: z.enum(['rolled', 'saved', 'left']).nullable().default(null),
+  leftoverAmountCents: CentsSchema.nullable().default(null),
+  status: z.enum(['open', 'closed']).default('open'),
+});
+
+/** One scheduled bill or debt payment in one pay period. */
+export const BillOccurrenceSchema = EntityBaseSchema.extend({
+  itemId: IdSchema,
+  itemKind: z.enum(['bill', 'debt']),
+  name: NameSchema,
+  categoryId: IdSchema,
+  dueDate: PlainDateSchema,
+  originalDueDate: PlainDateSchema,
+  periodId: IdSchema,
+  plannedAmountCents: NonNegativeCentsSchema,
+  actualAmountCents: NonNegativeCentsSchema.nullable().default(null),
+  isPaid: z.boolean().default(false),
+  paidDate: NullableDateSchema,
+  /** "auto" for auto-pay, otherwise the email of who marked it paid. */
+  paidBy: z.string().nullable().default(null),
+  /** Set when a balancing suggestion is accepted, so it isn't moved again unasked. */
+  locked: z.boolean().default(false),
+  notes: NotesSchema,
+});
+
+/** One expected or one-off income payment. */
+export const IncomeEntrySchema = EntityBaseSchema.extend({
+  sourceId: IdSchema.nullable().default(null),
+  source: IncomeSourceKindSchema,
+  name: NameSchema,
+  date: PlainDateSchema,
+  periodId: IdSchema,
+  expectedCents: NonNegativeCentsSchema,
+  actualCents: NonNegativeCentsSchema.nullable().default(null),
+  isReceived: z.boolean().default(false),
+  notes: NotesSchema,
+});
+
+export const PurchaseSchema = EntityBaseSchema.extend({
+  date: PlainDateSchema,
+  amountCents: PositiveCentsSchema,
+  categoryId: IdSchema,
+  periodId: IdSchema,
+  note: z.string().default(''),
+  /** Email of who logged it (updatedBy changes on later edits). */
+  enteredBy: z.string().default(''),
+});
+
+/** A per-period spending limit. periodId null = the default for every period. */
+export const SpendingLimitSchema = EntityBaseSchema.extend({
+  categoryId: IdSchema,
+  amountCents: NonNegativeCentsSchema,
+  periodId: IdSchema.nullable().default(null),
+});
+
+export const SavingsGoalSchema = EntityBaseSchema.extend({
+  name: NameSchema,
+  balanceCents: CentsSchema,
+  targetCents: NonNegativeCentsSchema.nullable().default(null),
+  targetDate: NullableDateSchema,
+});
+
+export const SavingsActivitySchema = EntityBaseSchema.extend({
+  goalId: IdSchema,
+  date: PlainDateSchema,
+  amountCents: CentsSchema,
+  periodId: IdSchema.nullable().default(null),
+  note: z.string().default(''),
+});
+
+/** Where our money is: a nickname and balance only. Never account numbers. */
+export const MoneyLocationSchema = EntityBaseSchema.extend({
+  nickname: NameSchema,
+  balanceCents: CentsSchema,
+});
+
+/** Key/value app settings shared by both of us (id is the setting name). */
+export const SettingSchema = EntityBaseSchema.extend({
+  value: z.string(),
+});
+
+export const ENTITY_SCHEMAS = {
+  categories: CategorySchema,
+  bills: BillSchema,
+  debts: DebtSchema,
+  incomeSources: IncomeSourceSchema,
+  payPeriods: PayPeriodSchema,
+  billOccurrences: BillOccurrenceSchema,
+  incomeEntries: IncomeEntrySchema,
+  purchases: PurchaseSchema,
+  spendingLimits: SpendingLimitSchema,
+  savingsGoals: SavingsGoalSchema,
+  savingsActivity: SavingsActivitySchema,
+  moneyLocations: MoneyLocationSchema,
+  settings: SettingSchema,
+} as const;
+
+export type EntityName = keyof typeof ENTITY_SCHEMAS;
+export const ENTITY_NAMES = Object.keys(ENTITY_SCHEMAS) as EntityName[];
+/** The stored (parsed) shape of an entity. */
+export type EntityOf<Name extends EntityName> = z.output<(typeof ENTITY_SCHEMAS)[Name]>;
+/** What callers pass to save: defaults may be left out; updatedAt/updatedBy are filled in. */
+export type EntityInput<Name extends EntityName> = Omit<
+  z.input<(typeof ENTITY_SCHEMAS)[Name]>,
+  'updatedAt' | 'updatedBy'
+>;
+
+export type Category = EntityOf<'categories'>;
+export type Bill = EntityOf<'bills'>;
+export type Debt = EntityOf<'debts'>;
+export type IncomeSource = EntityOf<'incomeSources'>;
+export type PayPeriod = EntityOf<'payPeriods'>;
+export type BillOccurrence = EntityOf<'billOccurrences'>;
+export type IncomeEntry = EntityOf<'incomeEntries'>;
+export type Purchase = EntityOf<'purchases'>;
+export type SpendingLimit = EntityOf<'spendingLimits'>;
+export type SavingsGoal = EntityOf<'savingsGoals'>;
+export type SavingsActivity = EntityOf<'savingsActivity'>;
+export type MoneyLocation = EntityOf<'moneyLocations'>;
+export type Setting = EntityOf<'settings'>;
