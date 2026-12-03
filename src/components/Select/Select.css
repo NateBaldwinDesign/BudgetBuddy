@@ -1,0 +1,94 @@
+.select {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.select__label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.select__button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-12);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.select__button[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.select[data-invalid] .select__button {
+  border-color: var(--color-danger-text);
+}
+
+.select[data-disabled] .select__button {
+  background: var(--color-fill-subtle);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.select__value[data-placeholder] {
+  color: var(--color-text-muted);
+}
+
+.select__description {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.select__error {
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+}
+
+.select__popover {
+  min-inline-size: var(--trigger-width);
+  max-block-size: 60dvh;
+  overflow: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-floating);
+}
+
+.select__list {
+  padding: var(--space-4);
+  outline: none;
+}
+
+.select__option {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-12);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  outline: none;
+}
+
+.select__option[data-focused] {
+  background: var(--color-fill-subtle);
+}
+
+.select__option[data-selected] {
+  color: var(--color-accent-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (forced-colors: active) {
+  .select__option[data-focused] {
+    outline: 2px solid Highlight;
+  }
+}

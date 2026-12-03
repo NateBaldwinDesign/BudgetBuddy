@@ -1,0 +1,57 @@
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-block-size: var(--tap-target);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.switch__track {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  inline-size: 52px;
+  block-size: 32px;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-full);
+  background: var(--color-fill-subtle);
+  transition: background var(--duration-fast) var(--easing-standard);
+}
+
+.switch__thumb {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: var(--radius-full);
+  background: var(--color-text-muted);
+  transition: translate var(--duration-fast) var(--easing-standard);
+}
+
+.switch[data-selected] .switch__track {
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
+}
+
+.switch[data-selected] .switch__thumb {
+  background: var(--color-on-accent);
+  translate: 20px 0;
+}
+
+.switch[data-focus-visible] .switch__track {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.switch[data-disabled] {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .switch[data-selected] .switch__thumb {
+    background: Highlight;
+  }
+}

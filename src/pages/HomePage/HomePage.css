@@ -1,0 +1,10 @@
+.home-page__section {
+  display: grid;
+  gap: var(--space-16);
+  margin-block-start: var(--space-region);
+}
+
+.home-page__list {
+  margin: 0;
+  padding: 0;
+}

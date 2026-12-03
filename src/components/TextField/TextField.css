@@ -1,0 +1,63 @@
+.text-field {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.text-field__label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.text-field__box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-12);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.text-field__box:focus-within {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.text-field[data-invalid] .text-field__box {
+  border-color: var(--color-danger-text);
+}
+
+.text-field[data-disabled] .text-field__box {
+  background: var(--color-fill-subtle);
+  color: var(--color-text-muted);
+}
+
+.text-field__prefix {
+  color: var(--color-text-muted);
+}
+
+.text-field__input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--tap-target);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  /* 16px+ stops phones from zooming in on focus. */
+  font-size: max(1rem, var(--text-base));
+}
+
+.text-field__input:focus {
+  outline: none;
+}
+
+.text-field__description {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.text-field__error {
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+}

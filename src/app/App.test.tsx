@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useConnectionStore } from '../data/stores/connectionStore';
 import { App } from './App';
 
 vi.mock('virtual:pwa-register/react', () => ({
@@ -13,6 +14,15 @@ vi.mock('virtual:pwa-register/react', () => ({
 describe('App', () => {
   beforeEach(() => {
     window.location.hash = '';
+    useConnectionStore.setState({ spreadsheetId: 'sheet-1' });
+  });
+
+  it('shows setup until a budget sheet is connected', async () => {
+    useConnectionStore.setState({ spreadsheetId: '' });
+    render(<App />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Welcome to Budget Buddy' }),
+    ).toBeInTheDocument();
   });
 
   it('opens on the Home page', async () => {
@@ -25,6 +35,7 @@ describe('App', () => {
     ['#/spending', 'Spending'],
     ['#/plan', 'Plan'],
     ['#/more', 'More'],
+    ['#/more/categories', 'Categories'],
   ])('shows the right page for %s', async (hash, heading) => {
     window.location.hash = hash;
     render(<App />);

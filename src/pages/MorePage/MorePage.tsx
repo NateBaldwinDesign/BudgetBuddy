@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useLocation } from 'wouter';
+import { ListRow } from '../../components/ListRow';
 import { ChoiceGroup } from '../../components/ChoiceGroup';
-import { getSpreadsheetId } from '../../data/storage/currentUser';
+import { useConnectionStore } from '../../data/stores/connectionStore';
 import type { ConflictRecord } from '../../data/storage/database';
 import { spreadsheetUrl, syncController, syncScheduler } from '../../data/sync/connection';
 import { resolveConflict, type ConflictChoice } from '../../data/sync/resolveConflict';
@@ -11,6 +13,9 @@ import {
   type ContrastPreference,
   type ThemePreference,
 } from '../../data/stores/preferencesStore';
+import { BudgetSettingsSection } from './BudgetSettingsSection';
+import { SharingSection } from './SharingSection';
+import { SignOutSection } from './SignOutSection';
 import './MorePage.css';
 
 const THEME_OPTIONS = [
@@ -32,7 +37,7 @@ function SyncIssuesSection() {
   const [busyConflictId, setBusyConflictId] = useState<string | null>(null);
   if (conflicts.length === 0 && needsAttention.length === 0) return null;
 
-  const spreadsheetId = getSpreadsheetId();
+  const spreadsheetId = useConnectionStore.getState().spreadsheetId;
   const handleResolve = async (conflict: ConflictRecord, choice: ConflictChoice) => {
     setBusyConflictId(conflict.id);
     try {
@@ -63,11 +68,21 @@ export function MorePage() {
   const contrast = usePreferencesStore((state) => state.contrast);
   const setTheme = usePreferencesStore((state) => state.setTheme);
   const setContrast = usePreferencesStore((state) => state.setContrast);
+  const [, navigate] = useLocation();
 
   return (
     <>
       <h1>More</h1>
       <SyncIssuesSection />
+      <ul className="more-page__links" aria-label="Manage">
+        <ListRow
+          title="Categories"
+          subtitle="Add, rename, or archive"
+          onPress={() => navigate('/more/categories')}
+        />
+      </ul>
+      <BudgetSettingsSection />
+      <SharingSection />
       <section className="more-page__section" aria-labelledby="display-heading">
         <h2 id="display-heading">Display</h2>
         <ChoiceGroup label="Theme" options={THEME_OPTIONS} value={theme} onChange={setTheme} />
@@ -78,6 +93,7 @@ export function MorePage() {
           onChange={setContrast}
         />
       </section>
+      <SignOutSection />
     </>
   );
 }

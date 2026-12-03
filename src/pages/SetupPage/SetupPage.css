@@ -1,0 +1,4 @@
+.setup-page {
+  min-block-size: 100dvh;
+  padding-inline: var(--space-24);
+}

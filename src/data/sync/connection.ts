@@ -1,17 +1,20 @@
-import { getSpreadsheetId, setSpreadsheetId } from '../storage/currentUser';
+import { getCurrentUserEmail } from '../storage/currentUser';
 import { getDatabase } from '../storage/database';
+import { useConnectionStore } from '../stores/connectionStore';
 import { loadAllStores } from '../stores/entityStores';
 import { createGoogleAuth } from './googleAuth';
+import { pickSpreadsheet, shareWithPartner } from './googleDrive';
 import { createGoogleRequest } from './googleRequest';
 import { GoogleSheetsClient } from './GoogleSheetsClient';
+import { setUpNewBudget, type NewBudgetDetails } from './setUpNewBudget';
 import { createSyncController } from './syncController';
 import { createSyncEngine } from './syncEngine';
 import { createSyncScheduler } from './syncScheduler';
+import { useSyncStatusStore } from './syncStatusStore';
 
 /** The app's real connection to Google, built from the public IDs in .env (see docs/setup-google.md). */
-export const googleAuth = createGoogleAuth({
-  clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
-});
+const env = import.meta.env;
+export const googleAuth = createGoogleAuth({ clientId: env.VITE_GOOGLE_CLIENT_ID ?? '' });
 export const googleRequest = createGoogleRequest({ getAccessToken: googleAuth.getAccessToken });
 export const sheetsClient = new GoogleSheetsClient(googleRequest);
 
@@ -19,7 +22,7 @@ export const spreadsheetUrl = (spreadsheetId: string) =>
   `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`;
 
 function getSyncEngine() {
-  const spreadsheetId = getSpreadsheetId();
+  const { spreadsheetId } = useConnectionStore.getState();
   if (!spreadsheetId || !googleAuth.isSignedIn()) return null;
   return createSyncEngine({ database: getDatabase(), client: sheetsClient, spreadsheetId });
 }
@@ -31,10 +34,48 @@ export const syncController = createSyncController({
 });
 export const syncScheduler = createSyncScheduler({ runSync: syncController.runSync });
 
+export async function signIn(): Promise<void> {
+  await googleAuth.signIn();
+}
+
+/** Retry button: signs in again first when that's what went wrong (the tap lets Google open its window). */
+export async function retrySync(): Promise<void> {
+  if (useSyncStatusStore.getState().problem === 'signIn') await googleAuth.signIn();
+  syncScheduler.syncNow();
+}
+
+export async function startNewBudget(details: NewBudgetDetails): Promise<void> {
+  const spreadsheetId = await setUpNewBudget(details, {
+    client: sheetsClient,
+    database: getDatabase(),
+    userEmail: getCurrentUserEmail(),
+  });
+  useConnectionStore.getState().setSpreadsheetId(spreadsheetId);
+  await loadAllStores();
+  syncScheduler.syncNow();
+}
+
+/** Opens Google's file picker; picking the shared sheet gives this app access to it. */
+export async function openSharedBudget(): Promise<boolean> {
+  const picked = await pickSpreadsheet({
+    apiKey: env.VITE_GOOGLE_API_KEY ?? '',
+    appId: env.VITE_GOOGLE_APP_ID ?? '',
+    accessToken: await googleAuth.getAccessToken(),
+  });
+  if (!picked) return false;
+  useConnectionStore.getState().setSpreadsheetId(picked.id);
+  await syncController.runSync();
+  return true;
+}
+
+export async function shareBudget(email: string): Promise<void> {
+  await shareWithPartner(googleRequest, useConnectionStore.getState().spreadsheetId, email);
+}
+
 /** Signs out, then removes the budget copy and settings from this device. The spreadsheet itself is untouched. */
 export async function signOutAndForget(): Promise<void> {
   await googleAuth.signOut();
-  setSpreadsheetId(null);
+  useConnectionStore.getState().setSpreadsheetId(null);
   await getDatabase().delete();
   window.location.reload();
 }

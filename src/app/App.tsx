@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Route, Router, Switch } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { applyDisplayPreferences, usePreferencesStore } from '../data/stores/preferencesStore';
-import { syncScheduler } from '../data/sync/connection';
+import { useConnectionStore } from '../data/stores/connectionStore';
+import { loadAllStores } from '../data/stores/entityStores';
+import { retrySync, syncScheduler } from '../data/sync/connection';
 import { useSyncStatus, useSyncStatusStore } from '../data/sync/syncStatusStore';
 import { useOnlineStatus } from '../functions/useOnlineStatus';
 import { AppShell } from '../patterns/AppShell';
@@ -13,6 +15,8 @@ const PaycheckPage = lazy(() => import('../pages/PaycheckPage/PaycheckPage'));
 const SpendingPage = lazy(() => import('../pages/SpendingPage/SpendingPage'));
 const PlanPage = lazy(() => import('../pages/PlanPage/PlanPage'));
 const MorePage = lazy(() => import('../pages/MorePage/MorePage'));
+const SetupPage = lazy(() => import('../pages/SetupPage/SetupPage'));
+const CategoriesPage = lazy(() => import('../pages/CategoriesPage/CategoriesPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage/NotFoundPage'));
 
 function useDisplayPreferences() {
@@ -23,9 +27,12 @@ function useDisplayPreferences() {
   }, [theme, contrast]);
 }
 
-/** Starts background syncing and keeps the online/offline state in the sync status. */
+/** Loads saved data, starts background syncing, and keeps the online/offline state in the sync status. */
 function useSync(isOnline: boolean) {
-  useEffect(() => syncScheduler.start(), []);
+  useEffect(() => {
+    void loadAllStores();
+    return syncScheduler.start();
+  }, []);
   useEffect(() => {
     useSyncStatusStore.setState({ isOnline });
   }, [isOnline]);
@@ -36,13 +43,22 @@ export function App() {
   const isOnline = useOnlineStatus();
   useSync(isOnline);
   const syncStatus = useSyncStatus();
+  const isConnected = useConnectionStore((state) => state.spreadsheetId !== '');
+
+  if (!isConnected) {
+    return (
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <SetupPage />
+      </Suspense>
+    );
+  }
 
   return (
     <Router hook={useHashLocation}>
       <AppShell
         syncStatus={syncStatus}
         isOnline={isOnline}
-        onRetrySync={syncScheduler.syncNow}
+        onRetrySync={() => void retrySync()}
         notice={<UpdatePromptContainer />}
       >
         <Suspense fallback={<p role="status">Loading…</p>}>
@@ -52,6 +68,7 @@ export function App() {
             <Route path="/spending" component={SpendingPage} />
             <Route path="/plan" component={PlanPage} />
             <Route path="/more" component={MorePage} />
+            <Route path="/more/categories" component={CategoriesPage} />
             <Route component={NotFoundPage} />
           </Switch>
         </Suspense>

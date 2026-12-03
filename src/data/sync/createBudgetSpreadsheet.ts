@@ -32,7 +32,7 @@ export const DEFAULT_CATEGORY_NAMES = [
   'Savings',
 ] as const;
 
-export const DEFAULT_SETTINGS: Record<string, string> = {
+export const DEFAULT_SETTINGS = {
   anchorPayday: '2026-12-04',
   payPeriodDays: '14',
   balancingWindow: '2',
@@ -40,7 +40,7 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   warningCautionPercent: '90',
   warningDangerPercent: '98',
   schemaVersion: String(SCHEMA_VERSION),
-};
+} satisfies Record<string, string>;
 
 const ABOUT_ROWS = [
   ['Budget Buddy'],
