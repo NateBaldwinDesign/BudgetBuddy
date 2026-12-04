@@ -23,6 +23,7 @@ g. **Anything else** (new library, custom gesture code): ask the user.
 
 - Prefer built-in browser and React Aria behavior over custom code (focus, keyboard, press, dialogs).
 - Never copy-paste a component to tweak it; enhance (b) or split (c) instead.
+- List pages use `ListFinder` (search + filters + "Showing X of Y"); bill-like lists use `ScheduledItemFinder`. Matching logic lives in `src/functions/` (`matchesSearch`, `filter*`).
 - Shared logic goes in `src/functions/` (pure) or a hook, not inside a component.
 
 ## Example
