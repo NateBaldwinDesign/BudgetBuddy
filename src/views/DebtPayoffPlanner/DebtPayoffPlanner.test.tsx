@@ -22,6 +22,16 @@ describe('DebtPayoffPlanner', () => {
     );
   });
 
+  it('puts the payment to try between the chart and the plans', () => {
+    renderPlanner();
+    const chart = screen.getByRole('img', { name: /Balance over time/ });
+    const field = screen.getByLabelText('Try a payment');
+    const plans = screen.getByRole('list', { name: 'Payoff plans' });
+    expect(chart.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(field.compareDocumentPosition(plans) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /Try a different payment/ })).toBeNull();
+  });
+
   it('compares your payment with paying off in 12 and 6 months', () => {
     renderPlanner();
     const plans = within(screen.getByRole('list', { name: 'Payoff plans' })).getAllByRole(

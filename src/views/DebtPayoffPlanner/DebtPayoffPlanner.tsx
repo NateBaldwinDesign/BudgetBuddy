@@ -82,18 +82,12 @@ export function DebtPayoffPlanner({ debt, today }: DebtPayoffPlannerProps) {
 
   return (
     <div className="debt-payoff-planner">
-      <section className="debt-payoff-planner__section" aria-labelledby="try-payment-heading">
-        <h2 id="try-payment-heading">Try a different payment</h2>
-        <MoneyField
-          label="Try a payment"
-          valueCents={triedCents}
-          onChange={setTriedCents}
-          description="The amount of each payment, on the same schedule. This doesn’t change your saved payment."
-        />
-        <p className="debt-payoff-planner__result" role="status">
-          {tried
-            ? describeProjection(tried, triedCents ?? 0)
-            : 'Enter a payment to see when it pays off.'}
+      <section className="debt-payoff-planner__section" aria-labelledby="balance-chart-heading">
+        <h2 id="balance-chart-heading">Balance over time</h2>
+        <BalanceChart label={chartLabel} series={chartSeries} endDate={chartEnd} />
+        <MoneyField label="Try a payment" valueCents={triedCents} onChange={setTriedCents} />
+        <p className="visually-hidden" role="status">
+          {tried ? describeProjection(tried, triedCents ?? 0) : ''}
         </p>
       </section>
 
@@ -131,7 +125,7 @@ export function DebtPayoffPlanner({ debt, today }: DebtPayoffPlannerProps) {
                 </>
               ) : (
                 <span className="debt-payoff-planner__never">
-                  Never pays off. The balance keeps growing.
+                  {describeProjection(plan.projection, plan.paymentCents)}
                 </span>
               )}
             </li>
@@ -144,13 +138,6 @@ export function DebtPayoffPlanner({ debt, today }: DebtPayoffPlannerProps) {
           </p>
         )}
       </section>
-
-      {paying.length > 0 && (
-        <section className="debt-payoff-planner__section" aria-labelledby="balance-chart-heading">
-          <h2 id="balance-chart-heading">Balance over time</h2>
-          <BalanceChart label={chartLabel} series={chartSeries} endDate={chartEnd} />
-        </section>
-      )}
     </div>
   );
 }

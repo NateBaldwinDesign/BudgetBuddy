@@ -9,15 +9,9 @@
 }
 
 .debt-payoff-planner__section h2,
-.debt-payoff-planner__result,
 .debt-payoff-planner__key,
 .debt-payoff-planner__done {
   margin: 0;
-}
-
-.debt-payoff-planner__result {
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
 }
 
 .debt-payoff-planner__plans {
