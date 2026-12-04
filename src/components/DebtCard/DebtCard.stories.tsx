@@ -37,3 +37,4 @@ export const PaidOff: Story = {
 export const NeverPaysOff: Story = {
   args: { name: 'Credit card', aprPercent: 29.9, payoff: { status: 'never' } },
 };
+export const WithLink: Story = { args: { href: '/debts/car' } };

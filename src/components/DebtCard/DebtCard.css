@@ -52,3 +52,12 @@
 .debt-card--never .debt-card__payoff {
   color: var(--color-danger-text);
 }
+
+.debt-card__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  color: inherit;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 0.2em;
+}

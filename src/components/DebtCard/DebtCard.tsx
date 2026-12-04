@@ -1,3 +1,4 @@
+import { Link } from 'wouter';
 import { CheckCircle2, OctagonAlert, TrendingDown } from 'lucide-react';
 import type { PayoffEstimate } from '../../functions/estimatePayoff';
 import { formatMoney } from '../../functions/formatMoney';
@@ -14,6 +15,8 @@ export interface DebtCardProps {
   paidCents: number;
   payoff: PayoffEstimate;
   onEdit?: () => void;
+  /** Where the debt's name links to, such as its payoff page. */
+  href?: string;
 }
 
 function describePayoff(payoff: PayoffEstimate): string {
@@ -33,12 +36,19 @@ export function DebtCard({
   paidCents,
   payoff,
   onEdit,
+  href,
 }: DebtCardProps) {
   const total = balanceCents + paidCents;
   const Icon = STATUS_ICON[payoff.status];
   return (
     <li className={`debt-card debt-card--${payoff.status}`}>
-      <span className="debt-card__name">{name}</span>
+      {href ? (
+        <Link href={href} className="debt-card__name debt-card__link">
+          {name}
+        </Link>
+      ) : (
+        <span className="debt-card__name">{name}</span>
+      )}
       {onEdit && (
         <Button variant="quiet" onPress={onEdit} aria-label={`Edit ${name}`}>
           Edit

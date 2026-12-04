@@ -20,6 +20,7 @@ const MoneyLocationsPage = lazy(() => import('../pages/MoneyLocationsPage/MoneyL
 const PaycheckPage = lazy(() => import('../pages/PaycheckPage/PaycheckPage'));
 const BillsPage = lazy(() => import('../pages/BillsPage/BillsPage'));
 const DebtsPage = lazy(() => import('../pages/DebtsPage/DebtsPage'));
+const DebtDetailPage = lazy(() => import('../pages/DebtDetailPage/DebtDetailPage'));
 const IncomePage = lazy(() => import('../pages/IncomePage/IncomePage'));
 const MorePage = lazy(() => import('../pages/MorePage/MorePage'));
 const SetupPage = lazy(() => import('../pages/SetupPage/SetupPage'));
@@ -113,6 +114,7 @@ export function App() {
             <Route path="/bills" component={BillsPage} />
             <Route path="/bills/balance" component={BalancePage} />
             <Route path="/debts" component={DebtsPage} />
+            <Route path="/debts/:id" component={DebtDetailPage} />
             <Route path="/income" component={IncomePage} />
             <Route path="/allowances" component={AllowancesPage} />
             <Route path="/plan">

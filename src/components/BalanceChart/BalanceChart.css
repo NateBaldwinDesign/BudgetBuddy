@@ -1,0 +1,88 @@
+.balance-chart {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+}
+
+.balance-chart__plot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.balance-chart__max {
+  grid-column: 1 / -1;
+}
+
+.balance-chart__svg {
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  block-size: clamp(10rem, 40cqi, 16rem);
+  overflow: visible;
+}
+
+.balance-chart__end {
+  justify-self: end;
+}
+
+.balance-chart__axis {
+  stroke: var(--color-border);
+  vector-effect: non-scaling-stroke;
+}
+
+.balance-chart__line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.balance-chart__line--1 {
+  stroke: var(--color-accent-text);
+}
+
+.balance-chart__line--2 {
+  stroke: var(--color-secondary-text);
+  stroke-dasharray: 8 5;
+}
+
+.balance-chart__line--3 {
+  stroke: var(--color-info-text);
+  stroke-dasharray: 2 5;
+}
+
+.balance-chart__line--4 {
+  stroke: var(--color-warning-text);
+  stroke-dasharray: 10 4 2 4;
+}
+
+.balance-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.balance-chart__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.balance-chart__swatch {
+  inline-size: var(--space-24);
+  block-size: var(--space-4);
+  overflow: visible;
+}
+
+@media (forced-colors: active) {
+  .balance-chart__line {
+    stroke: CanvasText;
+  }
+}

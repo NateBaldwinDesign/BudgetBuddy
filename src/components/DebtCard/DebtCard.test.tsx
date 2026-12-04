@@ -47,4 +47,9 @@ describe('DebtCard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit Car loan' }));
     expect(onEdit).toHaveBeenCalled();
   });
+
+  it('links its name to the debt’s own page when given one', () => {
+    render(<DebtCard {...base} href="/debts/car" payoff={{ status: 'never' }} />);
+    expect(screen.getByRole('link', { name: 'Car loan' })).toHaveAttribute('href', '/debts/car');
+  });
 });
