@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { BillOccurrence } from '../../data/schemas';
+import { useBillsStore } from '../../data/stores/entityStores';
 import { OccurrenceList } from './OccurrenceList';
 
 const occurrence = (id: string, extra: Partial<BillOccurrence>): BillOccurrence => ({
@@ -42,3 +43,32 @@ type Story = StoryObj<typeof meta>;
 
 export const Mixed: Story = {};
 export const OneItem: Story = { args: { occurrences: [occurrence('Internet', {})] } };
+
+/** A planned expense (like a date night) can be turned into allowance money from its menu. */
+export const PlannedExpense: Story = {
+  args: { occurrences: [occurrence('Mom & Dad date', { plannedAmountCents: 20000 })] },
+  beforeEach: () => {
+    useBillsStore.setState({
+      byId: {
+        'Mom & Dad date': {
+          updatedAt: '2026-12-01T00:00:00.000Z',
+          updatedBy: 'nate@example.com',
+          deleted: false,
+          id: 'Mom & Dad date',
+          name: 'Mom & Dad date',
+          type: 'plannedExpense',
+          categoryId: 'cat-misc',
+          amountKind: 'fixed',
+          amountCents: 20000,
+          autoPay: false,
+          graceDays: 0,
+          schedule: { kind: 'once', date: '2026-12-15' },
+          endDate: null,
+          notes: '',
+          active: true,
+        },
+      },
+    });
+    return () => useBillsStore.setState({ byId: {} });
+  },
+};

@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { BillOccurrence } from '../schemas';
 import {
+  useBillOccurrencesStore,
+  useBillsStore,
   usePayPeriodsStore,
   usePurchasesStore,
   useSettingsStore,
@@ -7,6 +10,7 @@ import {
 } from './entityStores';
 import { fillUpcoming } from './payPeriodActions';
 import {
+  moveToAllowance,
   removePurchase,
   saveDefaultLimit,
   savePurchase,
@@ -135,5 +139,87 @@ describe('saveDefaultLimit', () => {
     await saveDefaultLimit('food', 40000, today);
     expect(limit('limit_food_all')).toMatchObject({ amountCents: 40000 });
     expect(limit(ended)).toBeUndefined();
+  });
+});
+
+describe('moveToAllowance', () => {
+  const planned = (extra: Partial<BillOccurrence> = {}): BillOccurrence => ({
+    ...meta,
+    id: 'occ-date',
+    itemId: 'date',
+    itemKind: 'bill',
+    name: 'Mom & Dad date',
+    categoryId: 'fun',
+    dueDate: '2026-12-04',
+    originalDueDate: '2026-12-04',
+    periodId: 'pay-2026-12-04',
+    plannedAmountCents: 20000,
+    actualAmountCents: null,
+    isPaid: false,
+    paidDate: null,
+    paidBy: null,
+    locked: false,
+    notes: '',
+    ...extra,
+  });
+  const dateNight = {
+    ...meta,
+    id: 'date',
+    name: 'Mom & Dad date',
+    type: 'plannedExpense' as const,
+    categoryId: 'fun',
+    amountKind: 'fixed' as const,
+    amountCents: 20000,
+    autoPay: false,
+    graceDays: 0,
+    schedule: { kind: 'once' as const, date: '2026-12-04' },
+    endDate: null,
+    notes: '',
+    active: true,
+  };
+
+  beforeEach(() => {
+    useBillsStore.setState({ byId: { date: dateNight } });
+    useBillOccurrencesStore.setState({ byId: { 'occ-date': planned() } });
+  });
+
+  it('adds the amount to that paycheck’s allowance and takes it out of bills', async () => {
+    await saveSpendingLimit('fun', null, 5000);
+    const result = await moveToAllowance('occ-date');
+    expect(result).toEqual({ amountCents: 20000, categoryId: 'fun', periodId: 'pay-2026-12-04' });
+    expect(limit('limit_fun_pay-2026-12-04')?.amountCents).toBe(25000);
+    expect(limit('limit_fun_all')?.amountCents).toBe(5000);
+    expect(useBillOccurrencesStore.getState().byId['occ-date']?.deleted).toBe(true);
+    expect(useBillsStore.getState().byId.date?.deleted).toBe(true);
+    expect(purchases()).toEqual([]);
+  });
+
+  it('logs a paid item as money already spent from the allowance', async () => {
+    useBillOccurrencesStore.setState({
+      byId: {
+        'occ-date': planned({ isPaid: true, paidDate: '2026-12-06', actualAmountCents: 18000 }),
+      },
+    });
+    await moveToAllowance('occ-date');
+    expect(limit('limit_fun_pay-2026-12-04')?.amountCents).toBe(18000);
+    expect(purchases()).toEqual([
+      expect.objectContaining({
+        amountCents: 18000,
+        categoryId: 'fun',
+        periodId: 'pay-2026-12-04',
+        note: 'Mom & Dad date',
+      }),
+    ]);
+  });
+
+  it('keeps an item that still has other paychecks', async () => {
+    useBillOccurrencesStore.setState({
+      byId: {
+        'occ-date': planned(),
+        'occ-date-2': planned({ id: 'occ-date-2', periodId: 'pay-2026-12-18' }),
+      },
+    });
+    await moveToAllowance('occ-date');
+    expect(useBillsStore.getState().byId.date?.deleted).toBe(false);
   });
 });

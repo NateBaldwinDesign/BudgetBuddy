@@ -14,6 +14,12 @@ const actions = vi.hoisted(() => ({
   markPaidByPeriod: vi.fn(() => Promise.resolve(null)),
 }));
 vi.mock('../../data/stores/occurrenceActions', () => actions);
+const spending = vi.hoisted(() => ({
+  moveToAllowance: vi.fn(() =>
+    Promise.resolve({ amountCents: 20000, categoryId: 'cat-fun', periodId: 'p0' }),
+  ),
+}));
+vi.mock('../../data/stores/spendingActions', () => spending);
 
 const periods = [
   { id: 'p0', startDate: '2026-11-20', endDate: '2026-12-03' },
@@ -177,6 +183,62 @@ describe('OccurrenceList', () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByRole('menuitem', { name: /Paid by previous paycheck/ }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe('planned expenses', () => {
+    const datePlan = {
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      updatedBy: 'nate@example.com',
+      deleted: false,
+      id: 'Date',
+      name: 'Date',
+      type: 'plannedExpense' as const,
+      categoryId: 'cat-fun',
+      amountKind: 'fixed' as const,
+      amountCents: 20000,
+      autoPay: false,
+      graceDays: 0,
+      schedule: { kind: 'once' as const, date: '2026-11-25' },
+      endDate: null,
+      notes: '',
+      active: true,
+    };
+
+    it('can be made an allowance, even in an ended paycheck', async () => {
+      useBillsStore.setState({ byId: { Date: datePlan } });
+      const add = vi.spyOn(toastQueue, 'add');
+      render(
+        <OccurrenceList
+          occurrences={[occurrence('Date', { periodId: 'p0', dueDate: '2026-11-25' })]}
+          periods={periods}
+          today="2026-12-12"
+        />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'More for Date' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: /Make it an allowance/ }));
+      expect(spending.moveToAllowance).toHaveBeenCalledWith('Date');
+      await vi.waitFor(() =>
+        expect(add).toHaveBeenCalledWith(
+          { message: 'Moved Date into the Nov 20 paycheck’s allowance' },
+          expect.anything(),
+        ),
+      );
+    });
+
+    it('is not offered for regular bills', async () => {
+      render(
+        <OccurrenceList
+          occurrences={[occurrence('Water', {})]}
+          periods={periods}
+          today="2026-12-12"
+          canMove
+        />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'More for Water' }));
+      expect(
+        screen.queryByRole('menuitem', { name: /Make it an allowance/ }),
       ).not.toBeInTheDocument();
     });
   });

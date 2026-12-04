@@ -14,6 +14,7 @@ import {
   saveOccurrenceDetails,
 } from '../../data/stores/occurrenceActions';
 import { formatShortDate } from '../../functions/formatShortDate';
+import { moveToAllowance } from '../../data/stores/spendingActions';
 import { listMoveTargets, type MoveTarget } from '../../functions/listMoveTargets';
 import type { PlainDate } from '../../functions/plainDate';
 import { OccurrenceDetailSheet } from '../../views/OccurrenceDetailSheet';
@@ -64,6 +65,31 @@ async function paidByPeriod(occurrence: BillOccurrence, target: MoveTarget) {
     },
     { timeout: MOVE_TOAST_TIMEOUT_MS },
   );
+}
+
+async function makeAllowance(occurrence: BillOccurrence, periods: readonly PeriodRange[]) {
+  const moved = await moveToAllowance(occurrence.id);
+  const period = periods.find((row) => row.id === moved?.periodId);
+  toastQueue.add(
+    {
+      message: moved
+        ? `Moved ${occurrence.name} into the ${period ? `${formatShortDate(period.startDate)} paycheck’s` : 'paycheck’s'} allowance`
+        : `Couldn’t move ${occurrence.name}. Please try again.`,
+    },
+    { timeout: MOVE_TOAST_TIMEOUT_MS },
+  );
+}
+
+function allowanceAction(
+  occurrence: BillOccurrence,
+  periods: readonly PeriodRange[],
+): ActionMenuItem {
+  return {
+    id: 'make-allowance',
+    label: 'Make it an allowance',
+    description: 'It’s spending, not a bill',
+    onAction: () => void makeAllowance(occurrence, periods),
+  };
 }
 
 function moveActions(
@@ -148,6 +174,15 @@ export function OccurrenceList({
     else void markOccurrencePaid(occurrence.id);
   };
 
+  const rowActions = (occurrence: BillOccurrence): ActionMenuItem[] | undefined => {
+    const actions = canMove
+      ? moveActions(occurrence, graceDaysByItemId[occurrence.itemId] ?? 0, periods, today)
+      : [];
+    if (billsById[occurrence.itemId]?.type === 'plannedExpense')
+      actions.push(allowanceAction(occurrence, periods));
+    return actions.length > 0 ? actions : undefined;
+  };
+
   return (
     <>
       <ul className="occurrence-list">
@@ -166,11 +201,7 @@ export function OccurrenceList({
             isMoved={occurrence.dueDate !== occurrence.originalDueDate}
             onPress={() => openDetails(occurrence.id)}
             onTogglePaid={(isPaid) => togglePaid(occurrence, isPaid)}
-            actions={
-              canMove
-                ? moveActions(occurrence, graceDaysByItemId[occurrence.itemId] ?? 0, periods, today)
-                : undefined
-            }
+            actions={rowActions(occurrence)}
           />
         ))}
       </ul>

@@ -2,7 +2,13 @@ import { getCurrentUserEmail } from '../storage/currentUser';
 import { createId } from '../../functions/createId';
 import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import type { PlainDate } from '../../functions/plainDate';
-import { usePurchasesStore, useSpendingLimitsStore } from './entityStores';
+import { listLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
+import {
+  useBillOccurrencesStore,
+  useBillsStore,
+  usePurchasesStore,
+  useSpendingLimitsStore,
+} from './entityStores';
 import { listPeriods } from './listPeriods';
 
 export interface PurchaseDetails {
@@ -79,4 +85,48 @@ export async function saveDefaultLimit(
     }
   }
   await saveSpendingLimit(categoryId, null, amountCents);
+}
+
+export interface MovedToAllowance {
+  amountCents: number;
+  categoryId: string;
+  periodId: string;
+}
+
+/**
+ * Turns a planned expense in one paycheck (e.g. a date night) into allowance money: its amount
+ * is added to that paycheck's allowance for its category, and it leaves the bills list.
+ * If it was already paid, the payment is logged as spent from the allowance.
+ */
+export async function moveToAllowance(occurrenceId: string): Promise<MovedToAllowance | null> {
+  const occurrencesStore = useBillOccurrencesStore.getState();
+  const occurrence = occurrencesStore.byId[occurrenceId];
+  if (!occurrence || occurrence.deleted) return null;
+  const { categoryId, periodId } = occurrence;
+  const amountCents = occurrence.actualAmountCents ?? occurrence.plannedAmountCents;
+
+  const limits = Object.values(useSpendingLimitsStore.getState().byId);
+  const current = listLimitsForPeriod(limits, periodId).get(categoryId) ?? 0;
+  await saveSpendingLimit(categoryId, periodId, current + amountCents);
+  if (occurrence.isPaid && amountCents > 0) {
+    await usePurchasesStore.getState().save({
+      id: createId(),
+      amountCents,
+      categoryId,
+      date: occurrence.paidDate ?? occurrence.dueDate,
+      periodId,
+      note: occurrence.name,
+      enteredBy: getCurrentUserEmail(),
+    });
+  }
+  await occurrencesStore.remove(occurrenceId);
+
+  // A one-off planned expense has nothing left once its only paycheck is moved.
+  const others = Object.values(useBillOccurrencesStore.getState().byId).filter(
+    (row) => row.itemId === occurrence.itemId && !row.deleted,
+  );
+  const item = useBillsStore.getState().byId[occurrence.itemId];
+  if (item && !item.deleted && item.type === 'plannedExpense' && others.length === 0)
+    await useBillsStore.getState().remove(item.id);
+  return { amountCents, categoryId, periodId };
 }
