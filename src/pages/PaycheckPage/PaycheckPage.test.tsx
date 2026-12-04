@@ -38,6 +38,13 @@ const paycheck: IncomeEntry = {
   notes: '',
 };
 
+const renderMoneyIn = () =>
+  render(
+    <Router hook={memoryLocation({ path: '/paycheck/money-in' }).hook}>
+      <PaycheckPage />
+    </Router>,
+  );
+
 describe('PaycheckPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -54,7 +61,7 @@ describe('PaycheckPage', () => {
   afterEach(() => vi.useRealTimers());
 
   it('opens on the pay period containing today, with its income', () => {
-    render(<PaycheckPage />);
+    renderMoneyIn();
     expect(screen.getByText('Dec 18 – Dec 31')).toBeInTheDocument();
     const switcher = screen.getByRole('navigation', { name: 'Pay periods' });
     expect(within(switcher).getByText('This paycheck')).toBeInTheDocument();
@@ -65,14 +72,14 @@ describe('PaycheckPage', () => {
   });
 
   it('switches to another pay period', async () => {
-    render(<PaycheckPage />);
+    renderMoneyIn();
     await userEvent.click(screen.getByRole('button', { name: 'Previous pay period' }));
     expect(screen.getByText('No income in this pay period')).toBeInTheDocument();
   });
 
   it('edits one payment and shows a problem with the date', async () => {
     actions.editIncomePayment.mockResolvedValue('Pick a date before the Jan 1 paycheck.');
-    render(<PaycheckPage />);
+    renderMoneyIn();
     await userEvent.click(screen.getByRole('button', { name: /Nate paycheck/ }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Changes apply to this payment only.')).toBeInTheDocument();
@@ -88,7 +95,7 @@ describe('PaycheckPage', () => {
 
   it('adds one-off income dated today', async () => {
     actions.addOneOffIncome.mockResolvedValue(null);
-    render(<PaycheckPage />);
+    renderMoneyIn();
     await userEvent.click(screen.getByRole('button', { name: 'Add one-off income' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Venmo from Mom');
@@ -116,20 +123,32 @@ describe('PaycheckPage', () => {
       return location;
     };
 
-    it('opens on Bills, with money in and bills', () => {
+    it('has Money in, Bills, and Spending tabs, opening on Bills', () => {
       renderAt('/paycheck');
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+        'Money in',
+        'Bills',
+        'Spending',
+      ]);
       expect(screen.getByRole('tab', { name: 'Bills' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.queryByRole('region', { name: 'Money in' })).not.toBeInTheDocument();
+    });
+
+    it('opens on Money in from its own address', async () => {
+      const location = renderAt('/paycheck');
+      await userEvent.click(screen.getByRole('tab', { name: 'Money in' }));
+      expect(location.history.at(-1)).toBe('/paycheck/money-in');
       expect(screen.getByRole('region', { name: 'Money in' })).toBeInTheDocument();
     });
 
-    it('opens on Spending from its own address, keeping the summary and money in above', () => {
+    it('opens on Spending from its own address, keeping the paycheck summary above', () => {
       renderAt('/paycheck/spending');
       expect(screen.getByRole('tab', { name: 'Spending' })).toHaveAttribute(
         'aria-selected',
         'true',
       );
       expect(screen.getByRole('region', { name: 'Everyday spending' })).toBeInTheDocument();
-      expect(screen.getByRole('region', { name: 'Money in' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Money in' })).not.toBeInTheDocument();
       expect(screen.getByText('Dec 18 – Dec 31')).toBeInTheDocument();
     });
 

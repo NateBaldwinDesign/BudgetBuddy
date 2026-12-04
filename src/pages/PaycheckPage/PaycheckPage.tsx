@@ -47,7 +47,7 @@ export function PaycheckPage() {
   const [addError, setAddError] = useState<string | null>(null);
   const [, params] = useRoute<{ tab?: string }>('/paycheck/:tab?');
   const [, navigate] = useLocation();
-  const tab = params?.tab === 'spending' ? 'spending' : 'bills';
+  const tab = params?.tab === 'spending' || params?.tab === 'money-in' ? params.tab : 'bills';
 
   if (periods.length === 0) {
     return (
@@ -86,37 +86,43 @@ export function PaycheckPage() {
         onChange={setChosenId}
       />
       <PeriodSummary totals={totals} />
-      <section className="paycheck-page__section" aria-labelledby="money-in-heading">
-        <div className="paycheck-page__heading-row">
-          <h2 id="money-in-heading">Money in</h2>
-          <span className="paycheck-page__total">{formatMoney(total)}</span>
-        </div>
-        {income.length === 0 ? (
-          <EmptyState title="No income in this pay period" />
-        ) : (
-          <ul className="paycheck-page__list">
-            {income.map((entry) => (
-              <ListRow
-                key={entry.id}
-                title={entry.name}
-                subtitle={`${formatShortDate(entry.date)} · ${INCOME_SOURCE_LABELS[entry.source]}${entry.isReceived ? ' · Received' : ''}`}
-                end={formatMoney(amountOf(entry))}
-                onPress={() => setEditingId(entry.id)}
-              />
-            ))}
-          </ul>
-        )}
-        <Button variant="secondary" onPress={() => setIsAdding(true)}>
-          Add one-off income
-        </Button>
-      </section>
       <Tabs
         label="Paycheck views"
         selectedId={tab}
         onChange={(id) =>
-          navigate(id === 'spending' ? '/paycheck/spending' : '/paycheck', { replace: true })
+          navigate(id === 'bills' ? '/paycheck' : `/paycheck/${id}`, { replace: true })
         }
         items={[
+          {
+            id: 'money-in',
+            label: 'Money in',
+            content: (
+              <section className="paycheck-page__section" aria-labelledby="money-in-heading">
+                <div className="paycheck-page__heading-row">
+                  <h2 id="money-in-heading">Money in</h2>
+                  <span className="paycheck-page__total">{formatMoney(total)}</span>
+                </div>
+                {income.length === 0 ? (
+                  <EmptyState title="No income in this pay period" />
+                ) : (
+                  <ul className="paycheck-page__list">
+                    {income.map((entry) => (
+                      <ListRow
+                        key={entry.id}
+                        title={entry.name}
+                        subtitle={`${formatShortDate(entry.date)} · ${INCOME_SOURCE_LABELS[entry.source]}${entry.isReceived ? ' · Received' : ''}`}
+                        end={formatMoney(amountOf(entry))}
+                        onPress={() => setEditingId(entry.id)}
+                      />
+                    ))}
+                  </ul>
+                )}
+                <Button variant="secondary" onPress={() => setIsAdding(true)}>
+                  Add one-off income
+                </Button>
+              </section>
+            ),
+          },
           {
             id: 'bills',
             label: 'Bills',
