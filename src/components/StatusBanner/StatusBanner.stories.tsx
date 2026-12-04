@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { fn } from 'storybook/test';
+import { Button } from '../Button';
 import { StatusBanner } from './StatusBanner';
 
 const meta = {
@@ -20,5 +22,13 @@ export const Danger: Story = {
   args: {
     level: 'danger',
     reasons: ['Phone is late', 'Groceries is at or over its limit', 'Only $42.00 free to spend'],
+  },
+};
+export const WithAction: Story = {
+  args: {
+    level: 'watch',
+    title: 'Some paychecks are uneven',
+    message: 'One of your next paychecks has a lot more bills than the others.',
+    action: <Button onPress={fn()}>Review and balance paychecks now</Button>,
   },
 };

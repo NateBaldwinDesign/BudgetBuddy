@@ -24,3 +24,11 @@
 - **Applying the balance automatically:** the brief says we always review first.
 - **A bottom sheet instead of a page:** the review has a chart and a list, which is cramped in a
   sheet on small phones, and a page can be linked to.
+
+## Home page reminder (added)
+
+- Home shows a yellow "Some paychecks are uneven" banner with a "Review and balance paychecks now"
+  button (to `#/bills/balance`) when balancing would move a bill into or out of this paycheck or
+  one of the next two (`needsBalancingSoon`, `BALANCE_ALERT_PAYCHECKS = 2`).
+- It can't be dismissed; it goes away once there's nothing left to move for those paychecks.
+- Reuses `StatusBanner` (step b: added optional `title`, `message`, and `action`).

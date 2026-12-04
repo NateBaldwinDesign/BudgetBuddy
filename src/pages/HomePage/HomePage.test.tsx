@@ -183,4 +183,34 @@ describe('HomePage', () => {
     expect(screen.getByText('Nothing overdue')).toBeInTheDocument();
     expect(screen.getByText('Nothing due in the next 14 days')).toBeInTheDocument();
   });
+
+  it('asks us to balance when a paycheck coming up soon is uneven', () => {
+    seedBudget();
+    usePayPeriodsStore.setState((state) => ({
+      byId: { ...state.byId, p3: period('p3', '2027-01-01', '2027-01-14') },
+    }));
+    useBillsStore.setState((state) => ({
+      byId: { ...state.byId, Rent: bill('Rent', 0), Car: bill('Car', 0) },
+    }));
+    useBillOccurrencesStore.setState((state) => ({
+      byId: {
+        ...state.byId,
+        Rent: occurrence('Rent', '2027-01-05', { periodId: 'p3', plannedAmountCents: 100000 }),
+        Car: occurrence('Car', '2027-01-06', { periodId: 'p3', plannedAmountCents: 100000 }),
+      },
+    }));
+    render(<HomePage />);
+    const banner = screen.getByRole('region', { name: 'Some paychecks are uneven' });
+    expect(
+      within(banner).getByRole('button', { name: 'Review and balance paychecks now' }),
+    ).toBeInTheDocument();
+  });
+
+  it('doesn’t ask us to balance when nothing can be evened out', () => {
+    seedBudget();
+    render(<HomePage />);
+    expect(
+      screen.queryByRole('region', { name: 'Some paychecks are uneven' }),
+    ).not.toBeInTheDocument();
+  });
 });

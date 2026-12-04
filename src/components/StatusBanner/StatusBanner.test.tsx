@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { Button } from '../Button';
 import { StatusBanner } from './StatusBanner';
 
 describe('StatusBanner', () => {
@@ -17,5 +19,22 @@ describe('StatusBanner', () => {
     expect(screen.getByRole('region', { name: 'On track' })).toHaveTextContent(
       'Bills are covered and spending is within limits.',
     );
+  });
+
+  it('can show its own title, message, and action', async () => {
+    const onPress = vi.fn();
+    render(
+      <StatusBanner
+        level="watch"
+        reasons={[]}
+        title="Some paychecks are uneven"
+        message="Move a few bills now."
+        action={<Button onPress={onPress}>Review and balance paychecks now</Button>}
+      />,
+    );
+    const banner = screen.getByRole('region', { name: 'Some paychecks are uneven' });
+    expect(banner).toHaveTextContent('Move a few bills now.');
+    await userEvent.click(screen.getByRole('button', { name: 'Review and balance paychecks now' }));
+    expect(onPress).toHaveBeenCalled();
   });
 });

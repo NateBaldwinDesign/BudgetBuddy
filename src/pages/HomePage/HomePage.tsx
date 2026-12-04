@@ -16,6 +16,7 @@ import {
   useMoneyLocationsStore,
 } from '../../data/stores/entityStores';
 import { useDebts, usePaidByDebt } from '../../data/stores/useDebts';
+import { useNeedsBalancing } from '../../data/stores/useNeedsBalancing';
 import { useLimitSummaries } from '../../data/stores/useLimitSummaries';
 import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
 import { usePeriodTotals } from '../../data/stores/usePeriodTotals';
@@ -127,11 +128,25 @@ function Dashboard({ today }: { today: PlainDate }) {
       isPastGrace,
     })),
   });
+  const needsBalancing = useNeedsBalancing(today);
   const locationsTotal = locations.reduce((sum, location) => sum + location.balanceCents, 0);
 
   return (
     <div className="home-page__dashboard">
       <StatusBanner level={health.level} reasons={health.reasons} />
+      {needsBalancing && (
+        <StatusBanner
+          level="watch"
+          reasons={[]}
+          title="Some paychecks are uneven"
+          message="One of your next few paychecks has a lot more bills than the others. Moving a few now gives you time to plan."
+          action={
+            <Button onPress={() => navigate('/bills/balance')}>
+              Review and balance paychecks now
+            </Button>
+          }
+        />
+      )}
       <PeriodSummary totals={totals} showStatus={false} />
       <Section id="overdue-heading" title="Unpaid & overdue">
         {overdue.length === 0 ? (

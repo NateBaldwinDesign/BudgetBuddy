@@ -38,3 +38,7 @@ p.status-banner__text {
   background: var(--color-danger-subtle);
   color: var(--color-danger-text);
 }
+
+.status-banner__action {
+  justify-self: start;
+}
