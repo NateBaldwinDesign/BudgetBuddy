@@ -142,4 +142,12 @@ describe('PeriodBills', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Auto-pay 2' }));
     expect(within(screen.getByRole('list')).queryByText('Power')).not.toBeInTheDocument();
   });
+
+  it('filters to manual-pay bills, the ones without auto-pay', async () => {
+    renderBills();
+    await userEvent.click(screen.getByRole('radio', { name: 'Manual pay 1' }));
+    const list = screen.getByRole('list');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(list).getByText('Power')).toBeInTheDocument();
+  });
 });

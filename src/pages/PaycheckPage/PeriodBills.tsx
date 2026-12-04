@@ -21,6 +21,7 @@ const FILTER_LABELS: Record<OccurrenceFilter, string> = {
   unpaid: 'Unpaid',
   paid: 'Paid',
   autoPay: 'Auto-pay',
+  manualPay: 'Manual pay',
 };
 
 const EMPTY_MESSAGES: Record<OccurrenceFilter, string> = {
@@ -28,6 +29,7 @@ const EMPTY_MESSAGES: Record<OccurrenceFilter, string> = {
   unpaid: 'Everything here is paid',
   paid: 'Nothing paid yet',
   autoPay: 'No auto-pay bills here',
+  manualPay: 'No manual-pay bills here',
 };
 
 export interface PeriodBillsProps {

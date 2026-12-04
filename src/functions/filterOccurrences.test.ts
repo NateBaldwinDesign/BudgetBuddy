@@ -18,12 +18,16 @@ describe('filterOccurrences', () => {
     expect(ids(filterOccurrences(rows, 'paid', autoPay))).toEqual(['a']);
     expect(ids(filterOccurrences(rows, 'autoPay', autoPay))).toEqual(['a', 'c']);
   });
+  it('keeps manual-pay bills (the ones without auto-pay)', () => {
+    expect(ids(filterOccurrences(rows, 'manualPay', autoPay))).toEqual(['b']);
+  });
   it('counts each filter', () => {
     expect(countOccurrencesByFilter(rows, autoPay)).toEqual({
       all: 3,
       unpaid: 2,
       paid: 1,
       autoPay: 2,
+      manualPay: 1,
     });
   });
 });
