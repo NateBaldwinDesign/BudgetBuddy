@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'wouter';
 import { Button } from '../../components/Button';
 import { FileDropField } from '../../components/FileDropField';
@@ -46,13 +46,10 @@ export function PastPaychecksImportPage() {
   const [tabs, setTabs] = useState<LoadedTab[]>([]);
   const [isImporting, setIsImporting] = useState(false);
   const [summary, setSummary] = useState<PastPaycheckSummary | null>(null);
-  const periodsById = usePayPeriodsStore((state) => state.byId);
+  // Subscribed so the choices refresh when pay periods change.
+  usePayPeriodsStore((state) => state.byId);
   const today = todayPlainDate();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when pay periods change
-  const choices = useMemo(
-    () => listPastPaycheckChoices(EXTRA_CHOICES, today),
-    [periodsById, today],
-  );
+  const choices = listPastPaycheckChoices(EXTRA_CHOICES, today);
   const options = choices.map((period) => ({
     value: period.id,
     label: formatDateRange(period.startDate, period.endDate),
