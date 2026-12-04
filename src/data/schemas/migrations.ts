@@ -12,6 +12,11 @@ export const MIGRATIONS: Migrations = {
     ...data,
     moneyLocations: data.moneyLocations?.map((row) => ({ periodId: null, ...row })),
   }),
+  /** Allowances can be marked flexible (trimmed first when money is short); existing ones aren't. */
+  3: (data) => ({
+    ...data,
+    categories: data.categories?.map((row) => ({ flexible: false, ...row })),
+  }),
 };
 
 export function migrateSnapshot(

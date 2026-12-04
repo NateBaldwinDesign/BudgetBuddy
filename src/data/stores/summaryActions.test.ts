@@ -33,7 +33,15 @@ describe('buildCurrentSummaryRows', () => {
       },
     });
     useCategoriesStore.setState({
-      byId: { 'cat-cell': { ...meta, id: 'cat-cell', name: 'Cellphones', archived: false } },
+      byId: {
+        'cat-cell': {
+          ...meta,
+          id: 'cat-cell',
+          name: 'Cellphones',
+          archived: false,
+          flexible: false,
+        },
+      },
     });
     useBillsStore.setState({
       byId: { phone: { ...meta, id: 'phone', autoPay: true } as never },

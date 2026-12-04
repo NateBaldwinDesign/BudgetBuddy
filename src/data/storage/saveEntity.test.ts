@@ -24,6 +24,7 @@ describe('saveEntity', () => {
       id: 'cat1',
       name: 'Gas',
       archived: false,
+      flexible: false,
       deleted: false,
       updatedAt: '2026-12-04T10:00:00.000Z',
       updatedBy: 'nate@example.com',

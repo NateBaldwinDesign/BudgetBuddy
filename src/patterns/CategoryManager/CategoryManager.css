@@ -1,6 +1,7 @@
 .category-manager,
 .category-manager__archived,
-.category-manager__danger-zone {
+.category-manager__danger-zone,
+.category-manager__flexible {
   display: grid;
   gap: var(--space-16);
 }

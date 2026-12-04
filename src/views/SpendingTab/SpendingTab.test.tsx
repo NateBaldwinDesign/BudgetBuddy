@@ -6,6 +6,7 @@ import { memoryLocation } from 'wouter/memory-location';
 import type { PayPeriod, Purchase, SpendingLimit } from '../../data/schemas';
 import {
   useCategoriesStore,
+  useIncomeEntriesStore,
   usePayPeriodsStore,
   usePurchasesStore,
   useSpendingLimitsStore,
@@ -16,6 +17,7 @@ const actions = vi.hoisted(() => ({
   savePurchase: vi.fn(),
   removePurchase: vi.fn(),
   saveSpendingLimit: vi.fn(),
+  applyAllowanceTrims: vi.fn(() => Promise.resolve()),
 }));
 vi.mock('../../data/stores/spendingActions', () => actions);
 
@@ -65,10 +67,11 @@ describe('SpendingTab', () => {
   beforeEach(() => {
     usePayPeriodsStore.setState({ byId: { [period.id]: period } });
     useCategoriesStore.setState({
-      byId: { food: { ...meta, id: 'food', name: 'Groceries', archived: false } },
+      byId: { food: { ...meta, id: 'food', name: 'Groceries', archived: false, flexible: false } },
     });
     useSpendingLimitsStore.setState({ byId: {} });
     usePurchasesStore.setState({ byId: {} });
+    useIncomeEntriesStore.setState({ byId: {} });
   });
 
   it('explains what to do when there are no allowances or purchases', async () => {
@@ -109,5 +112,82 @@ describe('SpendingTab', () => {
     );
     const sheet = screen.getByRole('dialog', { name: 'Groceries' });
     expect(within(sheet).getByText(/Only changes the Dec 18 paycheck/)).toBeInTheDocument();
+  });
+
+  describe('when the paycheck is short', () => {
+    const paycheck = (expectedCents: number) => ({
+      ...meta,
+      id: 'pay',
+      sourceId: null,
+      source: 'paycheck' as const,
+      name: 'Paycheck',
+      date: period.startDate,
+      periodId: period.id,
+      expectedCents,
+      actualCents: null,
+      isReceived: false,
+      notes: '',
+    });
+    const funLimit: SpendingLimit = {
+      ...meta,
+      id: 'limit_fun_all',
+      categoryId: 'fun',
+      periodId: null,
+      amountCents: 20000,
+    };
+
+    beforeEach(() => {
+      useCategoriesStore.setState({
+        byId: {
+          food: { ...meta, id: 'food', name: 'Groceries', archived: false, flexible: false },
+          fun: { ...meta, id: 'fun', name: 'Fun', archived: false, flexible: true },
+        },
+      });
+      useSpendingLimitsStore.setState({
+        byId: { [groceriesLimit.id]: groceriesLimit, [funLimit.id]: funLimit },
+      });
+    });
+
+    it('suggests trimming flexible allowances, and applies it only when asked', async () => {
+      useIncomeEntriesStore.setState({ byId: { pay: paycheck(50000) } });
+      renderTab();
+      const card = screen.getByRole('region', { name: 'This paycheck is $100.00 short' });
+      expect(within(card).getByText('Fun: $200.00 → $100.00')).toBeInTheDocument();
+      expect(actions.applyAllowanceTrims).not.toHaveBeenCalled();
+      await userEvent.click(within(card).getByRole('button', { name: 'Trim flexible allowances' }));
+      expect(actions.applyAllowanceTrims).toHaveBeenCalledWith(
+        period.id,
+        new Map([['fun', 10000]]),
+      );
+    });
+
+    it('says how much is still short when flexible allowances can’t cover it', () => {
+      useIncomeEntriesStore.setState({ byId: { pay: paycheck(30000) } });
+      renderTab();
+      const card = screen.getByRole('region', { name: 'This paycheck is $300.00 short' });
+      expect(within(card).getByText(/Still \$100\.00 short/)).toBeInTheDocument();
+    });
+
+    it('points to the Allowances page when nothing is flexible', async () => {
+      useCategoriesStore.setState({
+        byId: {
+          food: { ...meta, id: 'food', name: 'Groceries', archived: false, flexible: false },
+        },
+      });
+      useSpendingLimitsStore.setState({ byId: { [groceriesLimit.id]: groceriesLimit } });
+      useIncomeEntriesStore.setState({ byId: { pay: paycheck(30000) } });
+      const location = renderTab();
+      const card = screen.getByRole('region', { name: 'This paycheck is $100.00 short' });
+      await userEvent.click(
+        within(card).getByRole('button', { name: 'Choose flexible allowances' }),
+      );
+      expect(location.history.at(-1)).toBe('/allowances');
+    });
+
+    it('stays quiet when the paycheck covers everything', () => {
+      useIncomeEntriesStore.setState({ byId: { pay: paycheck(100000) } });
+      renderTab();
+      expect(screen.queryByRole('region', { name: /short/ })).not.toBeInTheDocument();
+    });
   });
 });

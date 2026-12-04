@@ -37,7 +37,15 @@ describe('BillsSection', () => {
     vi.clearAllMocks();
     useBillsStore.setState({ byId: {} });
     useCategoriesStore.setState({
-      byId: { 'cat-internet': { ...meta, id: 'cat-internet', name: 'Internet', archived: false } },
+      byId: {
+        'cat-internet': {
+          ...meta,
+          id: 'cat-internet',
+          name: 'Internet',
+          archived: false,
+          flexible: false,
+        },
+      },
     });
   });
 

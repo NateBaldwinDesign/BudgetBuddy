@@ -8,6 +8,7 @@ const category = (id: string, name: string, archived = false): Category => ({
   id,
   name,
   archived,
+  flexible: false,
   deleted: false,
   updatedAt: '2026-12-01T00:00:00.000Z',
   updatedBy: 'nate@example.com',
@@ -145,6 +146,43 @@ describe('CategoryManager', () => {
       );
       await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
       expect(props.onAdd).toHaveBeenCalledWith('Food', 40000);
+    });
+  });
+
+  describe('with must-have and flexible', () => {
+    const withFlexible = () =>
+      setup({
+        categories: [category('gas', 'Gas'), { ...category('fun', 'Fun'), flexible: true }],
+        onSetFlexible: vi.fn(),
+      });
+
+    it('labels flexible categories in the list', () => {
+      withFlexible();
+      const active = screen.getByRole('list', { name: 'Categories' });
+      expect(within(active).getByRole('button', { name: /Fun/ })).toHaveTextContent('Flexible');
+      expect(within(active).getByRole('button', { name: /Gas/ })).not.toHaveTextContent('Flexible');
+    });
+
+    it('marks a category flexible', async () => {
+      const props = withFlexible();
+      await userEvent.click(screen.getByRole('button', { name: /Gas/ }));
+      const dialog = screen.getByRole('dialog', { name: 'Edit category' });
+      await userEvent.click(within(dialog).getByRole('switch', { name: 'Flexible' }));
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect(props.onSetFlexible).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'gas' }),
+        true,
+      );
+    });
+
+    it('adds a flexible category', async () => {
+      const props = withFlexible();
+      await userEvent.click(screen.getByRole('button', { name: 'Add a category' }));
+      const dialog = screen.getByRole('dialog', { name: 'Add a category' });
+      await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Dates');
+      await userEvent.click(within(dialog).getByRole('switch', { name: 'Flexible' }));
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect(props.onAdd).toHaveBeenCalledWith('Dates', undefined, true);
     });
   });
 });

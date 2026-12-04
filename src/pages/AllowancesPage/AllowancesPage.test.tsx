@@ -16,7 +16,13 @@ const meta = {
   updatedAt: '2026-12-01T00:00:00.000Z',
   updatedBy: 'nate@example.com',
 };
-const category = (id: string, name: string) => ({ ...meta, id, name, archived: false });
+const category = (id: string, name: string) => ({
+  ...meta,
+  id,
+  name,
+  archived: false,
+  flexible: false,
+});
 
 describe('AllowancesPage', () => {
   beforeEach(() => {
@@ -75,5 +81,16 @@ describe('AllowancesPage', () => {
     await vi.waitFor(() =>
       expect(actions.saveDefaultLimit).toHaveBeenCalledWith(savedId, 5000, '2026-12-20'),
     );
+  });
+
+  it('marks a category flexible', async () => {
+    const save = vi.fn(() => Promise.resolve(category('c1', 'Gas')));
+    useCategoriesStore.setState({ save });
+    const user = userEvent.setup();
+    render(<AllowancesPage />);
+    await user.click(screen.getByRole('button', { name: /Gas/ }));
+    await user.click(screen.getByRole('switch', { name: 'Flexible' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1', flexible: true }));
   });
 });

@@ -10,6 +10,7 @@ import {
 } from './entityStores';
 import { fillUpcoming } from './payPeriodActions';
 import {
+  applyAllowanceTrims,
   moveToAllowance,
   removePurchase,
   saveDefaultLimit,
@@ -221,5 +222,14 @@ describe('moveToAllowance', () => {
     });
     await moveToAllowance('occ-date');
     expect(useBillsStore.getState().byId.date?.deleted).toBe(false);
+  });
+});
+
+describe('applyAllowanceTrims', () => {
+  it('saves the trimmed amounts for just that paycheck', async () => {
+    await saveSpendingLimit('fun', null, 20000);
+    await applyAllowanceTrims('pay-2026-12-04', new Map([['fun', 5000]]));
+    expect(limit('limit_fun_pay-2026-12-04')?.amountCents).toBe(5000);
+    expect(limit('limit_fun_all')?.amountCents).toBe(20000);
   });
 });

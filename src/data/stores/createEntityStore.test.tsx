@@ -20,7 +20,12 @@ function makeStore() {
 
 describe('createEntityStore', () => {
   it('loads saved rows from the device, skipping deleted ones in lists', async () => {
-    const seed = { updatedAt: '2026-12-04T10:00:00.000Z', updatedBy: 'x', archived: false };
+    const seed = {
+      updatedAt: '2026-12-04T10:00:00.000Z',
+      updatedBy: 'x',
+      archived: false,
+      flexible: false,
+    };
     await database.categories.bulkPut([
       { ...seed, id: 'a', name: 'Gas', deleted: false },
       { ...seed, id: 'b', name: 'Old', deleted: true },

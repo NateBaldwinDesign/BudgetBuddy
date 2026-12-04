@@ -16,6 +16,8 @@ const NullableDateSchema = PlainDateSchema.nullable().default(null);
 export const CategorySchema = EntityBaseSchema.extend({
   name: NameSchema,
   archived: z.boolean().default(false),
+  /** Fun money we can trim when a paycheck runs short (vs. must-haves like groceries). */
+  flexible: z.boolean().default(false),
 });
 
 /** Fields shared by bills and debts (both are scheduled and appear in pay periods). */

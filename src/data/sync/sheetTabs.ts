@@ -172,6 +172,7 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
   categories: tab('categories', 'Categories', [
     { header: 'Name', field: 'name', type: 'text' },
     { header: 'Archived', field: 'archived', type: 'boolean' },
+    { header: 'Flexible', field: 'flexible', type: 'boolean' },
   ]),
   savingsGoals: tab('savingsGoals', 'Savings Goals', [
     { header: 'Name', field: 'name', type: 'text' },

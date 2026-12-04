@@ -23,6 +23,7 @@ const category = (id: string, name: string): Category => ({
   id,
   name,
   archived: false,
+  flexible: false,
 });
 const purchase: Purchase = {
   ...meta,

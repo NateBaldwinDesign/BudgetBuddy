@@ -48,3 +48,12 @@ describe('version 2', () => {
     ]);
   });
 });
+
+describe('version 3', () => {
+  it('treats existing allowance categories as must-haves', () => {
+    const v2 = { categories: [{ id: 'food', name: 'Groceries' }] };
+    expect(migrateSnapshot(v2, 2, { toVersion: 3 }).categories).toEqual([
+      { id: 'food', name: 'Groceries', flexible: false },
+    ]);
+  });
+});

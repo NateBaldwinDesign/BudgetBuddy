@@ -130,3 +130,13 @@ export async function moveToAllowance(occurrenceId: string): Promise<MovedToAllo
     await useBillsStore.getState().remove(item.id);
   return { amountCents, categoryId, periodId };
 }
+
+/** Saves suggested allowance amounts (category → cents) for one paycheck only. */
+export async function applyAllowanceTrims(
+  periodId: string,
+  amounts: ReadonlyMap<string, number>,
+): Promise<void> {
+  for (const [categoryId, amountCents] of amounts) {
+    await saveSpendingLimit(categoryId, periodId, amountCents);
+  }
+}

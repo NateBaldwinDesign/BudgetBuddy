@@ -10,7 +10,7 @@ const seedCategories = () =>
     byId: Object.fromEntries(
       ['Groceries', 'Gas', 'Household needs', 'Entertainment'].map((name) => [
         name,
-        { ...meta, id: name, name, archived: false },
+        { ...meta, id: name, name, archived: false, flexible: false },
       ]),
     ),
   });

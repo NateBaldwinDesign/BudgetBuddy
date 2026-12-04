@@ -49,7 +49,9 @@ beforeEach(async () => {
   useSpendingLimitsStore.setState({ byId: {} });
   useIncomeEntriesStore.setState({ byId: {} });
   useCategoriesStore.setState({
-    byId: { 'c-faith': { ...meta, id: 'c-faith', name: 'faith', archived: false } },
+    byId: {
+      'c-faith': { ...meta, id: 'c-faith', name: 'faith', archived: false, flexible: false },
+    },
   });
   useMoneyLocationsStore.setState({
     byId: {

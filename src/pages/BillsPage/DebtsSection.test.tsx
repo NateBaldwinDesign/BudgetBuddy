@@ -45,7 +45,15 @@ describe('DebtsSection', () => {
     useDebtsStore.setState({ byId: {} });
     useBillOccurrencesStore.setState({ byId: {} });
     useCategoriesStore.setState({
-      byId: { 'cat-car': { ...meta, id: 'cat-car', name: 'Car payment', archived: false } },
+      byId: {
+        'cat-car': {
+          ...meta,
+          id: 'cat-car',
+          name: 'Car payment',
+          archived: false,
+          flexible: false,
+        },
+      },
     });
   });
 

@@ -100,7 +100,7 @@ function seedBudget() {
     },
   });
   useCategoriesStore.setState({
-    byId: { gas: { ...meta, id: 'gas', name: 'Gas', archived: false } },
+    byId: { gas: { ...meta, id: 'gas', name: 'Gas', archived: false, flexible: false } },
   });
   useSpendingLimitsStore.setState({
     byId: { l1: { ...meta, id: 'l1', categoryId: 'gas', periodId: null, amountCents: 10000 } },

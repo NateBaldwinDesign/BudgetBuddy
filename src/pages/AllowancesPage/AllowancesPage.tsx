@@ -51,9 +51,9 @@ export function AllowancesPage() {
   const { save, remove } = useCategoriesStore.getState();
   const today = todayPlainDate();
 
-  const handleAdd = async (name: string, usualAmountCents?: number | null) => {
+  const handleAdd = async (name: string, usualAmountCents?: number | null, flexible = false) => {
     const id = createId();
-    await save({ id, name });
+    await save({ id, name, flexible });
     if (usualAmountCents != null) await saveDefaultLimit(id, usualAmountCents, today);
   };
 
@@ -61,17 +61,21 @@ export function AllowancesPage() {
     <>
       <h1>Allowances</h1>
       <p className="allowances-page__hint">
-        How much you plan to spend on each category every paycheck. To change just one paycheck, use
-        the Spending tab on the Paycheck page.
+        How much you plan to spend on each category every paycheck. Mark fun money as flexible so we
+        can suggest trimming it when a paycheck runs short. To change just one paycheck, use the
+        Spending tab on the Paycheck page.
       </p>
       <CategoryManager
         categories={categories}
         usedCategoryIds={usedCategoryIds}
         usualAmounts={usualAmounts}
-        onAdd={(name, usualAmountCents) => void handleAdd(name, usualAmountCents)}
+        onAdd={(name, usualAmountCents, flexible) =>
+          void handleAdd(name, usualAmountCents, flexible)
+        }
         onRename={(category, name) => void save({ ...category, name })}
         onSetArchived={(category, archived) => void save({ ...category, archived })}
         onRemove={(category) => void remove(category.id)}
+        onSetFlexible={(category, flexible) => void save({ ...category, flexible })}
         onSetUsualAmount={(category, amountCents) =>
           void saveDefaultLimit(category.id, amountCents, today)
         }

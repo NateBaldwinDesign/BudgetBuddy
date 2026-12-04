@@ -21,6 +21,7 @@ beforeEach(async () => {
     id: 'cat1',
     name: 'Gasoline',
     archived: false,
+    flexible: false,
     deleted: false,
     updatedAt: '2026-12-04T09:00:00.000Z',
     updatedBy: 'wife@example.com',

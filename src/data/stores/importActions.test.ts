@@ -47,8 +47,14 @@ beforeEach(async () => {
   useSpendingLimitsStore.setState({ byId: {} });
   useCategoriesStore.setState({
     byId: {
-      'c-internet': { ...meta, id: 'c-internet', name: 'Internet', archived: false },
-      'c-misc': { ...meta, id: 'c-misc', name: 'Misc', archived: false },
+      'c-internet': {
+        ...meta,
+        id: 'c-internet',
+        name: 'Internet',
+        archived: false,
+        flexible: false,
+      },
+      'c-misc': { ...meta, id: 'c-misc', name: 'Misc', archived: false, flexible: false },
     },
   });
   useMoneyLocationsStore.setState({

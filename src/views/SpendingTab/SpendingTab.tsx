@@ -12,6 +12,7 @@ import { formatShortDate } from '../../functions/formatShortDate';
 import type { PlainDate } from '../../functions/plainDate';
 import { PeriodLimitSheet } from '../PeriodLimitSheet';
 import { PurchaseSheet } from '../PurchaseSheet';
+import { ShortfallBanner } from './ShortfallBanner';
 import './SpendingTab.css';
 
 export interface SpendingTabProps {
@@ -40,6 +41,7 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
 
   return (
     <>
+      <ShortfallBanner periodId={periodId} today={today} />
       <section className="spending-tab__section" aria-labelledby="limits-heading">
         <h2 id="limits-heading">Everyday spending</h2>
         {summaries.length === 0 ? (
