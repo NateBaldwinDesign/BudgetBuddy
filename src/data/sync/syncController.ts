@@ -8,6 +8,8 @@ export interface SyncControllerOptions {
   /** Returns null while signed out or before a spreadsheet is chosen. */
   getEngine: () => SyncEngine | null;
   reloadStores: () => Promise<void>;
+  /** Extra work after a good sync (e.g. the summary tab). Its failures never block saving. */
+  afterSync?: () => Promise<void>;
 }
 
 function classifyProblem(error: unknown): SyncProblem {
@@ -17,7 +19,12 @@ function classifyProblem(error: unknown): SyncProblem {
 }
 
 /** Runs one sync and keeps the status pill (saved / saving / offline / error / conflict) up to date. */
-export function createSyncController({ database, getEngine, reloadStores }: SyncControllerOptions) {
+export function createSyncController({
+  database,
+  getEngine,
+  reloadStores,
+  afterSync,
+}: SyncControllerOptions) {
   const setState = useSyncStatusStore.setState;
 
   async function refreshCounts(): Promise<void> {
@@ -37,13 +44,15 @@ export function createSyncController({ database, getEngine, reloadStores }: Sync
     setState({ isSyncing: true });
     try {
       const result = await engine.sync();
+      await reloadStores();
+      // Set only after reloading: "has synced" tells the app it can safely fill in new periods.
       setState({
         problem: null,
         problemMessage: '',
         needsAttention: result.needsAttention,
         lastSyncedAt: new Date().toISOString(),
       });
-      await reloadStores();
+      await afterSync?.().catch(() => undefined);
     } catch (error) {
       setState({
         problem: classifyProblem(error),

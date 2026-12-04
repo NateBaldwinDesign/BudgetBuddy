@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { buildSummaryRows, type SummaryInput } from './buildSummaryRows';
+
+const input: SummaryInput = {
+  startDate: '2026-12-04',
+  endDate: '2026-12-17',
+  bills: [
+    {
+      dueDate: '2026-12-10',
+      name: 'Phone',
+      categoryName: 'Cellphones',
+      amountCents: 9000,
+      isAutoPay: true,
+      isPaid: false,
+    },
+    {
+      dueDate: '2026-12-05',
+      name: 'Mortgage',
+      categoryName: 'Misc',
+      amountCents: 150000,
+      isAutoPay: false,
+      isPaid: true,
+    },
+  ],
+  income: [{ date: '2026-12-04', name: 'Paycheck', amountCents: 320000, isReceived: true }],
+  limits: [
+    { categoryId: 'g', categoryName: 'Groceries', limitCents: 40000, usedCents: 12500 },
+    { categoryId: 'm', categoryName: 'Misc', limitCents: null, usedCents: 2000 },
+  ],
+};
+
+describe('buildSummaryRows', () => {
+  const rows = buildSummaryRows(input);
+  const after = (title: string, count: number) => {
+    const start = rows.findIndex((row) => row[0] === title);
+    return rows.slice(start + 1, start + 1 + count);
+  };
+
+  it('starts with the pay period dates', () => {
+    expect(rows[0]).toEqual(['Pay period Dec 4 – Dec 17']);
+  });
+
+  it('lists bills like our old sheets, by due date, with a total', () => {
+    expect(after('Bills', 4)).toEqual([
+      ['Due date', 'Auto-pay', 'Amount', 'Company', 'Category', 'Paid'],
+      ['Dec 5', 'No', '$1,500.00', 'Mortgage', 'Misc', 'Paid'],
+      ['Dec 10', 'Yes', '$90.00', 'Phone', 'Cellphones', 'Not paid'],
+      ['Total', '', '$1,590.00', '', '', '1 of 2 paid'],
+    ]);
+  });
+
+  it('lists money coming in with a total', () => {
+    expect(after('Money in', 3)).toEqual([
+      ['Date', 'From', 'Amount', 'Received'],
+      ['Dec 4', 'Paycheck', '$3,200.00', 'Yes'],
+      ['Total', '', '$3,200.00', ''],
+    ]);
+  });
+
+  it('shows each spending limit and what is left of it', () => {
+    expect(after('Spending limits', 3)).toEqual([
+      ['Category', 'Limit', 'Spent', 'Left'],
+      ['Groceries', '$400.00', '$125.00', '$275.00'],
+      ['Misc', 'No limit', '$20.00', ''],
+    ]);
+  });
+
+  it('ends with the bottom line', () => {
+    expect(after('Bottom line', 4)).toEqual([
+      ['Money in', '$3,200.00'],
+      ['Bills', '$1,590.00'],
+      ['Spent', '$145.00'],
+      ['Left over', '$1,465.00'],
+    ]);
+  });
+
+  it('says so when a section is empty', () => {
+    const empty = buildSummaryRows({ ...input, bills: [], income: [], limits: [] });
+    const billsAt = empty.findIndex((row) => row[0] === 'Bills');
+    expect(empty[billsAt + 1]).toEqual(['No bills this pay period.']);
+    const limitsAt = empty.findIndex((row) => row[0] === 'Spending limits');
+    expect(empty[limitsAt + 1]).toEqual(['No spending limits set.']);
+  });
+});

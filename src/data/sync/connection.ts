@@ -3,6 +3,9 @@ import { getDatabase } from '../storage/database';
 import { useConnectionStore } from '../stores/connectionStore';
 import { fillUpcoming } from '../stores/payPeriodActions';
 import { loadAllStores } from '../stores/entityStores';
+import { buildCurrentSummaryRows } from '../stores/summaryActions';
+import { todayPlainDate } from '../../functions/plainDate';
+import { createSummaryTabRefresher } from './refreshSummaryTab';
 import { createGoogleAuth } from './googleAuth';
 import { pickSpreadsheet, shareWithPartner } from './googleDrive';
 import { createGoogleRequest } from './googleRequest';
@@ -28,10 +31,17 @@ function getSyncEngine() {
   return createSyncEngine({ database: getDatabase(), client: sheetsClient, spreadsheetId });
 }
 
+const summaryTab = createSummaryTabRefresher({
+  client: sheetsClient,
+  getSpreadsheetId: () => useConnectionStore.getState().spreadsheetId,
+  buildRows: () => buildCurrentSummaryRows(todayPlainDate()),
+});
+
 export const syncController = createSyncController({
   database: getDatabase(),
   getEngine: getSyncEngine,
   reloadStores: loadAllStores,
+  afterSync: () => summaryTab.refresh(),
 });
 export const syncScheduler = createSyncScheduler({ runSync: syncController.runSync });
 

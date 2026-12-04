@@ -47,6 +47,41 @@ describe('createSyncController', () => {
     expect(reloadStores).toHaveBeenCalled();
   });
 
+  it('refreshes the summary tab after a good sync, without letting it break saving', async () => {
+    const afterSync = vi.fn(() => Promise.reject(new Error('summary failed')));
+    const withSummary = createSyncController({
+      database,
+      getEngine: () => createSyncEngine({ database, client, spreadsheetId: 'missing' }),
+      reloadStores,
+      afterSync,
+    });
+    await withSummary.runSync();
+    expect(afterSync).not.toHaveBeenCalled();
+
+    const spreadsheetId = await client.createSpreadsheet('Budget', buildTabSetups());
+    const working = createSyncController({
+      database,
+      getEngine: () => createSyncEngine({ database, client, spreadsheetId }),
+      reloadStores,
+      afterSync,
+    });
+    await working.runSync();
+    expect(afterSync).toHaveBeenCalledTimes(1);
+    expect(useSyncStatusStore.getState().problem).toBeNull();
+  });
+
+  it('marks the sync as done only after the screens have the new data', async () => {
+    let syncedAtWhenReloading: string | null = 'not called';
+    reloadStores.mockImplementation(() => {
+      syncedAtWhenReloading = useSyncStatusStore.getState().lastSyncedAt;
+      return Promise.resolve();
+    });
+    await controller.runSync();
+
+    expect(syncedAtWhenReloading).toBeNull();
+    expect(useSyncStatusStore.getState().lastSyncedAt).not.toBeNull();
+  });
+
   it('keeps changes waiting and reports a temporary problem when Google cannot be reached', async () => {
     client.failNextCall(new SheetsTemporaryError('offline'));
     await controller.runSync();

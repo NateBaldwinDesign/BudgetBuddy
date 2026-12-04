@@ -90,8 +90,15 @@ export class FakeSheet {
   }
 }
 
-/** Stands in for Google sign-in and the Sheets API so tests never touch a real account. */
-export async function useFakeGoogle(page: Page, email = 'nate@example.com') {
+/**
+ * Stands in for Google sign-in and the Sheets API so tests never touch a real account.
+ * Pass the same `sheet` to two pages to act like two people sharing one budget.
+ */
+export async function useFakeGoogle(
+  page: Page,
+  email = 'nate@example.com',
+  sheet = new FakeSheet(),
+) {
   await page.route('https://accounts.google.com/gsi/client', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
@@ -106,7 +113,6 @@ export async function useFakeGoogle(page: Page, email = 'nate@example.com') {
   await page.route('https://www.googleapis.com/oauth2/v3/userinfo', (route) =>
     route.fulfill({ json: { email } }),
   );
-  const sheet = new FakeSheet();
   await page.route('https://sheets.googleapis.com/**', (route) => {
     const request = route.request();
     return route.fulfill({
@@ -117,9 +123,9 @@ export async function useFakeGoogle(page: Page, email = 'nate@example.com') {
 }
 
 /** Skips first-run setup by pretending this device is already connected to a budget sheet. */
-export async function useConnectedBudget(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem('budget-buddy.user-email', 'nate@example.com');
+export async function useConnectedBudget(page: Page, email = 'nate@example.com') {
+  await page.addInitScript((userEmail) => {
+    localStorage.setItem('budget-buddy.user-email', userEmail);
     localStorage.setItem('budget-buddy.spreadsheet-id', 'fake-sheet');
-  });
+  }, email);
 }
