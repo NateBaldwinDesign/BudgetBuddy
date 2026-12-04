@@ -18,6 +18,6 @@ function renderAt(path: string, width: string) {
   );
 }
 
-export const BottomBarOnHome: Story = { render: () => renderAt('/', '24rem') };
+export const BottomBarOnPaycheck: Story = { render: () => renderAt('/paycheck', '24rem') };
 export const BottomBarOnAllowances: Story = { render: () => renderAt('/allowances', '24rem') };
 export const Sidebar: Story = { render: () => renderAt('/paycheck', '14rem') };

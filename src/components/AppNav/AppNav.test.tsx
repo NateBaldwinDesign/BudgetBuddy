@@ -13,7 +13,7 @@ describe('AppNav', () => {
       </Router>,
     );
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    const links = ['Home', 'Paycheck', 'Bills', 'Income', 'Allowances', 'More'].map((name) =>
+    const links = ['Paycheck', 'Bills', 'Debts', 'Income', 'Allowances', 'More'].map((name) =>
       screen.getByRole('link', { name }),
     );
     expect(nav).toContainElement(links[0] ?? null);
@@ -21,6 +21,7 @@ describe('AppNav', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Paycheck' })).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
   });
 });

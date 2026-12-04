@@ -9,7 +9,7 @@ test('when a paycheck ends, we move what is left into a savings goal', async ({ 
   await page.getByRole('button', { name: 'Start a new budget' }).click();
   await page.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200');
   await page.getByRole('button', { name: 'Create our budget' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'This paycheck' })).toBeAttached();
 
   await page.goto('./#/more/savings');
   await page.getByRole('button', { name: 'Add a goal' }).click();

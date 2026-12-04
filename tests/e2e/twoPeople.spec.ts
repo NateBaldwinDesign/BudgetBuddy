@@ -56,7 +56,7 @@ test('two people editing the same bill: different fields merge, the same field a
   await nate.getByRole('button', { name: 'Start a new budget' }).click();
   await nate.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200');
   await nate.getByRole('button', { name: 'Create our budget' }).click();
-  await expect(nate.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(nate.getByRole('heading', { level: 1, name: 'This paycheck' })).toBeAttached();
   await nate.goto('./#/bills');
   await nate.getByRole('button', { name: 'Add bill' }).click();
   const addSheet = nate.getByRole('dialog');

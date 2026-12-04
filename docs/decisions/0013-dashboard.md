@@ -1,4 +1,4 @@
-# 0013 – Home dashboard
+# 0013 – Home dashboard (replaced by 0022)
 
 **Decision:** Home is a single scrolling dashboard for the current pay period, in this order: a status banner ("On track", "Keep an eye on things", or "Danger zone" with plain reasons), the paycheck summary, unpaid & overdue bills, bills due in the next 14 days, spending limits, debt payoff progress, and the total in our money locations.
 

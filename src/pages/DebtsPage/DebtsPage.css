@@ -1,0 +1,31 @@
+.debts-page__section {
+  display: grid;
+  gap: var(--space-16);
+  margin-block-start: var(--space-region);
+}
+
+.debts-page__heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.debts-page__heading-row h2 {
+  margin: 0;
+}
+
+.debts-page__list {
+  margin: 0;
+  padding: 0;
+}
+
+.debts-page__confirm {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.debts-page__confirm p {
+  margin: 0 0 var(--space-12);
+}

@@ -13,7 +13,7 @@ import {
   useSettingsStore,
   useSpendingLimitsStore,
 } from '../../data/stores/entityStores';
-import { HomePage } from './HomePage';
+import { PaycheckAlerts } from './PaycheckAlerts';
 
 const meta = {
   updatedAt: '2026-12-01T00:00:00.000Z',
@@ -119,7 +119,7 @@ function seedBudget() {
   });
 }
 
-describe('HomePage', () => {
+describe('PaycheckAlerts', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 12, 9));
@@ -140,54 +140,34 @@ describe('HomePage', () => {
   afterEach(() => vi.useRealTimers());
 
   it('shows next steps before any bills are added', () => {
-    render(<HomePage />);
+    render(<PaycheckAlerts periodId="p1" isCurrent today="2026-12-12" />);
     expect(screen.getByRole('heading', { name: 'Getting started' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Add your bills and debts/ })).toBeInTheDocument();
   });
 
-  it('offers the floating button to log a purchase', () => {
-    render(<HomePage />);
-    expect(screen.getByRole('button', { name: 'Purchase' })).toBeInTheDocument();
-  });
-
-  it('says why this pay period is in the danger zone', () => {
+  it('lists bills still unpaid from earlier paychecks, but not this one’s', () => {
     seedBudget();
-    render(<HomePage />);
+    render(<PaycheckAlerts periodId="p2" isCurrent today="2026-12-20" />);
     expect(screen.queryByRole('heading', { name: 'Getting started' })).not.toBeInTheDocument();
-    const banner = screen.getByRole('region', { name: 'Danger zone' });
-    expect(banner).toHaveTextContent('Phone is late');
-    expect(banner).toHaveTextContent('Water is past due. Pay by Dec 16 to stay safe');
-  });
-
-  it('lists unpaid overdue bills and bills due in the next 14 days', () => {
-    seedBudget();
-    render(<HomePage />);
-    const overdue = screen.getByRole('region', { name: 'Unpaid & overdue' });
+    const overdue = screen.getByRole('region', { name: 'Still unpaid from earlier paychecks' });
     expect(
       within(overdue)
         .getAllByRole('listitem')
         .map((row) => row.textContent),
     ).toEqual([expect.stringContaining('Phone'), expect.stringContaining('Water')]);
-    const upcoming = screen.getByRole('region', { name: 'Due in the next 14 days' });
-    expect(within(upcoming).getByText('Internet')).toBeInTheDocument();
-    expect(within(upcoming).queryByText('Trash')).not.toBeInTheDocument();
   });
 
-  it('shows money in, spending limits, and where our money is', () => {
+  it('hides the overdue list when nothing earlier is unpaid or for other paychecks', () => {
     seedBudget();
-    render(<HomePage />);
-    expect(screen.getByText('$3,000.00')).toBeInTheDocument();
-    const limits = screen.getByRole('region', { name: 'Everyday spending' });
-    expect(within(limits).getByRole('listitem')).toHaveTextContent('Gas');
-    expect(screen.getByText('$2,000.25')).toBeInTheDocument();
-  });
-
-  it('says when there is nothing overdue or coming up', () => {
-    seedBudget();
-    useBillOccurrencesStore.setState({ byId: {} });
-    render(<HomePage />);
-    expect(screen.getByText('Nothing overdue')).toBeInTheDocument();
-    expect(screen.getByText('Nothing due in the next 14 days')).toBeInTheDocument();
+    const { unmount } = render(<PaycheckAlerts periodId="p1" isCurrent today="2026-12-12" />);
+    expect(
+      screen.queryByRole('region', { name: 'Still unpaid from earlier paychecks' }),
+    ).not.toBeInTheDocument();
+    unmount();
+    render(<PaycheckAlerts periodId="p2" isCurrent={false} today="2026-12-12" />);
+    expect(
+      screen.queryByRole('region', { name: 'Still unpaid from earlier paychecks' }),
+    ).not.toBeInTheDocument();
   });
 
   it('asks us to balance when a paycheck coming up soon is uneven', () => {
@@ -205,7 +185,7 @@ describe('HomePage', () => {
         Car: occurrence('Car', '2027-01-06', { periodId: 'p3', plannedAmountCents: 100000 }),
       },
     }));
-    render(<HomePage />);
+    render(<PaycheckAlerts periodId="p1" isCurrent today="2026-12-12" />);
     const banner = screen.getByRole('region', { name: 'Some paychecks are uneven' });
     expect(
       within(banner).getByRole('button', { name: 'Review and balance paychecks now' }),
@@ -214,7 +194,7 @@ describe('HomePage', () => {
 
   it('doesn’t ask us to balance when nothing can be evened out', () => {
     seedBudget();
-    render(<HomePage />);
+    render(<PaycheckAlerts periodId="p1" isCurrent today="2026-12-12" />);
     expect(
       screen.queryByRole('region', { name: 'Some paychecks are uneven' }),
     ).not.toBeInTheDocument();

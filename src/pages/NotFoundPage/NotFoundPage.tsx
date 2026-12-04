@@ -5,7 +5,7 @@ export function NotFoundPage() {
     <>
       <h1>Page not found</h1>
       <p>
-        We couldn’t find that page. <Link href="/">Go to Home</Link>
+        We couldn’t find that page. <Link href="/paycheck">Go to this paycheck</Link>
       </p>
     </>
   );

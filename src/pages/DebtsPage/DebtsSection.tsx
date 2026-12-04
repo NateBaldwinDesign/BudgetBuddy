@@ -21,7 +21,7 @@ const changesPayments = (debt: Debt, values: DebtFormValues) =>
   debt.categoryId !== values.categoryId ||
   JSON.stringify(debt.schedule) !== JSON.stringify(values.schedule);
 
-/** Debts on the Bills page: balances, payoff estimates, and add / edit / delete. */
+/** Debts: balances, payoff estimates, and add / edit / delete. */
 export function DebtsSection() {
   const debts = useDebts();
   const paidByDebt = usePaidByDebt();
@@ -53,9 +53,9 @@ export function DebtsSection() {
   };
 
   return (
-    <section className="bills-page__section" aria-labelledby="debts-heading">
-      <div className="bills-page__heading-row">
-        <h2 id="debts-heading">Debts</h2>
+    <section className="debts-page__section" aria-labelledby="debts-heading">
+      <div className="debts-page__heading-row">
+        <h2 id="debts-heading">Loans and credit cards</h2>
         <Button variant="secondary" onPress={() => setEditing({ kind: 'new' })}>
           Add debt
         </Button>
@@ -66,7 +66,7 @@ export function DebtsSection() {
           message="Add loans and credit cards with their payment schedule. Budget Buddy tracks the balance as you pay."
         />
       ) : (
-        <ul className="bills-page__list">
+        <ul className="debts-page__list">
           {debts.map((debt) => (
             <DebtCard
               key={debt.id}
@@ -110,7 +110,7 @@ export function DebtsSection() {
         isOpen={pending !== null}
         onOpenChange={(isOpen) => !isOpen && setPending(null)}
       >
-        <div className="bills-page__confirm">
+        <div className="debts-page__confirm">
           <p>
             Upcoming {pending?.name} payments that aren’t paid yet can follow these changes. Paid
             payments and ones you moved never change.

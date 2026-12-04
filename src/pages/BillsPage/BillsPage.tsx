@@ -1,7 +1,6 @@
 import { useLocation } from 'wouter';
 import { Button } from '../../components/Button';
 import { BillsSection } from './BillsSection';
-import { DebtsSection } from './DebtsSection';
 import './BillsPage.css';
 
 export function BillsPage() {
@@ -9,9 +8,11 @@ export function BillsPage() {
   return (
     <>
       <h1>Bills</h1>
-      <p>Set up bills and debts once, and Budget Buddy fills in every pay period.</p>
+      <p>
+        Set up bills once, and Budget Buddy fills in every pay period. Loans and credit cards are on
+        the Debts page.
+      </p>
       <BillsSection />
-      <DebtsSection />
       <section className="bills-page__section" aria-labelledby="plan-balance">
         <h2 id="plan-balance">Even out paychecks</h2>
         <p>

@@ -22,6 +22,7 @@ import { IncomeForm, type IncomeFormValues } from '../../patterns/IncomeForm';
 import { AddPurchaseButton } from '../../views/PurchaseSheet';
 import { SpendingTab } from '../../views/SpendingTab';
 import { IncomePaymentSheet } from './IncomePaymentSheet';
+import { PaycheckAlerts } from './PaycheckAlerts';
 import { PeriodBills } from './PeriodBills';
 import './PaycheckPage.css';
 
@@ -100,6 +101,7 @@ export function PaycheckPage() {
         currentId={currentId}
         onChange={setChosenId}
       />
+      <PaycheckAlerts periodId={periodId} isCurrent={periodId === currentId} today={today} />
       <PeriodSummary totals={totals} />
       <Tabs
         label="Paycheck views"

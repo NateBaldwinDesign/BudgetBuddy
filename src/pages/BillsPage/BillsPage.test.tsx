@@ -10,10 +10,10 @@ vi.mock('wouter', async (importOriginal) => ({
 }));
 
 describe('BillsPage', () => {
-  it('shows bills and debts, but not income', () => {
+  it('shows bills, but not debts or income (they have their own pages)', () => {
     render(<BillsPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Bills' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Debts' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Debts' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Income' })).not.toBeInTheDocument();
   });
 

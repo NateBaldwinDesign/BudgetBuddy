@@ -14,7 +14,7 @@ const meta = {
     return (
       <Router hook={hook}>
         <AppShell {...args}>
-          <h1>Home</h1>
+          <h1>This paycheck</h1>
           <p>Your paycheck summary will appear here.</p>
         </AppShell>
       </Router>

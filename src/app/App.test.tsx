@@ -25,9 +25,11 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens on the Home page', async () => {
+  it('opens on the Paycheck page', async () => {
     render(<App />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'This paycheck' }),
+    ).toBeInTheDocument();
   });
 
   it.each([
@@ -35,6 +37,7 @@ describe('App', () => {
     ['#/paycheck/spending', 'This paycheck'],
     ['#/spending', 'This paycheck'],
     ['#/bills', 'Bills'],
+    ['#/debts', 'Debts'],
     ['#/income', 'Income'],
     ['#/plan', 'Bills'],
     ['#/more', 'More'],

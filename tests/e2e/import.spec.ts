@@ -12,7 +12,7 @@ test('importing an old pay-period tab adds its bills to the plan', async ({ page
   await page.getByRole('button', { name: 'Start a new budget' }).click();
   await page.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200');
   await page.getByRole('button', { name: 'Create our budget' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'This paycheck' })).toBeAttached();
 
   await page.goto('./#/more');
   await page.getByRole('button', { name: /Import from old sheets/ }).click();

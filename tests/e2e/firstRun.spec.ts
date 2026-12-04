@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { useFakeGoogle } from './fakeGoogle.js';
 
-test('first run: sign in, create a budget, and land on Home', async ({ page }) => {
+test('first run: sign in, create a budget, and land on this paycheck', async ({ page }) => {
   await useFakeGoogle(page);
   await page.goto('./');
   await expect(
@@ -12,11 +12,11 @@ test('first run: sign in, create a budget, and land on Home', async ({ page }) =
   await page.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200');
   await page.getByRole('button', { name: 'Create our budget' }).click();
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'This paycheck' })).toBeAttached();
   await expect(page.getByRole('heading', { name: 'Getting started' })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'This paycheck' })).toBeAttached();
 
   await page.goto('./#/paycheck');
   await expect(page.getByRole('navigation', { name: 'Pay periods' })).toBeVisible();
