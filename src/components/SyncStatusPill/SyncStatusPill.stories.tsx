@@ -13,4 +13,5 @@ export const Saved: Story = {};
 export const Saving: Story = { args: { status: 'saving' } };
 export const WaitingToSync: Story = { args: { status: 'offline' } };
 export const SaveFailed: Story = { args: { status: 'error', onRetry: () => undefined } };
+export const NotConnected: Story = { args: { status: 'signIn', onRetry: () => undefined } };
 export const NeedsYourChoice: Story = { args: { status: 'conflict' } };

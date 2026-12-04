@@ -7,6 +7,7 @@ export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/drive.file openid 
 const IDENTITY_SCRIPT = 'https://accounts.google.com/gsi/client';
 const USER_INFO_URL = 'https://www.googleapis.com/oauth2/v3/userinfo';
 const RENEW_EARLY_MS = 60_000;
+const RECONNECT_MESSAGE = 'Tap Reconnect to keep saving to Google.';
 
 interface TokenResponse {
   access_token?: string;
@@ -51,6 +52,7 @@ export interface GoogleAuthOptions {
 /**
  * Google sign-in for a static site. The access token lives in memory only (never saved to the
  * device) and lasts about an hour; it is renewed quietly while the person is signed in to Google.
+ * After a reload the token is gone, so one tap (`reconnect`) gets a new one.
  */
 export function createGoogleAuth({
   clientId,
@@ -106,9 +108,22 @@ export function createGoogleAuth({
   const getAccessToken: GetAccessToken = async ({ forceRenew = false } = {}) => {
     if (!forceRenew && token && token.expiresAt - RENEW_EARLY_MS > now()) return token.value;
     if (!getCurrentUserEmail()) throw new SheetsAuthError('Please sign in to Google.');
+    // After a reload the browser would block Google's window unless it follows a tap.
+    // Load Google's script now so the Reconnect tap can open the window right away.
+    if (!token) {
+      void getRequester().catch(() => undefined);
+      throw new SheetsAuthError(RECONNECT_MESSAGE);
+    }
     const request = await getRequester();
     return request('');
   };
+
+  /** Gets a fresh token for the remembered account, without the account chooser. Call from a tap. */
+  async function reconnect(): Promise<void> {
+    if (!getCurrentUserEmail()) throw new SheetsAuthError('Please sign in to Google.');
+    const request = await getRequester();
+    await request('');
+  }
 
   async function signOut(): Promise<void> {
     const current = token;
@@ -120,7 +135,14 @@ export function createGoogleAuth({
     }
   }
 
-  return { signIn, signOut, getAccessToken, isSignedIn: () => getCurrentUserEmail() !== '' };
+  return {
+    signIn,
+    signOut,
+    reconnect,
+    getAccessToken,
+    hasToken: () => token !== null,
+    isSignedIn: () => getCurrentUserEmail() !== '',
+  };
 }
 
 export type GoogleAuth = ReturnType<typeof createGoogleAuth>;

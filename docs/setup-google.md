@@ -79,4 +79,4 @@ VITE_GOOGLE_APP_ID=your-project-number
 | "Access blocked: app has not completed verification" | Add that person's email under **Test users** (step 3.4).                 |
 | "redirect_uri_mismatch" or "origin not allowed"      | Check the exact address in step 4.3 (no trailing slash).                 |
 | The file picker is blank or errors                   | Check the API key restrictions (step 5) and the project number (step 6). |
-| "Please sign in again" in the app                    | Normal after a while. Tap it and sign in.                                |
+| "Not connected" after reloading the page             | Normal: the Google key is never saved to the device. Tap **Reconnect**.  |

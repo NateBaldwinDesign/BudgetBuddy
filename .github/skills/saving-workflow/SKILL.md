@@ -29,7 +29,7 @@ Any feature that changes data, or any change to sync, sign-in, or the Sheets cli
 
 - Deletes are soft (`deleted: true`).
 - Generated rows use predictable IDs (`itemId_YYYY-MM-DD`) so two devices never create duplicates.
-- Access tokens stay in memory. On 401, renew silently and retry once; otherwise status = `error` with a "Sign in again" action.
+- Access tokens stay in memory. On 401, renew silently and retry once; otherwise status = `signIn` ("Not connected") with a "Reconnect" action. After a page reload there is no token, so sync waits for that one tap (browsers block Google's window without one); `reconnect()` skips the account chooser.
 - Back off on 429/5xx (1 s, 2 s, 4 s … max 60 s).
 - Tests use `FakeSheetsClient`, never the real Google API.
 

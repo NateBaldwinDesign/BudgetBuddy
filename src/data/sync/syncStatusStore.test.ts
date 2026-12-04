@@ -13,7 +13,7 @@ describe('describeSyncStatus', () => {
     [{ isSyncing: true }, 'saving'],
     [{ waitingCount: 1 }, 'saving'],
     [{ problem: 'temporary', waitingCount: 1 }, 'error'],
-    [{ problem: 'signIn' }, 'error'],
+    [{ problem: 'signIn', waitingCount: 1 }, 'signIn'],
     [{ conflictCount: 1, waitingCount: 1 }, 'conflict'],
     [{ conflictCount: 1, isOnline: false }, 'offline'],
   ])('given %o, shows %s', (overrides, expected) => {

@@ -5,7 +5,7 @@
 
 ## Decision
 
-Google Identity Services token flow with only the drive.file scope (plus email for identification). The access token stays in memory; spreadsheet ID and signed-in email are kept in localStorage. Google Picker lets the second person open the shared sheet, and lets either person reopen their own sheet on a new device or browser.
+Google Identity Services token flow with only the drive.file scope (plus email for identification). The access token stays in memory; spreadsheet ID and signed-in email are kept in localStorage. After a reload the app shows local data right away and a one-tap "Reconnect" gets a new token without the account chooser (a token can't be fetched without a tap because browsers block Google's window). We chose this over keeping the token in sessionStorage. Google Picker lets the second person open the shared sheet, and lets either person reopen their own sheet on a new device or browser.
 
 ## Why
 

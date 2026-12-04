@@ -49,13 +49,19 @@ export async function signIn(): Promise<void> {
   await googleAuth.signIn();
 }
 
-/** Retry button: signs in again first when that's what went wrong (the tap lets Google open its window). */
+/** Reconnects to Google first if a reload cleared the in-memory token. Call from a tap. */
+async function ensureConnected(): Promise<void> {
+  if (googleAuth.isSignedIn() && !googleAuth.hasToken()) await googleAuth.reconnect();
+}
+
+/** Retry button: reconnects to Google first when that's what went wrong (the tap lets Google open its window). */
 export async function retrySync(): Promise<void> {
-  if (useSyncStatusStore.getState().problem === 'signIn') await googleAuth.signIn();
+  if (useSyncStatusStore.getState().problem === 'signIn') await googleAuth.reconnect();
   syncScheduler.syncNow();
 }
 
 export async function startNewBudget(details: NewBudgetDetails): Promise<void> {
+  await ensureConnected();
   const spreadsheetId = await setUpNewBudget(details, {
     client: sheetsClient,
     database: getDatabase(),
@@ -69,6 +75,7 @@ export async function startNewBudget(details: NewBudgetDetails): Promise<void> {
 
 /** Opens Google's file picker; picking the shared sheet gives this app access to it. */
 export async function openSharedBudget(): Promise<boolean> {
+  await ensureConnected();
   const picked = await pickSpreadsheet({
     apiKey: env.VITE_GOOGLE_API_KEY ?? '',
     appId: env.VITE_GOOGLE_APP_ID ?? '',
@@ -81,6 +88,7 @@ export async function openSharedBudget(): Promise<boolean> {
 }
 
 export async function shareBudget(email: string): Promise<void> {
+  await ensureConnected();
   await shareWithPartner(googleRequest, useConnectionStore.getState().spreadsheetId, email);
 }
 

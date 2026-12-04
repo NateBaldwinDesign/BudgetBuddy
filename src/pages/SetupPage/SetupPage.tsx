@@ -1,4 +1,4 @@
-import { openSharedBudget, signIn, startNewBudget } from '../../data/sync/connection';
+import { googleAuth, openSharedBudget, signIn, startNewBudget } from '../../data/sync/connection';
 import { DEFAULT_SETTINGS } from '../../data/sync/createBudgetSpreadsheet';
 import { findNextPayday } from '../../functions/findNextPayday';
 import { todayPlainDate } from '../../functions/plainDate';
@@ -14,6 +14,7 @@ export function SetupPage() {
         onSignIn={signIn}
         onStartNew={startNewBudget}
         onOpenShared={openSharedBudget}
+        initialStep={googleAuth.isSignedIn() ? 'choose' : 'welcome'}
       />
     </main>
   );

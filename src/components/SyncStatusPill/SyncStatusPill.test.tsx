@@ -21,4 +21,12 @@ describe('SyncStatusPill', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Retry saving' }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
+
+  it('offers a one-tap reconnect when Google needs a tap after a reload', async () => {
+    const onRetry = vi.fn();
+    render(<SyncStatusPill status="signIn" onRetry={onRetry} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Not connected');
+    await userEvent.click(screen.getByRole('button', { name: 'Reconnect to Google' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
 });

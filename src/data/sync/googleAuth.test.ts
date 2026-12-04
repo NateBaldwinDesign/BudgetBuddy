@@ -91,6 +91,35 @@ describe('createGoogleAuth', () => {
     await expect(auth.getAccessToken({ forceRenew: true })).rejects.toBeInstanceOf(SheetsAuthError);
   });
 
+  it('after a reload, waits for a tap instead of opening Google’s window on its own', async () => {
+    localStorage.setItem('budget-buddy.user-email', 'nate@example.com');
+    const google = fakeGoogle([{ access_token: 'token-1', expires_in: 3600 }]);
+    const auth = createGoogleAuth({
+      clientId: 'client',
+      loadIdentity: () => Promise.resolve(google.identity),
+    });
+
+    expect(auth.isSignedIn()).toBe(true);
+    expect(auth.hasToken()).toBe(false);
+    await expect(auth.getAccessToken()).rejects.toBeInstanceOf(SheetsAuthError);
+    expect(google.requests).toHaveLength(0);
+  });
+
+  it('reconnects with one tap, skipping the account chooser', async () => {
+    localStorage.setItem('budget-buddy.user-email', 'nate@example.com');
+    const google = fakeGoogle([{ access_token: 'token-1', expires_in: 3600 }]);
+    const auth = createGoogleAuth({
+      clientId: 'client',
+      loadIdentity: () => Promise.resolve(google.identity),
+    });
+
+    await auth.reconnect();
+
+    expect(google.requests).toEqual([{ prompt: '', login_hint: 'nate@example.com' }]);
+    expect(auth.hasToken()).toBe(true);
+    await expect(auth.getAccessToken()).resolves.toBe('token-1');
+  });
+
   it('signing out revokes the token and forgets it', async () => {
     const google = fakeGoogle([
       { access_token: 'token-1', expires_in: 3600 },

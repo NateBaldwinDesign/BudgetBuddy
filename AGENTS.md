@@ -89,7 +89,7 @@ Primitives (tokens) · Components (small, input → output) · Patterns (composi
 - Components subscribe through selector hooks (`useBill(id)`), so editing one item re-renders only what uses it.
 - `localStorage` only for small preferences (theme, contrast, spreadsheet ID, signed-in email).
 - Every data view handles **loading, empty, error, and offline** states.
-- Save status is always visible: Saved · Saving… · Waiting to sync · Save failed – Retry · Needs your choice.
+- Save status is always visible: Saved · Saving… · Waiting to sync · Save failed – Retry · Not connected – Reconnect · Needs your choice.
 
 ## Design rules (summary — full detail in `design-tokens`, `ux-review`)
 

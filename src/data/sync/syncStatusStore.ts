@@ -33,6 +33,7 @@ export const INITIAL_SYNC_STATE: SyncState = {
 export function describeSyncStatus(state: SyncState): SyncStatus {
   if (!state.isOnline) return 'offline';
   if (state.conflictCount > 0) return 'conflict';
+  if (state.problem === 'signIn') return 'signIn';
   if (state.problem) return 'error';
   if (state.isSyncing || state.waitingCount > 0) return 'saving';
   return 'saved';

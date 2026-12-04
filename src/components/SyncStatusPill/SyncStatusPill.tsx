@@ -1,15 +1,16 @@
-import { AlertTriangle, Check, CloudOff, HelpCircle, Loader } from 'lucide-react';
+import { AlertTriangle, Check, CloudOff, HelpCircle, Link2Off, Loader } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from 'react-aria-components';
 import './SyncStatusPill.css';
 
-export type SyncStatus = 'saved' | 'saving' | 'offline' | 'error' | 'conflict';
+export type SyncStatus = 'saved' | 'saving' | 'offline' | 'error' | 'signIn' | 'conflict';
 
 const STATUS_DETAILS: Record<SyncStatus, { label: string; icon: LucideIcon; tone: string }> = {
   saved: { label: 'Saved', icon: Check, tone: 'success' },
   saving: { label: 'Saving…', icon: Loader, tone: 'neutral' },
   offline: { label: 'Waiting to sync', icon: CloudOff, tone: 'info' },
   error: { label: 'Save failed', icon: AlertTriangle, tone: 'danger' },
+  signIn: { label: 'Not connected', icon: Link2Off, tone: 'info' },
   conflict: { label: 'Needs your choice', icon: HelpCircle, tone: 'warning' },
 };
 
@@ -33,6 +34,15 @@ export function SyncStatusPill({ status, onRetry }: SyncStatusPillProps) {
       {status === 'error' && onRetry && (
         <Button className="sync-status-pill__retry" onPress={onRetry} aria-label="Retry saving">
           Retry
+        </Button>
+      )}
+      {status === 'signIn' && onRetry && (
+        <Button
+          className="sync-status-pill__retry"
+          onPress={onRetry}
+          aria-label="Reconnect to Google"
+        >
+          Reconnect
         </Button>
       )}
     </div>
