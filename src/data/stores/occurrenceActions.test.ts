@@ -15,6 +15,7 @@ import {
   markOccurrencePaid,
   markOccurrenceUnpaid,
   moveOccurrence,
+  moveOccurrenceToPeriod,
   saveOccurrenceDetails,
 } from './occurrenceActions';
 import { fillUpcoming } from './payPeriodActions';
@@ -119,6 +120,28 @@ describe('moveOccurrence', () => {
   it('refuses a date outside every pay period', async () => {
     expect(await moveOccurrence('net_2027-01-10', '2030-01-01')).toMatch(/pay period/);
     expect(occurrence('net_2027-01-10')?.dueDate).toBe('2027-01-10');
+  });
+});
+
+describe('moveOccurrenceToPeriod', () => {
+  it('moves one bill to another paycheck, keeps its due date, and locks it there', async () => {
+    expect(await moveOccurrenceToPeriod('net_2027-01-10', 'pay-2026-12-18')).toBeNull();
+    expect(occurrence('net_2027-01-10')).toMatchObject({
+      dueDate: '2027-01-10',
+      periodId: 'pay-2026-12-18',
+      locked: true,
+    });
+  });
+
+  it('refuses to move a paid bill', async () => {
+    await markOccurrencePaid('net_2027-01-10', {}, TODAY);
+    const before = occurrence('net_2027-01-10')?.periodId;
+    expect(await moveOccurrenceToPeriod('net_2027-01-10', 'pay-2026-12-18')).toMatch(/paid/);
+    expect(occurrence('net_2027-01-10')?.periodId).toBe(before);
+  });
+
+  it('refuses a paycheck that does not exist', async () => {
+    expect(await moveOccurrenceToPeriod('net_2027-01-10', 'pay-1999-01-01')).toMatch(/paycheck/);
   });
 });
 

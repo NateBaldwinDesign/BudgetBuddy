@@ -3,16 +3,19 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillOccurrence } from '../../data/schemas';
 import { useBillsStore } from '../../data/stores/entityStores';
+import { toastQueue } from '../../components/Toast/toastQueue';
 import { OccurrenceList } from './OccurrenceList';
 
 const actions = vi.hoisted(() => ({
   markOccurrencePaid: vi.fn(),
   markOccurrenceUnpaid: vi.fn(),
   saveOccurrenceDetails: vi.fn(),
+  moveOccurrenceToPeriod: vi.fn(() => Promise.resolve(null)),
 }));
 vi.mock('../../data/stores/occurrenceActions', () => actions);
 
 const periods = [
+  { id: 'p0', startDate: '2026-11-20', endDate: '2026-12-03' },
   { id: 'p1', startDate: '2026-12-04', endDate: '2026-12-17' },
   { id: 'p2', startDate: '2026-12-18', endDate: '2026-12-31' },
 ];
@@ -69,5 +72,58 @@ describe('OccurrenceList', () => {
     );
     await userEvent.click(screen.getByRole('checkbox', { name: 'Mark Water paid' }));
     expect(actions.markOccurrencePaid).toHaveBeenCalledWith('Water');
+  });
+
+  describe('moving a bill', () => {
+    const renderMovable = (extra: Partial<BillOccurrence> = {}) =>
+      render(
+        <OccurrenceList
+          occurrences={[occurrence('Water', extra)]}
+          periods={periods}
+          today="2026-12-12"
+          canMove
+        />,
+      );
+
+    it('has no "more" menu unless moving is turned on', () => {
+      render(
+        <OccurrenceList
+          occurrences={[occurrence('Water', {})]}
+          periods={periods}
+          today="2026-12-12"
+        />,
+      );
+      expect(screen.queryByRole('button', { name: 'More for Water' })).not.toBeInTheDocument();
+    });
+
+    it('moves a bill to the next paycheck and says so', async () => {
+      const add = vi.spyOn(toastQueue, 'add');
+      renderMovable({ dueDate: '2026-12-20' });
+      await userEvent.click(screen.getByRole('button', { name: 'More for Water' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: /Move to next paycheck/ }));
+      expect(actions.moveOccurrenceToPeriod).toHaveBeenCalledWith('Water', 'p2');
+      await vi.waitFor(() =>
+        expect(add).toHaveBeenCalledWith(
+          { message: 'Moved Water to the Dec 18 paycheck' },
+          expect.anything(),
+        ),
+      );
+    });
+
+    it('warns when the next paycheck would pay it late', async () => {
+      renderMovable({ dueDate: '2026-12-10' });
+      await userEvent.click(screen.getByRole('button', { name: 'More for Water' }));
+      expect(screen.getByRole('menuitem', { name: /Move to next paycheck/ })).toHaveTextContent(
+        'Would be paid late',
+      );
+    });
+
+    it('keeps a paid bill from moving', async () => {
+      renderMovable({ isPaid: true });
+      await userEvent.click(screen.getByRole('button', { name: 'More for Water' }));
+      const item = screen.getByRole('menuitem', { name: /Move to previous paycheck/ });
+      expect(item).toHaveAttribute('aria-disabled', 'true');
+      expect(item).toHaveTextContent('Unmark paid to move it');
+    });
   });
 });

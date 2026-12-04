@@ -39,4 +39,14 @@ describe('ListRow', () => {
       screen.getByRole('checkbox', { name: 'Done' }),
     );
   });
+
+  it('puts trailing content, such as a menu, beside the tappable part rather than inside it', () => {
+    render(
+      <ul>
+        <ListRow title="Internet" onPress={() => undefined} trailing={<button>More</button>} />
+      </ul>,
+    );
+    const rowButton = screen.getByRole('button', { name: 'Internet' });
+    expect(rowButton).not.toContainElement(screen.getByRole('button', { name: 'More' }));
+  });
 });

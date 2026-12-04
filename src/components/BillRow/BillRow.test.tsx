@@ -56,4 +56,17 @@ describe('BillRow', () => {
     expect(screen.getByText('Moved')).toBeInTheDocument();
     expect(screen.queryByText('Locked')).not.toBeInTheDocument();
   });
+
+  it('has a "more" menu at the far right when it has actions', async () => {
+    const onMove = vi.fn();
+    renderRow({ actions: [{ id: 'next', label: 'Move to next paycheck', onAction: onMove }] });
+    await userEvent.click(screen.getByRole('button', { name: 'More for Internet' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /Move to next paycheck/ }));
+    expect(onMove).toHaveBeenCalledOnce();
+  });
+
+  it('has no "more" menu without actions', () => {
+    renderRow();
+    expect(screen.queryByRole('button', { name: 'More for Internet' })).not.toBeInTheDocument();
+  });
 });

@@ -69,7 +69,7 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
       {shown.length === 0 ? (
         <EmptyState title={EMPTY_MESSAGES[occurrences.length === 0 ? 'all' : filter]} />
       ) : (
-        <OccurrenceList occurrences={shown} periods={periods} today={today} />
+        <OccurrenceList occurrences={shown} periods={periods} today={today} canMove />
       )}
     </section>
   );

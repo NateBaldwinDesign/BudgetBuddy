@@ -1,3 +1,4 @@
+import { ActionMenu, type ActionMenuItem } from '../ActionMenu';
 import { Badge } from '../Badge';
 import { ListRow } from '../ListRow';
 import { PaidToggle } from '../PaidToggle';
@@ -21,6 +22,8 @@ export interface BillRowProps {
   onPress?: () => void;
   /** Shows a round "paid" checkbox at the start of the row. */
   onTogglePaid?: (isPaid: boolean) => void;
+  /** Shows a "more" (⋯) menu at the far right of the row. */
+  actions?: readonly ActionMenuItem[];
 }
 
 /**
@@ -40,6 +43,7 @@ export function BillRow({
   isMoved = false,
   onPress,
   onTogglePaid,
+  actions,
 }: BillRowProps) {
   return (
     <ListRow
@@ -47,6 +51,9 @@ export function BillRow({
       title={name}
       isMuted={isPaid}
       onPress={onPress}
+      trailing={
+        actions && actions.length > 0 && <ActionMenu label={`More for ${name}`} items={actions} />
+      }
       start={onTogglePaid && <PaidToggle name={name} isPaid={isPaid} onChange={onTogglePaid} />}
       subtitle={
         <span className="bill-row__details">

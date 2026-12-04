@@ -22,3 +22,11 @@ export const Tappable: Story = {
   args: { subtitle: 'Due Dec 5', end: '$89.99', onPress: () => undefined },
 };
 export const Muted: Story = { args: { subtitle: 'Archived', isMuted: true } };
+export const WithTrailing: Story = {
+  args: {
+    subtitle: 'Due Dec 5',
+    end: '$89.99',
+    onPress: () => undefined,
+    trailing: <button type="button">More</button>,
+  },
+};

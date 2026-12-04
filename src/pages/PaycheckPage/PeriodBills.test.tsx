@@ -150,4 +150,17 @@ describe('PeriodBills', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     expect(within(list).getByText('Power')).toBeInTheDocument();
   });
+
+  it('offers to move a bill to the next paycheck from its "more" menu', async () => {
+    useBillOccurrencesStore.setState({ byId: { a: occurrence('a', {}) } });
+    render(
+      <PeriodBills
+        periodId="p1"
+        periods={[...periods, { id: 'p2', startDate: '2026-12-18', endDate: '2026-12-31' }]}
+        today="2026-12-12"
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'More for Internet' }));
+    expect(screen.getByRole('menuitem', { name: /Move to next paycheck/ })).toBeInTheDocument();
+  });
 });

@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useLocation } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '../../components/Button';
@@ -16,6 +16,7 @@ import {
   useMoneyLocationsStore,
 } from '../../data/stores/entityStores';
 import { useDebts, usePaidByDebt } from '../../data/stores/useDebts';
+import { useGraceDaysByItemId } from '../../data/stores/useGraceDaysByItemId';
 import { useNeedsBalancing } from '../../data/stores/useNeedsBalancing';
 import { useLimitSummaries } from '../../data/stores/useLimitSummaries';
 import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
@@ -81,19 +82,6 @@ function Section({
       {children}
     </section>
   );
-}
-
-/** Grace days for every bill and debt, by id, so we know how late a payment really is. */
-function useGraceDaysByItemId(): Record<string, number> {
-  const billsById = useBillsStore((state) => state.byId);
-  const debtsById = useDebtsStore((state) => state.byId);
-  return useMemo(() => {
-    const graceDays: Record<string, number> = {};
-    for (const item of [...Object.values(billsById), ...Object.values(debtsById)]) {
-      graceDays[item.id] = item.graceDays;
-    }
-    return graceDays;
-  }, [billsById, debtsById]);
 }
 
 function Dashboard({ today }: { today: PlainDate }) {

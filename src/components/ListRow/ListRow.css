@@ -59,13 +59,15 @@
   color: var(--color-text-muted);
 }
 
-.list-row--with-start {
+.list-row--with-start,
+.list-row--with-trailing {
   display: flex;
   align-items: center;
   gap: var(--space-4);
 }
 
-.list-row--with-start .list-row__body {
+.list-row--with-start .list-row__body,
+.list-row--with-trailing .list-row__body {
   flex: 1;
   min-inline-size: 0;
 }

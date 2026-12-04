@@ -62,6 +62,21 @@ export async function moveOccurrence(id: string, newDate: PlainDate): Promise<st
   return null;
 }
 
+/**
+ * Moves one bill to another paycheck without changing its due date, and locks it there
+ * so balancing leaves it alone. Returns a problem message, or null.
+ */
+export async function moveOccurrenceToPeriod(id: string, periodId: string): Promise<string | null> {
+  const occurrence = findOccurrence(id);
+  if (!occurrence) return 'That bill no longer exists.';
+  if (occurrence.isPaid) return 'This bill is already paid. Unmark it first to move it.';
+  if (!listPeriods().some((period) => period.id === periodId))
+    return 'That paycheck no longer exists.';
+  if (occurrence.periodId === periodId) return null;
+  await useBillOccurrencesStore.getState().save({ ...occurrence, periodId, locked: true });
+  return null;
+}
+
 function placeOnDate(occurrence: BillOccurrence, newDate: PlainDate): BillOccurrence | string {
   if (newDate === occurrence.dueDate) return occurrence;
   const period = findPeriodForDate(newDate, listPeriods());

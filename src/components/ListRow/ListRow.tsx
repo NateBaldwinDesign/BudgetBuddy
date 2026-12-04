@@ -14,6 +14,8 @@ export interface ListRowProps {
   isMuted?: boolean;
   /** Left-side control kept outside the tappable area, e.g. a "paid" checkbox. */
   start?: ReactNode;
+  /** Right-edge control kept outside the tappable area, e.g. a "more" menu. */
+  trailing?: ReactNode;
   /** Extra class on the row, for components built on ListRow (e.g. BillRow's wide layout). */
   className?: string;
 }
@@ -26,6 +28,7 @@ export function ListRow({
   onPress,
   isMuted = false,
   start,
+  trailing,
   className,
 }: ListRowProps) {
   const content = (
@@ -39,7 +42,7 @@ export function ListRow({
   );
   return (
     <li
-      className={`list-row${isMuted ? ' list-row--muted' : ''}${start ? ' list-row--with-start' : ''}${className ? ` ${className}` : ''}`}
+      className={`list-row${isMuted ? ' list-row--muted' : ''}${start ? ' list-row--with-start' : ''}${trailing ? ' list-row--with-trailing' : ''}${className ? ` ${className}` : ''}`}
     >
       {start}
       {onPress ? (
@@ -49,6 +52,7 @@ export function ListRow({
       ) : (
         <div className="list-row__body">{content}</div>
       )}
+      {trailing}
     </li>
   );
 }

@@ -32,6 +32,22 @@ export const WithPaidTogglePaid: Story = {
 };
 
 /** Several rows side by side. Narrow the canvas to see them stack like on a phone. */
+export const WithMoreMenu: Story = {
+  args: {
+    onTogglePaid: fn(),
+    onPress: fn(),
+    actions: [
+      { id: 'previous', label: 'Move to previous paycheck', description: 'Dec 4', onAction: fn() },
+      {
+        id: 'next',
+        label: 'Move to next paycheck',
+        description: 'Jan 1 · Would be paid late',
+        isWarning: true,
+        onAction: fn(),
+      },
+    ],
+  },
+};
 export const List: Story = {
   render: () => (
     <>

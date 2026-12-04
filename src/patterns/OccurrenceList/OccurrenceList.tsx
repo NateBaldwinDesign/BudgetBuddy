@@ -1,13 +1,19 @@
 import { useState } from 'react';
+import type { ActionMenuItem } from '../../components/ActionMenu';
 import { BillRow } from '../../components/BillRow';
+import { toastQueue } from '../../components/Toast/toastQueue';
 import type { BillOccurrence } from '../../data/schemas';
 import { useBillsStore, useCategories } from '../../data/stores/entityStores';
 import { useAutoPayItemIds } from '../../data/stores/useAutoPayItemIds';
+import { useGraceDaysByItemId } from '../../data/stores/useGraceDaysByItemId';
 import {
   markOccurrencePaid,
   markOccurrenceUnpaid,
+  moveOccurrenceToPeriod,
   saveOccurrenceDetails,
 } from '../../data/stores/occurrenceActions';
+import { formatShortDate } from '../../functions/formatShortDate';
+import { listMoveTargets, type MoveTarget } from '../../functions/listMoveTargets';
 import type { PlainDate } from '../../functions/plainDate';
 import { OccurrenceDetailSheet } from '../../views/OccurrenceDetailSheet';
 import './OccurrenceList.css';
@@ -26,13 +32,65 @@ export interface OccurrenceListProps {
   /** All pay periods, so a moved bill can show which paycheck it lands in. */
   periods: readonly PeriodRange[];
   today: PlainDate;
+  /** Adds a "more" menu to each bill for moving it to the previous or next paycheck. */
+  canMove?: boolean;
+}
+
+const MOVE_TOAST_TIMEOUT_MS = 5000;
+
+async function moveToPeriod(occurrence: BillOccurrence, target: MoveTarget) {
+  const problem = await moveOccurrenceToPeriod(occurrence.id, target.period.id);
+  toastQueue.add(
+    {
+      message:
+        problem ??
+        `Moved ${occurrence.name} to the ${formatShortDate(target.period.startDate)} paycheck`,
+    },
+    { timeout: MOVE_TOAST_TIMEOUT_MS },
+  );
+}
+
+function moveActions(
+  occurrence: BillOccurrence,
+  graceDays: number,
+  periods: readonly PeriodRange[],
+): ActionMenuItem[] {
+  const targets = listMoveTargets(occurrence, graceDays, periods);
+  const sides = [
+    { id: 'previous', label: 'Move to previous paycheck', target: targets.previous },
+    { id: 'next', label: 'Move to next paycheck', target: targets.next },
+  ];
+  return sides.flatMap(({ id, label, target }) => {
+    if (!target) return [];
+    const startLabel = formatShortDate(target.period.startDate);
+    return [
+      {
+        id,
+        label,
+        description: occurrence.isPaid
+          ? 'Unmark paid to move it'
+          : target.isLate
+            ? `${startLabel} · Would be paid late`
+            : startLabel,
+        isWarning: !occurrence.isPaid && target.isLate,
+        isDisabled: occurrence.isPaid,
+        onAction: () => void moveToPeriod(occurrence, target),
+      },
+    ];
+  });
 }
 
 /** A list of bill and debt payments we can check off as paid or open for details. */
-export function OccurrenceList({ occurrences, periods, today }: OccurrenceListProps) {
+export function OccurrenceList({
+  occurrences,
+  periods,
+  today,
+  canMove = false,
+}: OccurrenceListProps) {
   const billsById = useBillsStore((state) => state.byId);
   const autoPayItemIds = useAutoPayItemIds();
   const categories = useCategories();
+  const graceDaysByItemId = useGraceDaysByItemId();
   const [openId, setOpenId] = useState<string | null>(null);
   const [isMarkingPaid, setIsMarkingPaid] = useState(false);
 
@@ -71,6 +129,11 @@ export function OccurrenceList({ occurrences, periods, today }: OccurrenceListPr
             isMoved={occurrence.dueDate !== occurrence.originalDueDate}
             onPress={() => openDetails(occurrence.id)}
             onTogglePaid={(isPaid) => togglePaid(occurrence, isPaid)}
+            actions={
+              canMove
+                ? moveActions(occurrence, graceDaysByItemId[occurrence.itemId] ?? 0, periods)
+                : undefined
+            }
           />
         ))}
       </ul>
