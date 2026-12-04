@@ -37,3 +37,4 @@ export const Over: Story = {
   args: { summary: { ...summary, usedCents: 45000 }, status: 'danger' },
 };
 export const NoLimit: Story = { args: { summary: { ...summary, limitCents: null } } };
+export const Tappable: Story = { args: { onPress: () => undefined } };

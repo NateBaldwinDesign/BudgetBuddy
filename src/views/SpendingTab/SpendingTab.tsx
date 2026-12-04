@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { useLocation } from 'wouter';
+import { useShallow } from 'zustand/react/shallow';
+import { Button } from '../../components/Button';
+import { EmptyState } from '../../components/EmptyState';
+import { LimitCard } from '../../components/LimitCard';
+import { ListRow } from '../../components/ListRow';
+import { useCategories, usePurchasesStore } from '../../data/stores/entityStores';
+import { useLimitSummaries } from '../../data/stores/useLimitSummaries';
+import { formatMoney } from '../../functions/formatMoney';
+import { formatShortDate } from '../../functions/formatShortDate';
+import type { PlainDate } from '../../functions/plainDate';
+import { PeriodLimitSheet } from '../PeriodLimitSheet';
+import { PurchaseSheet } from '../PurchaseSheet';
+import './SpendingTab.css';
+
+export interface SpendingTabProps {
+  periodId: string;
+  /** Start date of the paycheck, e.g. "Dec 18". */
+  periodLabel: string;
+  today: PlainDate;
+}
+
+/** One paycheck's everyday spending: each allowance, how much is used, and the purchases. */
+export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) {
+  const [, navigate] = useLocation();
+  const categories = useCategories();
+  const allPurchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
+  const summaries = useLimitSummaries(periodId);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [limitCategory, setLimitCategory] = useState<{ id: string; name: string } | null>(null);
+
+  const purchases = allPurchases
+    .filter((purchase) => !purchase.deleted && purchase.periodId === periodId)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const total = purchases.reduce((sum, purchase) => sum + purchase.amountCents, 0);
+  const nameOf = (categoryId: string) =>
+    categories.find((category) => category.id === categoryId)?.name ?? 'Other';
+  const editing = purchases.find((purchase) => purchase.id === editingId) ?? null;
+
+  return (
+    <>
+      <section className="spending-tab__section" aria-labelledby="limits-heading">
+        <h2 id="limits-heading">Everyday spending</h2>
+        {summaries.length === 0 ? (
+          <EmptyState
+            title="No allowances yet"
+            message="Set how much you want to spend on things like groceries and gas each paycheck."
+            action={
+              <Button variant="secondary" onPress={() => navigate('/allowances')}>
+                Set up allowances
+              </Button>
+            }
+          />
+        ) : (
+          <ul className="spending-tab__cards">
+            {summaries.map(({ summary, status }) => (
+              <LimitCard
+                key={summary.categoryId}
+                summary={summary}
+                status={status}
+                onPress={() =>
+                  setLimitCategory({ id: summary.categoryId, name: summary.categoryName })
+                }
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="spending-tab__section" aria-labelledby="purchases-heading">
+        <div className="spending-tab__heading-row">
+          <h2 id="purchases-heading">Purchases</h2>
+          <span className="spending-tab__total">{formatMoney(total)}</span>
+        </div>
+        {purchases.length === 0 ? (
+          <EmptyState title="No purchases in this pay period" message="Tap Purchase to log one." />
+        ) : (
+          <ul className="spending-tab__list">
+            {purchases.map((purchase) => (
+              <ListRow
+                key={purchase.id}
+                title={purchase.note || nameOf(purchase.categoryId)}
+                subtitle={`${formatShortDate(purchase.date)} · ${nameOf(purchase.categoryId)}`}
+                end={formatMoney(purchase.amountCents)}
+                onPress={() => setEditingId(purchase.id)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+      <PurchaseSheet
+        isOpen={editing !== null}
+        purchase={editing}
+        today={today}
+        onClose={() => setEditingId(null)}
+      />
+      <PeriodLimitSheet
+        category={limitCategory}
+        periodId={periodId}
+        periodLabel={periodLabel}
+        onClose={() => setLimitCategory(null)}
+      />
+    </>
+  );
+}

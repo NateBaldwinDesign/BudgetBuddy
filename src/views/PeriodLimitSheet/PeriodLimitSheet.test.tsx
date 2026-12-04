@@ -1,0 +1,79 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SpendingLimit } from '../../data/schemas';
+import { useSpendingLimitsStore } from '../../data/stores/entityStores';
+import { PeriodLimitSheet } from './PeriodLimitSheet';
+
+const actions = vi.hoisted(() => ({ saveSpendingLimit: vi.fn() }));
+vi.mock('../../data/stores/spendingActions', () => actions);
+
+const PERIOD = 'pay-2026-12-18';
+const limit = (periodId: string | null, amountCents: number): SpendingLimit => ({
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  updatedBy: 'nate@example.com',
+  deleted: false,
+  id: `limit_food_${periodId ?? 'all'}`,
+  categoryId: 'food',
+  periodId,
+  amountCents,
+});
+const setLimits = (...limits: SpendingLimit[]) =>
+  useSpendingLimitsStore.setState({ byId: Object.fromEntries(limits.map((row) => [row.id, row])) });
+
+const renderSheet = () => {
+  const onClose = vi.fn();
+  render(
+    <PeriodLimitSheet
+      category={{ id: 'food', name: 'Groceries' }}
+      periodId={PERIOD}
+      periodLabel="Dec 18"
+      onClose={onClose}
+    />,
+  );
+  return onClose;
+};
+const amountField = () => screen.getByRole('textbox', { name: /Groceries/ });
+
+describe('PeriodLimitSheet', () => {
+  beforeEach(() => {
+    actions.saveSpendingLimit.mockReset().mockResolvedValue(undefined);
+    setLimits();
+  });
+
+  it('starts from the usual amount and saves a new amount for this paycheck only', async () => {
+    setLimits(limit(null, 40000));
+    const onClose = renderSheet();
+    expect(screen.getByText(/Only changes the Dec 18 paycheck/)).toBeInTheDocument();
+    expect(amountField()).toHaveValue('400.00');
+    await userEvent.clear(amountField());
+    await userEvent.type(amountField(), '450');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(actions.saveSpendingLimit).toHaveBeenCalledWith('food', PERIOD, 45000);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('starts from this paycheck’s own amount and can go back to the usual one', async () => {
+    setLimits(limit(null, 40000), limit(PERIOD, 30000));
+    renderSheet();
+    expect(amountField()).toHaveValue('300.00');
+    expect(screen.getByText('Usually $400.00')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Use usual amount' }));
+    expect(actions.saveSpendingLimit).toHaveBeenCalledWith('food', PERIOD, null);
+  });
+
+  it('saving the usual amount clears this paycheck’s own amount', async () => {
+    setLimits(limit(null, 40000), limit(PERIOD, 30000));
+    renderSheet();
+    await userEvent.clear(amountField());
+    await userEvent.type(amountField(), '400');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(actions.saveSpendingLimit).toHaveBeenCalledWith('food', PERIOD, null);
+  });
+
+  it('hides "Use usual amount" when this paycheck already uses it', () => {
+    setLimits(limit(null, 40000));
+    renderSheet();
+    expect(screen.queryByRole('button', { name: 'Use usual amount' })).not.toBeInTheDocument();
+  });
+});

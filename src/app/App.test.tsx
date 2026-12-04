@@ -32,7 +32,8 @@ describe('App', () => {
 
   it.each([
     ['#/paycheck', 'This paycheck'],
-    ['#/spending', 'Spending'],
+    ['#/paycheck/spending', 'This paycheck'],
+    ['#/spending', 'This paycheck'],
     ['#/bills', 'Bills'],
     ['#/income', 'Income'],
     ['#/plan', 'Bills'],

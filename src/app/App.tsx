@@ -19,7 +19,6 @@ const SavingsPage = lazy(() => import('../pages/SavingsPage/SavingsPage'));
 const MoneyLocationsPage = lazy(() => import('../pages/MoneyLocationsPage/MoneyLocationsPage'));
 const HomePage = lazy(() => import('../pages/HomePage/HomePage'));
 const PaycheckPage = lazy(() => import('../pages/PaycheckPage/PaycheckPage'));
-const SpendingPage = lazy(() => import('../pages/SpendingPage/SpendingPage'));
 const BillsPage = lazy(() => import('../pages/BillsPage/BillsPage'));
 const IncomePage = lazy(() => import('../pages/IncomePage/IncomePage'));
 const MorePage = lazy(() => import('../pages/MorePage/MorePage'));
@@ -100,8 +99,10 @@ export function App() {
         <Suspense fallback={<p role="status">Loading…</p>}>
           <Switch>
             <Route path="/" component={HomePage} />
-            <Route path="/paycheck" component={PaycheckPage} />
-            <Route path="/spending" component={SpendingPage} />
+            <Route path="/paycheck/:tab?" component={PaycheckPage} />
+            <Route path="/spending">
+              <Redirect to="/paycheck/spending" replace />
+            </Route>
             <Route path="/bills" component={BillsPage} />
             <Route path="/bills/balance" component={BalancePage} />
             <Route path="/income" component={IncomePage} />

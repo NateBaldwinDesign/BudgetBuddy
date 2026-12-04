@@ -55,3 +55,29 @@
 .limit-card--danger .limit-card__status {
   color: var(--color-danger-text);
 }
+
+.limit-card--pressable {
+  position: relative;
+}
+
+.limit-card__press {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.limit-card--pressable:has(.limit-card__press[data-hovered]),
+.limit-card--pressable:has(.limit-card__press[data-pressed]) {
+  border-color: var(--color-border-control);
+  box-shadow: var(--shadow-raised);
+}
+
+.limit-card__press[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}

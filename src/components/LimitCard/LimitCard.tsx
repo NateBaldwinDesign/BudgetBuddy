@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, Info, OctagonAlert } from 'lucide-react';
+import { Button } from 'react-aria-components';
 import { formatMoney } from '../../functions/formatMoney';
 import type { LimitStatus } from '../../functions/getLimitStatus';
 import type { LimitSummary } from '../../functions/summarizeLimits';
@@ -9,6 +10,10 @@ export interface LimitCardProps {
   summary: LimitSummary;
   /** How close to the limit; ignored when the category has no limit. */
   status: LimitStatus;
+  /** Makes the whole card tappable, e.g. to change this paycheck's amount. */
+  onPress?: () => void;
+  /** Accessible name of the tap action. Defaults to "Change {category} for this paycheck". */
+  pressLabel?: string;
 }
 
 const STATUS_TEXT: Record<LimitStatus, { label: string; Icon: typeof Info }> = {
@@ -19,12 +24,21 @@ const STATUS_TEXT: Record<LimitStatus, { label: string; Icon: typeof Info }> = {
 };
 
 /** One category's spending this pay period against its limit, with color, icon, and words. */
-export function LimitCard({ summary, status }: LimitCardProps) {
+export function LimitCard({ summary, status, onPress, pressLabel }: LimitCardProps) {
   const { categoryName, usedCents, limitCents } = summary;
+  const pressable = onPress ? ' limit-card--pressable' : '';
+  const press = onPress && (
+    <Button
+      className="limit-card__press"
+      aria-label={pressLabel ?? `Change ${categoryName} for this paycheck`}
+      onPress={onPress}
+    />
+  );
 
   if (limitCents === null) {
     return (
-      <li className="limit-card limit-card--none">
+      <li className={`limit-card limit-card--none${pressable}`}>
+        {press}
         <span className="limit-card__name">{categoryName}</span>
         <span className="limit-card__amounts">{formatMoney(usedCents)} spent</span>
         <span className="limit-card__status">No limit set</span>
@@ -36,7 +50,8 @@ export function LimitCard({ summary, status }: LimitCardProps) {
   const { label, Icon } = STATUS_TEXT[status];
   const valueLabel = `${formatMoney(usedCents)} of ${formatMoney(limitCents)}`;
   return (
-    <li className={`limit-card limit-card--${status}`}>
+    <li className={`limit-card limit-card--${status}${pressable}`}>
+      {press}
       <span className="limit-card__name">{categoryName}</span>
       <span className="limit-card__amounts">{valueLabel}</span>
       <ProgressMeter

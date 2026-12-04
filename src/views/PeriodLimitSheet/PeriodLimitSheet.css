@@ -1,0 +1,15 @@
+.period-limit-sheet {
+  display: grid;
+  gap: var(--space-24);
+}
+
+.period-limit-sheet__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.period-limit-sheet__actions {
+  display: grid;
+  gap: var(--space-12);
+}

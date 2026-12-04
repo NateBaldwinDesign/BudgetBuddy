@@ -159,7 +159,7 @@ function Dashboard({ today }: { today: PlainDate }) {
           id="limits-heading"
           title="Everyday spending"
           action={
-            <Button variant="quiet" onPress={() => navigate('/spending')}>
+            <Button variant="quiet" onPress={() => navigate('/paycheck/spending')}>
               See spending
             </Button>
           }

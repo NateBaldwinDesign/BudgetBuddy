@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IncomeEntry, PayPeriod } from '../../data/schemas';
 import { useIncomeEntriesStore, usePayPeriodsStore } from '../../data/stores/entityStores';
+import { Router } from 'wouter';
+import { memoryLocation } from 'wouter/memory-location';
 import { PaycheckPage } from './PaycheckPage';
 
 const actions = vi.hoisted(() => ({ addOneOffIncome: vi.fn(), editIncomePayment: vi.fn() }));
@@ -101,5 +103,48 @@ describe('PaycheckPage', () => {
     usePayPeriodsStore.setState({ byId: {} });
     render(<PaycheckPage />);
     expect(screen.getByText('No pay periods yet')).toBeInTheDocument();
+  });
+
+  describe('tabs', () => {
+    const renderAt = (path: string) => {
+      const location = memoryLocation({ path, record: true });
+      render(
+        <Router hook={location.hook}>
+          <PaycheckPage />
+        </Router>,
+      );
+      return location;
+    };
+
+    it('opens on Bills, with money in and bills', () => {
+      renderAt('/paycheck');
+      expect(screen.getByRole('tab', { name: 'Bills' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('region', { name: 'Money in' })).toBeInTheDocument();
+    });
+
+    it('opens on Spending from its own address, keeping the paycheck summary above', () => {
+      renderAt('/paycheck/spending');
+      expect(screen.getByRole('tab', { name: 'Spending' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(screen.getByRole('region', { name: 'Everyday spending' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Money in' })).not.toBeInTheDocument();
+      expect(screen.getByText('Dec 18 – Dec 31')).toBeInTheDocument();
+    });
+
+    it('switches tabs and keeps the chosen pay period', async () => {
+      const location = renderAt('/paycheck');
+      const switcher = screen.getByRole('navigation', { name: 'Pay periods' });
+      await userEvent.click(within(switcher).getByRole('button', { name: /Previous/ }));
+      await userEvent.click(screen.getByRole('tab', { name: 'Spending' }));
+      expect(location.history.at(-1)).toBe('/paycheck/spending');
+      expect(screen.getByText('Dec 4 – Dec 17')).toBeInTheDocument();
+    });
+
+    it('has the floating button to log a purchase on both tabs', () => {
+      renderAt('/paycheck/spending');
+      expect(screen.getByRole('button', { name: 'Purchase' })).toBeInTheDocument();
+    });
   });
 });

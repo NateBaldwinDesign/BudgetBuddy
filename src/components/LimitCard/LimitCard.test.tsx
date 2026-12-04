@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { LimitCard } from './LimitCard';
 
 const summary = {
@@ -42,5 +43,19 @@ describe('LimitCard', () => {
     expect(screen.getByText('$75.00 spent')).toBeInTheDocument();
     expect(screen.getByText('No limit set')).toBeInTheDocument();
     expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+  });
+
+  it('can be tapped to change this paycheck’s amount', async () => {
+    const onPress = vi.fn();
+    renderCard({ onPress });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Change Groceries for this paycheck' }),
+    );
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it('is not a button without an action', () => {
+    renderCard();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

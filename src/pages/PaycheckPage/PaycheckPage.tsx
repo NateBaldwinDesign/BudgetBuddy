@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation, useRoute } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
@@ -6,6 +7,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { ListRow } from '../../components/ListRow';
 import { PeriodSummary } from '../../components/PeriodSummary';
 import { PeriodSwitcher } from '../../components/PeriodSwitcher';
+import { Tabs } from '../../components/Tabs';
 import type { IncomeEntry } from '../../data/schemas';
 import { useIncomeEntriesStore } from '../../data/stores/entityStores';
 import { addOneOffIncome } from '../../data/stores/payPeriodActions';
@@ -17,6 +19,7 @@ import { INCOME_SOURCE_LABELS } from '../../functions/incomeSourceLabels';
 import { todayPlainDate } from '../../functions/plainDate';
 import { IncomeForm, type IncomeFormValues } from '../../patterns/IncomeForm';
 import { AddPurchaseButton } from '../../views/PurchaseSheet';
+import { SpendingTab } from '../../views/SpendingTab';
 import { IncomePaymentSheet } from './IncomePaymentSheet';
 import { PeriodBills } from './PeriodBills';
 import './PaycheckPage.css';
@@ -42,6 +45,9 @@ export function PaycheckPage() {
   const editing = income.find((entry) => entry.id === editingId) ?? null;
   const [isAdding, setIsAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  const [, params] = useRoute<{ tab?: string }>('/paycheck/:tab?');
+  const [, navigate] = useLocation();
+  const tab = params?.tab === 'spending' ? 'spending' : 'bills';
 
   if (periods.length === 0) {
     return (
@@ -80,31 +86,59 @@ export function PaycheckPage() {
         onChange={setChosenId}
       />
       <PeriodSummary totals={totals} />
-      <section className="paycheck-page__section" aria-labelledby="money-in-heading">
-        <div className="paycheck-page__heading-row">
-          <h2 id="money-in-heading">Money in</h2>
-          <span className="paycheck-page__total">{formatMoney(total)}</span>
-        </div>
-        {income.length === 0 ? (
-          <EmptyState title="No income in this pay period" />
-        ) : (
-          <ul className="paycheck-page__list">
-            {income.map((entry) => (
-              <ListRow
-                key={entry.id}
-                title={entry.name}
-                subtitle={`${formatShortDate(entry.date)} · ${INCOME_SOURCE_LABELS[entry.source]}${entry.isReceived ? ' · Received' : ''}`}
-                end={formatMoney(amountOf(entry))}
-                onPress={() => setEditingId(entry.id)}
+      <Tabs
+        label="Paycheck views"
+        selectedId={tab}
+        onChange={(id) =>
+          navigate(id === 'spending' ? '/paycheck/spending' : '/paycheck', { replace: true })
+        }
+        items={[
+          {
+            id: 'bills',
+            label: 'Bills',
+            content: (
+              <>
+                <section className="paycheck-page__section" aria-labelledby="money-in-heading">
+                  <div className="paycheck-page__heading-row">
+                    <h2 id="money-in-heading">Money in</h2>
+                    <span className="paycheck-page__total">{formatMoney(total)}</span>
+                  </div>
+                  {income.length === 0 ? (
+                    <EmptyState title="No income in this pay period" />
+                  ) : (
+                    <ul className="paycheck-page__list">
+                      {income.map((entry) => (
+                        <ListRow
+                          key={entry.id}
+                          title={entry.name}
+                          subtitle={`${formatShortDate(entry.date)} · ${INCOME_SOURCE_LABELS[entry.source]}${entry.isReceived ? ' · Received' : ''}`}
+                          end={formatMoney(amountOf(entry))}
+                          onPress={() => setEditingId(entry.id)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                  <Button variant="secondary" onPress={() => setIsAdding(true)}>
+                    Add one-off income
+                  </Button>
+                </section>
+                <PeriodBills periodId={periodId} periods={periods} today={today} />
+              </>
+            ),
+          },
+          {
+            id: 'spending',
+            label: 'Spending',
+            content: (
+              <SpendingTab
+                periodId={periodId}
+                periodLabel={period ? formatShortDate(period.startDate) : ''}
+                today={today}
               />
-            ))}
-          </ul>
-        )}
-        <Button variant="secondary" onPress={() => setIsAdding(true)}>
-          Add one-off income
-        </Button>
-      </section>
-      <PeriodBills periodId={periodId} periods={periods} today={today} />
+            ),
+          },
+        ]}
+      />
       <IncomePaymentSheet entry={editing} onClose={() => setEditingId(null)} />
       <BottomSheet
         title="Add one-off income"
