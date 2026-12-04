@@ -91,3 +91,15 @@ describe('version 3', () => {
     expect(v4.categories?.[0]).not.toHaveProperty('flexible');
   });
 });
+
+describe('version 5', () => {
+  it('gives existing bills and debts an empty payment website', () => {
+    const v5 = migrateSnapshot(
+      { bills: [{ id: 'b1', name: 'Internet' }], debts: [{ id: 'd1', name: 'Car loan' }] },
+      4,
+      { toVersion: 5 },
+    );
+    expect(v5.bills).toEqual([{ id: 'b1', name: 'Internet', paymentUrl: '' }]);
+    expect(v5.debts).toEqual([{ id: 'd1', name: 'Car loan', paymentUrl: '' }]);
+  });
+});

@@ -3,7 +3,7 @@ import type { ActionMenuItem } from '../../components/ActionMenu';
 import { BillRow } from '../../components/BillRow';
 import { toastQueue } from '../../components/Toast/toastQueue';
 import type { BillOccurrence } from '../../data/schemas';
-import { useBillsStore, useCategories } from '../../data/stores/entityStores';
+import { useBillsStore, useCategories, useDebtsStore } from '../../data/stores/entityStores';
 import { useAutoPayItemIds } from '../../data/stores/useAutoPayItemIds';
 import { useGraceDaysByItemId } from '../../data/stores/useGraceDaysByItemId';
 import {
@@ -151,6 +151,7 @@ export function OccurrenceList({
   canMove = false,
 }: OccurrenceListProps) {
   const billsById = useBillsStore((state) => state.byId);
+  const debtsById = useDebtsStore((state) => state.byId);
   const autoPayItemIds = useAutoPayItemIds();
   const categories = useCategories();
   const graceDaysByItemId = useGraceDaysByItemId();
@@ -209,6 +210,12 @@ export function OccurrenceList({
         occurrence={openOccurrence}
         periods={periods}
         today={today}
+        paymentUrl={
+          openOccurrence
+            ? (openOccurrence.itemKind === 'debt' ? debtsById : billsById)[openOccurrence.itemId]
+                ?.paymentUrl
+            : undefined
+        }
         isMarkingPaid={isMarkingPaid}
         onSave={(id, details) => saveOccurrenceDetails(id, details, today)}
         onClose={() => setOpenId(null)}

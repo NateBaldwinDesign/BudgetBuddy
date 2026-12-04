@@ -30,6 +30,7 @@ const internet = {
   endDate: null,
   notes: '',
   active: true,
+  paymentUrl: '',
 } as const;
 
 describe('BillsSection', () => {

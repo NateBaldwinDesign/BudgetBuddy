@@ -42,6 +42,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Fixed: Story = {};
+export const WithPayOnlineLink: Story = {
+  args: { paymentUrl: 'https://water.example.com/pay' },
+};
 export const EstimatedMarkingPaid: Story = {
   args: {
     occurrence: { ...base, name: 'Power', plannedAmountCents: 12000 },

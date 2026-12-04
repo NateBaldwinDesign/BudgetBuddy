@@ -33,6 +33,7 @@ const car = {
   endDate: null,
   notes: '',
   active: true,
+  paymentUrl: '',
   balanceCents: 1_000_000,
   aprPercent: 6,
   minimumPaymentCents: 30_000,

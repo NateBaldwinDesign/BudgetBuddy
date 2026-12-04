@@ -10,6 +10,7 @@ import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
 import { latestSafePayDate } from '../../functions/latestSafePayDate';
 import { listScheduleDates } from '../../functions/listScheduleDates';
+import { toWebLink } from '../../functions/toWebLink';
 import { addDays } from '../../functions/plainDate';
 import { SchedulePicker } from '../SchedulePicker';
 import './BillForm.css';
@@ -25,6 +26,7 @@ export type BillFormValues = Pick<
   | 'autoPay'
   | 'graceDays'
   | 'notes'
+  | 'paymentUrl'
 >;
 
 export type DebtFormValues = Pick<
@@ -36,6 +38,7 @@ export type DebtFormValues = Pick<
   | 'autoPay'
   | 'graceDays'
   | 'notes'
+  | 'paymentUrl'
   | 'balanceCents'
   | 'aprPercent'
   | 'minimumPaymentCents'
@@ -123,6 +126,7 @@ export function BillForm(props: BillFormProps) {
   const [autoPay, setAutoPay] = useState(initialValues?.autoPay ?? false);
   const [graceDays, setGraceDays] = useState(initialValues?.graceDays ?? 0);
   const [notes, setNotes] = useState(initialValues?.notes ?? '');
+  const [paymentText, setPaymentText] = useState(initialValues?.paymentUrl ?? '');
   const [showErrors, setShowErrors] = useState(false);
 
   const nameError = name.trim() ? undefined : `Give this ${isDebt ? 'debt' : 'bill'} a name`;
@@ -139,6 +143,8 @@ export function BillForm(props: BillFormProps) {
     minimum: minimumCents === null ? 'Enter the minimum payment' : undefined,
   };
   const hasDebtError = isDebt && Object.values(debtErrors).some(Boolean);
+  const paymentUrl = paymentText.trim() ? toWebLink(paymentText) : '';
+  const paymentError = paymentUrl === null ? 'Enter a web address, like example.com' : undefined;
   const categoryError = categoryId ? undefined : 'Add a category first (More → Categories)';
   const graceOptions = [...new Set([...GRACE_DAY_CHOICES, graceDays])]
     .sort((a, b) => a - b)
@@ -161,7 +167,15 @@ export function BillForm(props: BillFormProps) {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (nameError || amountError || categoryError || hasDebtError || amountCents === null) {
+    if (
+      nameError ||
+      amountError ||
+      categoryError ||
+      paymentError ||
+      hasDebtError ||
+      amountCents === null ||
+      paymentUrl === null
+    ) {
       setShowErrors(true);
       return;
     }
@@ -172,6 +186,7 @@ export function BillForm(props: BillFormProps) {
       autoPay,
       graceDays,
       notes: notes.trim(),
+      paymentUrl,
     };
     if (props.kind === 'debt') {
       props.onSubmit({
@@ -194,6 +209,7 @@ export function BillForm(props: BillFormProps) {
       autoPay,
       graceDays,
       notes: notes.trim(),
+      paymentUrl,
     });
   };
 
@@ -266,6 +282,17 @@ export function BillForm(props: BillFormProps) {
         value={String(graceDays)}
         onChange={(value) => setGraceDays(Number(value))}
         description={graceExample(schedule, graceDays, today)}
+      />
+      <TextField
+        label="Payment website (optional)"
+        value={paymentText}
+        onChange={setPaymentText}
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+        placeholder="example.com/pay"
+        description="Where you log in to pay. Just the address — never a password."
+        errorMessage={showErrors ? paymentError : undefined}
       />
       <TextField label="Notes (optional)" value={notes} onChange={setNotes} isMultiline />
       <div className="bill-form__actions">

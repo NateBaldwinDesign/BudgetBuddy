@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillOccurrence } from '../../data/schemas';
-import { useBillsStore } from '../../data/stores/entityStores';
+import { useBillsStore, useDebtsStore } from '../../data/stores/entityStores';
 import { toastQueue } from '../../components/Toast/toastQueue';
 import { OccurrenceList } from './OccurrenceList';
 
@@ -52,6 +52,28 @@ describe('OccurrenceList', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useBillsStore.setState({ byId: {} });
+    useDebtsStore.setState({ byId: {} });
+  });
+
+  it('offers “Pay online” in the details when the bill or debt has a payment website', async () => {
+    useBillsStore.setState({
+      byId: { Water: { id: 'Water', paymentUrl: 'https://water.example.com/' } as never },
+    });
+    useDebtsStore.setState({
+      byId: { Card: { id: 'Card', paymentUrl: 'https://card.example.com/' } as never },
+    });
+    render(
+      <OccurrenceList
+        occurrences={[occurrence('Water', {}), occurrence('Card', { itemKind: 'debt' })]}
+        periods={periods}
+        today="2026-12-04"
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^Card/ }));
+    expect(screen.getByRole('link', { name: /Pay online/ })).toHaveAttribute(
+      'href',
+      'https://card.example.com/',
+    );
   });
 
   it('shows exactly the payments it is given, from any pay period', () => {
@@ -204,6 +226,7 @@ describe('OccurrenceList', () => {
       endDate: null,
       notes: '',
       active: true,
+      paymentUrl: '',
     };
 
     it('can be made an allowance, even in an ended paycheck', async () => {

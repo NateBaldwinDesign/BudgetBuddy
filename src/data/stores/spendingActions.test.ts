@@ -179,6 +179,7 @@ describe('moveToAllowance', () => {
     endDate: null,
     notes: '',
     active: true,
+    paymentUrl: '',
   };
 
   const funMoney = {

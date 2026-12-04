@@ -29,6 +29,7 @@ describe('BillForm', () => {
       autoPay: true,
       graceDays: 0,
       notes: '',
+      paymentUrl: '',
     });
   });
 
@@ -70,6 +71,25 @@ describe('BillForm', () => {
     expect(screen.getByText('Enter an amount')).toBeInTheDocument();
   });
 
+  it('saves a payment website as a full web address', async () => {
+    const onSubmit = vi.fn();
+    renderForm({ onSubmit, initialValues: { name: 'Internet', amountCents: 7500 } });
+    await userEvent.type(screen.getByLabelText('Payment website (optional)'), 'xfinity.com/pay');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentUrl: 'https://xfinity.com/pay' }),
+    );
+  });
+
+  it('refuses a payment website that isn’t a web address', async () => {
+    const onSubmit = vi.fn();
+    renderForm({ onSubmit, initialValues: { name: 'Internet', amountCents: 7500 } });
+    await userEvent.type(screen.getByLabelText('Payment website (optional)'), 'hunter2');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter a web address, like example.com')).toBeInTheDocument();
+  });
+
   describe('debt mode', () => {
     const renderDebt = (onSubmit = vi.fn()) =>
       render(
@@ -95,6 +115,7 @@ describe('BillForm', () => {
         autoPay: false,
         graceDays: 0,
         notes: '',
+        paymentUrl: '',
         balanceCents: 1_000_000,
         aprPercent: 6.5,
         minimumPaymentCents: 30_000,

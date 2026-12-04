@@ -49,6 +49,12 @@ export const MIGRATIONS: Migrations = {
       }),
     };
   },
+  /** Bills and debts can link to where we pay them online; existing ones have no link yet. */
+  5: (data) => ({
+    ...data,
+    bills: data.bills?.map((row) => ({ paymentUrl: '', ...row })),
+    debts: data.debts?.map((row) => ({ paymentUrl: '', ...row })),
+  }),
 };
 
 export function migrateSnapshot(

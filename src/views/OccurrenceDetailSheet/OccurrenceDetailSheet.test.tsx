@@ -46,6 +46,19 @@ const renderSheet = (props: Partial<Parameters<typeof OccurrenceDetailSheet>[0]>
 };
 
 describe('OccurrenceDetailSheet', () => {
+  it('links to the saved payment website in a new tab', () => {
+    renderSheet({ paymentUrl: 'https://pay.example.com/' });
+    const link = screen.getByRole('link', { name: /Pay online/ });
+    expect(link).toHaveAttribute('href', 'https://pay.example.com/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+  });
+
+  it('shows no link without a usable payment website', () => {
+    renderSheet({ paymentUrl: 'javascript:alert(1)' });
+    expect(screen.queryByRole('link', { name: /Pay online/ })).not.toBeInTheDocument();
+  });
+
   it('opens ready to record the actual amount when marking an estimated bill paid', async () => {
     const { onSave, onClose } = renderSheet({ isMarkingPaid: true });
     expect(screen.getByRole('switch', { name: 'Paid' })).toBeChecked();

@@ -34,6 +34,7 @@ const bill = (id: string, graceDays: number) => ({
   endDate: null,
   notes: '',
   active: true,
+  paymentUrl: '',
 });
 const occurrence = (id: string, dueDate: string, extra: Partial<BillOccurrence> = {}) => ({
   ...meta,

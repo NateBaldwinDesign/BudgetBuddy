@@ -67,6 +67,7 @@ describe('usePeriodTotals', () => {
           endDate: null,
           notes: '',
           active: true,
+          paymentUrl: '',
         },
       },
     });

@@ -40,6 +40,8 @@ const ScheduledCostFields = {
   endDate: NullableDateSchema,
   notes: NotesSchema,
   active: z.boolean().default(true),
+  /** Where we log in to pay (a web address), or '' for none. Never a password. */
+  paymentUrl: z.string().default(''),
 };
 
 export const BillSchema = EntityBaseSchema.extend({

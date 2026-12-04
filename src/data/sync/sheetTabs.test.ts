@@ -18,6 +18,7 @@ const bill = {
   endDate: null,
   notes: '',
   active: true,
+  paymentUrl: '',
 };
 const context = {
   categoryNameById: { cat1: 'Utilities', cards: 'Credit cards' },

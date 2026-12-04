@@ -12,3 +12,14 @@
   margin: 0;
   color: var(--color-danger-text);
 }
+
+.occurrence-detail-sheet__pay-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  justify-self: start;
+  min-block-size: var(--tap-target);
+  color: var(--color-accent-text);
+  font-weight: var(--font-weight-semibold);
+  text-underline-offset: 0.2em;
+}

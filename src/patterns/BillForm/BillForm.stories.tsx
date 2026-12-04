@@ -29,6 +29,7 @@ export const Edit: Story = {
       schedule: { kind: 'monthlyOnDay', day: 18 },
       autoPay: true,
       graceDays: 10,
+      paymentUrl: 'https://electric.example.com/pay',
     },
     onCancel: () => undefined,
     onDelete: () => undefined,

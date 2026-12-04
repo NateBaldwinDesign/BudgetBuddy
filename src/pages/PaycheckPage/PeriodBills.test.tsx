@@ -29,6 +29,7 @@ const bill = (id: string, extra: Record<string, unknown> = {}) => ({
   endDate: null,
   notes: '',
   active: true,
+  paymentUrl: '',
   ...extra,
 });
 

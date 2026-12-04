@@ -1,4 +1,6 @@
+import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-aria-components';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { DateField } from '../../components/DateField';
@@ -11,6 +13,7 @@ import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatDateRange, formatShortDate } from '../../functions/formatShortDate';
 import type { PlainDate } from '../../functions/plainDate';
+import { toWebLink } from '../../functions/toWebLink';
 import './OccurrenceDetailSheet.css';
 
 interface PeriodRange {
@@ -24,6 +27,8 @@ export interface OccurrenceDetailSheetProps {
   occurrence: BillOccurrence | null;
   periods: readonly PeriodRange[];
   today: PlainDate;
+  /** The bill's or debt's saved payment website. Shows a "Pay online" link when it's a web address. */
+  paymentUrl?: string;
   /** Opens with "Paid" already on, e.g. after tapping the check on an estimated bill. */
   isMarkingPaid?: boolean;
   /** Saves the details. Resolves to a problem message, or null when saved. */
@@ -59,6 +64,7 @@ function OccurrenceDetailForm({
   occurrence,
   periods,
   today,
+  paymentUrl = '',
   isMarkingPaid = false,
   onSave,
   onClose,
@@ -73,6 +79,7 @@ function OccurrenceDetailForm({
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  const paymentLink = toWebLink(paymentUrl);
   const period = dueDate ? findPeriodForDate(dueDate, periods) : undefined;
   const isMoving = dueDate !== occurrence.dueDate;
   const dueDescription = period
@@ -108,6 +115,18 @@ function OccurrenceDetailForm({
         {occurrence.dueDate !== occurrence.originalDueDate &&
           ` · Originally due ${formatShortDate(occurrence.originalDueDate)}`}
       </p>
+      {paymentLink && (
+        <Link
+          className="occurrence-detail-sheet__pay-link"
+          href={paymentLink}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Pay online
+          <ExternalLink aria-hidden="true" size={18} />
+          <span className="visually-hidden"> (opens in a new tab)</span>
+        </Link>
+      )}
       <Switch label="Paid" isSelected={isPaid} onChange={setIsPaid} />
       <MoneyField
         label={isPaid ? 'Amount paid' : 'Amount'}

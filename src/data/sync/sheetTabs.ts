@@ -108,6 +108,7 @@ const scheduledCostColumns: SheetColumn[] = [
   { header: 'End Date', field: 'endDate', type: 'date' },
   { header: 'Notes', field: 'notes', type: 'text' },
   { header: 'Active', field: 'active', type: 'boolean' },
+  { header: 'Payment Website', field: 'paymentUrl', type: 'text' },
 ];
 
 function tab(entity: EntityName, title: string, columns: SheetColumn[]): TabDefinition {
