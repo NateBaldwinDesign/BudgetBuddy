@@ -7,3 +7,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** SHA-256 codes of the allowed Google accounts, made at build time from ALLOWED_EMAILS (vite.config.ts). */
+declare const __ALLOWED_EMAIL_HASHES__: readonly string[];

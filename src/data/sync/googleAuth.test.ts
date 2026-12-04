@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { hashEmail } from '../../functions/isAllowedEmail';
 import { getCurrentUserEmail } from '../storage/currentUser';
 import { createGoogleAuth, type GoogleIdentity } from './googleAuth';
 import { SheetsAuthError } from './SheetsClient';
@@ -136,5 +137,31 @@ describe('createGoogleAuth', () => {
     expect(google.revoke).toHaveBeenCalledWith('token-1', expect.any(Function));
     expect(getCurrentUserEmail()).toBe('');
     await expect(auth.getAccessToken()).rejects.toBeInstanceOf(SheetsAuthError);
+  });
+
+  it('turns away Google accounts that aren’t ours and forgets them', async () => {
+    const google = fakeGoogle([{ access_token: 'token-1', expires_in: 3600 }]);
+    const auth = createGoogleAuth({
+      clientId: 'client',
+      loadIdentity: () => Promise.resolve(google.identity),
+      fetchFn: userInfo,
+      allowedEmailHashes: [await hashEmail('anna@example.com')],
+    });
+
+    await expect(auth.signIn()).rejects.toThrow('This budget is private');
+    expect(google.revoke).toHaveBeenCalledWith('token-1', expect.any(Function));
+    expect(getCurrentUserEmail()).toBe('');
+    expect(auth.hasToken()).toBe(false);
+  });
+
+  it('lets in accounts on the allowed list', async () => {
+    const google = fakeGoogle([{ access_token: 'token-1', expires_in: 3600 }]);
+    const auth = createGoogleAuth({
+      clientId: 'client',
+      loadIdentity: () => Promise.resolve(google.identity),
+      fetchFn: userInfo,
+      allowedEmailHashes: [await hashEmail('nate@example.com')],
+    });
+    await expect(auth.signIn()).resolves.toBe('nate@example.com');
   });
 });

@@ -1,3 +1,4 @@
+import { isAllowedEmail } from '../../functions/isAllowedEmail';
 import { loadScript } from '../../functions/loadScript';
 import { getCurrentUserEmail, setCurrentUserEmail } from '../storage/currentUser';
 import type { GetAccessToken } from './googleRequest';
@@ -8,6 +9,8 @@ const IDENTITY_SCRIPT = 'https://accounts.google.com/gsi/client';
 const USER_INFO_URL = 'https://www.googleapis.com/oauth2/v3/userinfo';
 const RENEW_EARLY_MS = 60_000;
 const RECONNECT_MESSAGE = 'Tap Reconnect to keep saving to Google.';
+const PRIVATE_MESSAGE =
+  'This budget is private. Please sign in with one of the Google accounts it was set up for.';
 
 interface TokenResponse {
   access_token?: string;
@@ -47,6 +50,8 @@ export interface GoogleAuthOptions {
   loadIdentity?: () => Promise<GoogleIdentity>;
   fetchFn?: typeof fetch;
   now?: () => number;
+  /** SHA-256 codes of the Google accounts allowed in. Empty allows anyone. */
+  allowedEmailHashes?: readonly string[];
 }
 
 /**
@@ -59,6 +64,7 @@ export function createGoogleAuth({
   loadIdentity = loadGoogleIdentity,
   fetchFn = (...args) => fetch(...args),
   now = () => Date.now(),
+  allowedEmailHashes = [],
 }: GoogleAuthOptions) {
   let token: { value: string; expiresAt: number } | null = null;
   let tokenRequest: ((prompt: string) => Promise<string>) | null = null;
@@ -101,6 +107,10 @@ export function createGoogleAuth({
     });
     const { email } = (await response.json()) as { email?: string };
     if (!email) throw new SheetsAuthError('Google did not share an email address.');
+    if (!(await isAllowedEmail(email, allowedEmailHashes))) {
+      await signOut();
+      throw new SheetsAuthError(PRIVATE_MESSAGE);
+    }
     setCurrentUserEmail(email);
     return email;
   }

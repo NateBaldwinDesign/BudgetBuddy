@@ -1,13 +1,31 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
+import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const BRAND_GREEN = '#2d6342';
 const BRAND_CREAM = '#fff8ec';
 
-export default defineConfig({
+/**
+ * Turns ALLOWED_EMAILS (comma-separated, from .env or a GitHub Actions variable) into SHA-256
+ * codes, so only the codes ship in the public site. No VITE_ prefix on purpose: Vite would
+ * otherwise copy the plain addresses into the browser code.
+ */
+function allowedEmailHashes(mode: string): string[] {
+  const list = process.env.ALLOWED_EMAILS ?? loadEnv(mode, process.cwd(), '').ALLOWED_EMAILS ?? '';
+  return list
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+    .map((email) => createHash('sha256').update(email).digest('hex'));
+}
+
+export default defineConfig(({ mode }) => ({
   base: '/BudgetBuddy/',
+  define: {
+    __ALLOWED_EMAIL_HASHES__: JSON.stringify(mode === 'test' ? [] : allowedEmailHashes(mode)),
+  },
   plugins: [
     react(),
     VitePWA({
@@ -56,4 +74,4 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
   },
-});
+}));

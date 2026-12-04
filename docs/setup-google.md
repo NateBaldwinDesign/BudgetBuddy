@@ -30,7 +30,7 @@ Go to **APIs & Services → OAuth consent screen** (may be called **Google Auth 
 3. **Data access / Scopes** → Add: `.../auth/drive.file`, `openid`, `.../auth/userinfo.email`.
 4. **Audience / Test users** → add both of your Gmail addresses.
    - While the app is in "Testing," only these two people can sign in. That's what we want.
-   - Testing mode may ask you to sign in again about once a week. If that gets annoying, press **Publish app**. These permissions don't need a Google review.
+   - Testing mode may ask you to sign in again about once a week. If that gets annoying, press **Publish app**. These permissions don't need a Google review. Budget Buddy still turns away any account not in `ALLOWED_EMAILS` (step 5).
 
 ## 4. Create the sign-in ID (Client ID)
 
@@ -71,6 +71,10 @@ VITE_GOOGLE_APP_ID=your-project-number
 `.env` is never committed.
 
 **For the live site**, on GitHub go to the repo → **Settings → Secrets and variables → Actions → Variables** and add the same three names and values. The deploy build reads them from there.
+
+Also add a fourth variable, **`ALLOWED_EMAILS`**: both of your Gmail addresses, separated by a comma. Anyone signing in with a different Google account sees "This budget is private." Only scrambled codes of the addresses go into the site, never the addresses themselves.
+
+**Turn on the live site (once):** repo → **Settings → Pages** → **Source: GitHub Actions**. Then go to **Actions → Deploy to GitHub Pages → Run workflow**. When it finishes (green check), the app is at `https://natebaldwindesign.github.io/BudgetBuddy/`.
 
 ## Troubleshooting
 

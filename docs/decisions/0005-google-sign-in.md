@@ -15,3 +15,7 @@ drive.file is the narrowest permission: the app can only see files it created or
 
 - spreadsheets scope: can see every spreadsheet the person has.
 - Firebase/Supabase auth backend: extra service, cost, and privacy surface.
+
+## Only our accounts (added 2026-12-04)
+
+The site is public on GitHub Pages, so the app checks who signed in. `ALLOWED_EMAILS` (a GitHub Actions variable, never committed) is turned into SHA-256 codes at build time; any other Google account is signed out with "This budget is private". The Google OAuth app also stays in Testing mode with only our two accounts as test users, so Google itself refuses anyone else. Rejected: Cloudflare Pages + Access to block the whole site, because it means moving hosting and the data is already protected.

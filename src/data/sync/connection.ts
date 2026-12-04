@@ -18,7 +18,10 @@ import { useSyncStatusStore } from './syncStatusStore';
 
 /** The app's real connection to Google, built from the public IDs in .env (see docs/setup-google.md). */
 const env = import.meta.env;
-export const googleAuth = createGoogleAuth({ clientId: env.VITE_GOOGLE_CLIENT_ID ?? '' });
+export const googleAuth = createGoogleAuth({
+  clientId: env.VITE_GOOGLE_CLIENT_ID ?? '',
+  allowedEmailHashes: __ALLOWED_EMAIL_HASHES__,
+});
 export const googleRequest = createGoogleRequest({ getAccessToken: googleAuth.getAccessToken });
 export const sheetsClient = new GoogleSheetsClient(googleRequest);
 
