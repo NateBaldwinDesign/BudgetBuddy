@@ -59,7 +59,7 @@ describe('LeftoverPromptContainer', () => {
   });
 
   it('asks about the period that just ended and saves our choice', async () => {
-    render(<LeftoverPromptContainer />);
+    await renderAndSettle();
     expect(
       await screen.findByRole('dialog', { name: 'Dec 4 – Dec 17 is done' }),
     ).toBeInTheDocument();

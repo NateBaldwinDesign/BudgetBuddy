@@ -15,6 +15,7 @@ import {
   markOccurrencePaid,
   markOccurrenceUnpaid,
   moveOccurrence,
+  markPaidByPeriod,
   moveOccurrenceToPeriod,
   saveOccurrenceDetails,
 } from './occurrenceActions';
@@ -142,6 +143,37 @@ describe('moveOccurrenceToPeriod', () => {
 
   it('refuses a paycheck that does not exist', async () => {
     expect(await moveOccurrenceToPeriod('net_2027-01-10', 'pay-1999-01-01')).toMatch(/paycheck/);
+  });
+});
+
+describe('markPaidByPeriod', () => {
+  it('moves a bill to an earlier paycheck and marks it paid on that paycheck’s last day', async () => {
+    localStorage.setItem('budget-buddy.user-email', 'kate@example.com');
+    expect(await markPaidByPeriod('net_2027-01-10', 'pay-2026-12-18')).toBeNull();
+    expect(occurrence('net_2027-01-10')).toMatchObject({
+      dueDate: '2027-01-10',
+      periodId: 'pay-2026-12-18',
+      locked: true,
+      isPaid: true,
+      paidDate: '2026-12-31',
+      paidBy: 'kate@example.com',
+    });
+  });
+
+  it('works on a bill already marked paid, keeping who paid it', async () => {
+    await markOccurrencePaid('net_2027-01-10', {}, TODAY);
+    const paidBy = occurrence('net_2027-01-10')?.paidBy;
+    expect(await markPaidByPeriod('net_2027-01-10', 'pay-2026-12-18')).toBeNull();
+    expect(occurrence('net_2027-01-10')).toMatchObject({
+      periodId: 'pay-2026-12-18',
+      isPaid: true,
+      paidBy,
+    });
+  });
+
+  it('refuses a paycheck that does not exist', async () => {
+    expect(await markPaidByPeriod('net_2027-01-10', 'pay-1999-01-01')).toMatch(/paycheck/);
+    expect(occurrence('net_2027-01-10')?.isPaid).toBe(false);
   });
 });
 

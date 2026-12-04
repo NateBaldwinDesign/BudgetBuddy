@@ -77,6 +77,28 @@ export async function moveOccurrenceToPeriod(id: string, periodId: string): Prom
   return null;
 }
 
+/**
+ * For a bill we already paid from an earlier paycheck but forgot to log: moves it to that
+ * paycheck, locks it there, and marks it paid. Returns a problem message, or null.
+ */
+export async function markPaidByPeriod(id: string, periodId: string): Promise<string | null> {
+  const occurrence = findOccurrence(id);
+  if (!occurrence) return 'That bill no longer exists.';
+  const period = listPeriods().find((item) => item.id === periodId);
+  if (!period) return 'That paycheck no longer exists.';
+  const keepsDate =
+    occurrence.isPaid && occurrence.paidDate !== null && occurrence.paidDate <= period.endDate;
+  await saveOccurrence({
+    ...occurrence,
+    periodId,
+    locked: true,
+    isPaid: true,
+    paidDate: keepsDate ? occurrence.paidDate : period.endDate,
+    paidBy: occurrence.isPaid ? occurrence.paidBy : getCurrentUserEmail(),
+  });
+  return null;
+}
+
 function placeOnDate(occurrence: BillOccurrence, newDate: PlainDate): BillOccurrence | string {
   if (newDate === occurrence.dueDate) return occurrence;
   const period = findPeriodForDate(newDate, listPeriods());

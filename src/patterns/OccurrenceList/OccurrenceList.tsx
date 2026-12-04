@@ -9,6 +9,7 @@ import { useGraceDaysByItemId } from '../../data/stores/useGraceDaysByItemId';
 import {
   markOccurrencePaid,
   markOccurrenceUnpaid,
+  markPaidByPeriod,
   moveOccurrenceToPeriod,
   saveOccurrenceDetails,
 } from '../../data/stores/occurrenceActions';
@@ -32,7 +33,10 @@ export interface OccurrenceListProps {
   /** All pay periods, so a moved bill can show which paycheck it lands in. */
   periods: readonly PeriodRange[];
   today: PlainDate;
-  /** Adds a "more" menu to each bill for moving it to the previous or next paycheck. */
+  /**
+   * Adds a "more" menu to each bill for moving it to the previous or next paycheck. When the
+   * previous paycheck has ended, it offers "Paid by previous paycheck" instead.
+   */
   canMove?: boolean;
 }
 
@@ -50,34 +54,67 @@ async function moveToPeriod(occurrence: BillOccurrence, target: MoveTarget) {
   );
 }
 
+async function paidByPeriod(occurrence: BillOccurrence, target: MoveTarget) {
+  const problem = await markPaidByPeriod(occurrence.id, target.period.id);
+  toastQueue.add(
+    {
+      message:
+        problem ??
+        `Marked ${occurrence.name} paid by the ${formatShortDate(target.period.startDate)} paycheck`,
+    },
+    { timeout: MOVE_TOAST_TIMEOUT_MS },
+  );
+}
+
 function moveActions(
   occurrence: BillOccurrence,
   graceDays: number,
   periods: readonly PeriodRange[],
+  today: PlainDate,
 ): ActionMenuItem[] {
   const targets = listMoveTargets(occurrence, graceDays, periods);
+  const previous = targets.previous;
+  // Money from an ended paycheck is already spent, so the only useful choice is to record
+  // that it paid this bill.
+  const paidByPrevious: ActionMenuItem[] =
+    previous && previous.period.endDate < today
+      ? [
+          {
+            id: 'paid-by-previous',
+            label: 'Paid by previous paycheck',
+            description: `${formatShortDate(previous.period.startDate)} · Moves it there and marks it paid`,
+            onAction: () => void paidByPeriod(occurrence, previous),
+          },
+        ]
+      : [];
   const sides = [
-    { id: 'previous', label: 'Move to previous paycheck', target: targets.previous },
+    {
+      id: 'previous',
+      label: 'Move to previous paycheck',
+      target: paidByPrevious.length > 0 ? null : previous,
+    },
     { id: 'next', label: 'Move to next paycheck', target: targets.next },
   ];
-  return sides.flatMap(({ id, label, target }) => {
-    if (!target) return [];
-    const startLabel = formatShortDate(target.period.startDate);
-    return [
-      {
-        id,
-        label,
-        description: occurrence.isPaid
-          ? 'Unmark paid to move it'
-          : target.isLate
-            ? `${startLabel} · Would be paid late`
-            : startLabel,
-        isWarning: !occurrence.isPaid && target.isLate,
-        isDisabled: occurrence.isPaid,
-        onAction: () => void moveToPeriod(occurrence, target),
-      },
-    ];
-  });
+  return paidByPrevious.concat(
+    sides.flatMap(({ id, label, target }) => {
+      if (!target) return [];
+      const startLabel = formatShortDate(target.period.startDate);
+      return [
+        {
+          id,
+          label,
+          description: occurrence.isPaid
+            ? 'Unmark paid to move it'
+            : target.isLate
+              ? `${startLabel} · Would be paid late`
+              : startLabel,
+          isWarning: !occurrence.isPaid && target.isLate,
+          isDisabled: occurrence.isPaid,
+          onAction: () => void moveToPeriod(occurrence, target),
+        },
+      ];
+    }),
+  );
 }
 
 /** A list of bill and debt payments we can check off as paid or open for details. */
@@ -131,7 +168,7 @@ export function OccurrenceList({
             onTogglePaid={(isPaid) => togglePaid(occurrence, isPaid)}
             actions={
               canMove
-                ? moveActions(occurrence, graceDaysByItemId[occurrence.itemId] ?? 0, periods)
+                ? moveActions(occurrence, graceDaysByItemId[occurrence.itemId] ?? 0, periods, today)
                 : undefined
             }
           />

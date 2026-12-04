@@ -11,6 +11,7 @@ const actions = vi.hoisted(() => ({
   markOccurrenceUnpaid: vi.fn(),
   saveOccurrenceDetails: vi.fn(),
   moveOccurrenceToPeriod: vi.fn(() => Promise.resolve(null)),
+  markPaidByPeriod: vi.fn(() => Promise.resolve(null)),
 }));
 vi.mock('../../data/stores/occurrenceActions', () => actions);
 
@@ -121,9 +122,62 @@ describe('OccurrenceList', () => {
     it('keeps a paid bill from moving', async () => {
       renderMovable({ isPaid: true });
       await userEvent.click(screen.getByRole('button', { name: 'More for Water' }));
-      const item = screen.getByRole('menuitem', { name: /Move to previous paycheck/ });
+      const item = screen.getByRole('menuitem', { name: /Move to next paycheck/ });
       expect(item).toHaveAttribute('aria-disabled', 'true');
       expect(item).toHaveTextContent('Unmark paid to move it');
+    });
+
+    describe('when the previous paycheck has already ended', () => {
+      it('offers "Paid by previous paycheck" instead of moving there', async () => {
+        renderMovable();
+        await userEvent.click(screen.getByRole('button', { name: 'More for Water' }));
+        expect(
+          screen.queryByRole('menuitem', { name: /Move to previous paycheck/ }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.getByRole('menuitem', { name: /Paid by previous paycheck/ }),
+        ).toHaveTextContent('Nov 20');
+      });
+
+      it('moves it there, marks it paid, and says so', async () => {
+        const add = vi.spyOn(toastQueue, 'add');
+        renderMovable();
+        await userEvent.click(screen.getByRole('button', { name: 'More for Water' }));
+        await userEvent.click(screen.getByRole('menuitem', { name: /Paid by previous paycheck/ }));
+        expect(actions.markPaidByPeriod).toHaveBeenCalledWith('Water', 'p0');
+        await vi.waitFor(() =>
+          expect(add).toHaveBeenCalledWith(
+            { message: 'Marked Water paid by the Nov 20 paycheck' },
+            expect.anything(),
+          ),
+        );
+      });
+
+      it('is available even for a bill already marked paid', async () => {
+        renderMovable({ isPaid: true });
+        await userEvent.click(screen.getByRole('button', { name: 'More for Water' }));
+        expect(
+          screen.getByRole('menuitem', { name: /Paid by previous paycheck/ }),
+        ).not.toHaveAttribute('aria-disabled');
+      });
+    });
+
+    it('still offers moving to the previous paycheck when it hasn’t ended', async () => {
+      render(
+        <OccurrenceList
+          occurrences={[occurrence('Water', { periodId: 'p2', dueDate: '2026-12-20' })]}
+          periods={periods}
+          today="2026-12-12"
+          canMove
+        />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'More for Water' }));
+      expect(
+        screen.getByRole('menuitem', { name: /Move to previous paycheck/ }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('menuitem', { name: /Paid by previous paycheck/ }),
+      ).not.toBeInTheDocument();
     });
   });
 });
