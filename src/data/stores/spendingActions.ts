@@ -57,3 +57,26 @@ export async function saveSpendingLimit(
   }
   await store.save({ id, categoryId, periodId, amountCents, deleted: false });
 }
+
+/**
+ * Changes a category's usual amount for this and future paychecks.
+ * Paychecks that already ended keep the old usual amount, so past budgets don't change.
+ */
+export async function saveDefaultLimit(
+  categoryId: string,
+  amountCents: number | null,
+  today: PlainDate,
+): Promise<void> {
+  const limits = useSpendingLimitsStore.getState().byId;
+  const current = limits[limitId(categoryId, null)];
+  const oldAmount = current && !current.deleted ? current.amountCents : null;
+  if (oldAmount !== null && oldAmount !== amountCents) {
+    for (const period of listPeriods()) {
+      if (period.endDate >= today) continue;
+      const own = limits[limitId(categoryId, period.id)];
+      if (own && !own.deleted) continue;
+      await saveSpendingLimit(categoryId, period.id, oldAmount);
+    }
+  }
+  await saveSpendingLimit(categoryId, null, amountCents);
+}

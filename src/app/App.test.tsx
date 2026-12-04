@@ -38,7 +38,8 @@ describe('App', () => {
     ['#/income', 'Income'],
     ['#/plan', 'Bills'],
     ['#/more', 'More'],
-    ['#/more/categories', 'Categories'],
+    ['#/allowances', 'Allowances'],
+    ['#/more/categories', 'Allowances'],
     ['#/more/pay-calendar', 'Pay calendar'],
   ])('shows the right page for %s', async (hash, heading) => {
     window.location.hash = hash;

@@ -34,3 +34,12 @@ export const Default: Story = {};
 export const WithArchived: Story = {
   args: { categories: [category('gas', 'Gas'), category('old', 'Old stuff', true)] },
 };
+export const WithUsualAmounts: Story = {
+  args: {
+    usualAmounts: new Map([
+      ['gas', 12000],
+      ['groceries', 40000],
+    ]),
+    onSetUsualAmount: () => undefined,
+  },
+};

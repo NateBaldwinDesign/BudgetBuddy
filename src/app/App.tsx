@@ -23,7 +23,7 @@ const BillsPage = lazy(() => import('../pages/BillsPage/BillsPage'));
 const IncomePage = lazy(() => import('../pages/IncomePage/IncomePage'));
 const MorePage = lazy(() => import('../pages/MorePage/MorePage'));
 const SetupPage = lazy(() => import('../pages/SetupPage/SetupPage'));
-const CategoriesPage = lazy(() => import('../pages/CategoriesPage/CategoriesPage'));
+const AllowancesPage = lazy(() => import('../pages/AllowancesPage/AllowancesPage'));
 const PayCalendarPage = lazy(() => import('../pages/PayCalendarPage/PayCalendarPage'));
 const BalancePage = lazy(() => import('../pages/BalancePage/BalancePage'));
 const ImportPage = lazy(() => import('../pages/ImportPage/ImportPage'));
@@ -106,11 +106,14 @@ export function App() {
             <Route path="/bills" component={BillsPage} />
             <Route path="/bills/balance" component={BalancePage} />
             <Route path="/income" component={IncomePage} />
+            <Route path="/allowances" component={AllowancesPage} />
             <Route path="/plan">
               <Redirect to="/bills" replace />
             </Route>
             <Route path="/more" component={MorePage} />
-            <Route path="/more/categories" component={CategoriesPage} />
+            <Route path="/more/categories">
+              <Redirect to="/allowances" replace />
+            </Route>
             <Route path="/more/pay-calendar" component={PayCalendarPage} />
             <Route path="/more/import" component={ImportPage} />
             <Route path="/more/savings" component={SavingsPage} />

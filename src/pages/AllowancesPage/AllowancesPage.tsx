@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Link } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
 import {
   useBillOccurrencesStore,
@@ -10,9 +9,12 @@ import {
   usePurchasesStore,
   useSpendingLimitsStore,
 } from '../../data/stores/entityStores';
+import { saveDefaultLimit } from '../../data/stores/spendingActions';
 import { createId } from '../../functions/createId';
 import { listUsedCategoryIds } from '../../functions/listUsedCategoryIds';
+import { todayPlainDate } from '../../functions/plainDate';
 import { CategoryManager } from '../../patterns/CategoryManager';
+import './AllowancesPage.css';
 
 const allRows = <Row,>(byId: Record<string, Row>) => Object.values(byId);
 
@@ -28,25 +30,54 @@ function useUsedCategoryIds(): Set<string> {
   );
 }
 
-export function CategoriesPage() {
+function useUsualAmounts(): Map<string, number> {
+  const limits = useSpendingLimitsStore(useShallow((state) => allRows(state.byId)));
+  return useMemo(
+    () =>
+      new Map(
+        limits
+          .filter((limit) => !limit.deleted && limit.periodId === null)
+          .map((limit) => [limit.categoryId, limit.amountCents]),
+      ),
+    [limits],
+  );
+}
+
+/** Spending categories and how much we usually plan to spend on each per paycheck. */
+export function AllowancesPage() {
   const categories = useCategories();
   const usedCategoryIds = useUsedCategoryIds();
+  const usualAmounts = useUsualAmounts();
   const { save, remove } = useCategoriesStore.getState();
+  const today = todayPlainDate();
+
+  const handleAdd = async (name: string, usualAmountCents?: number | null) => {
+    const id = createId();
+    await save({ id, name });
+    if (usualAmountCents != null) await saveDefaultLimit(id, usualAmountCents, today);
+  };
 
   return (
     <>
-      <Link href="/more">← More</Link>
-      <h1>Categories</h1>
+      <h1>Allowances</h1>
+      <p className="allowances-page__hint">
+        How much you plan to spend on each category every paycheck. To change just one paycheck, use
+        the Spending tab on the Paycheck page.
+      </p>
       <CategoryManager
         categories={categories}
         usedCategoryIds={usedCategoryIds}
-        onAdd={(name) => void save({ id: createId(), name })}
+        usualAmounts={usualAmounts}
+        onAdd={(name, usualAmountCents) => void handleAdd(name, usualAmountCents)}
         onRename={(category, name) => void save({ ...category, name })}
         onSetArchived={(category, archived) => void save({ ...category, archived })}
         onRemove={(category) => void remove(category.id)}
+        onSetUsualAmount={(category, amountCents) =>
+          void saveDefaultLimit(category.id, amountCents, today)
+        }
       />
     </>
   );
 }
 
-export default CategoriesPage;
+export default AllowancesPage;

@@ -1,4 +1,4 @@
-import { CalendarDays, Ellipsis, House, ReceiptText, ShoppingCart, Wallet } from 'lucide-react';
+import { CalendarDays, Ellipsis, House, PiggyBank, ReceiptText, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import './AppNav.css';
@@ -12,9 +12,9 @@ interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/', label: 'Home', icon: House },
   { path: '/paycheck', label: 'Paycheck', icon: CalendarDays },
-  { path: '/spending', label: 'Spending', icon: ShoppingCart },
   { path: '/bills', label: 'Bills', icon: ReceiptText },
   { path: '/income', label: 'Income', icon: Wallet },
+  { path: '/allowances', label: 'Allowances', icon: PiggyBank },
   { path: '/more', label: 'More', icon: Ellipsis },
 ];
 

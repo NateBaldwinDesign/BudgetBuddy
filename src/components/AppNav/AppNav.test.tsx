@@ -6,18 +6,21 @@ import { AppNav } from './AppNav';
 
 describe('AppNav', () => {
   it('lists the six main areas and marks the current one', () => {
-    const { hook } = memoryLocation({ path: '/spending' });
+    const { hook } = memoryLocation({ path: '/allowances' });
     render(
       <Router hook={hook}>
         <AppNav />
       </Router>,
     );
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    const links = ['Home', 'Paycheck', 'Spending', 'Bills', 'Income', 'More'].map((name) =>
+    const links = ['Home', 'Paycheck', 'Bills', 'Income', 'Allowances', 'More'].map((name) =>
       screen.getByRole('link', { name }),
     );
     expect(nav).toContainElement(links[0] ?? null);
-    expect(screen.getByRole('link', { name: 'Spending' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Allowances' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
   });
 });

@@ -77,8 +77,8 @@ export function MorePage() {
       <ul className="more-page__links" aria-label="Manage">
         <ListRow
           title="Categories"
-          subtitle="Add, rename, or archive"
-          onPress={() => navigate('/more/categories')}
+          subtitle="Add, rename, or archive. Same list as Allowances."
+          onPress={() => navigate('/allowances')}
         />
         <ListRow
           title="Savings goals"

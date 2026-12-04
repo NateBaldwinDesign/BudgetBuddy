@@ -6,7 +6,12 @@ import {
   useSpendingLimitsStore,
 } from './entityStores';
 import { fillUpcoming } from './payPeriodActions';
-import { removePurchase, savePurchase, saveSpendingLimit } from './spendingActions';
+import {
+  removePurchase,
+  saveDefaultLimit,
+  savePurchase,
+  saveSpendingLimit,
+} from './spendingActions';
 
 const meta = {
   updatedAt: '2026-12-01T00:00:00.000Z',
@@ -97,5 +102,38 @@ describe('saveSpendingLimit', () => {
     await saveSpendingLimit('gas', null, null);
     await saveSpendingLimit('gas', null, 200);
     expect(limit('limit_gas_all')).toMatchObject({ amountCents: 200, deleted: false });
+  });
+});
+
+describe('saveDefaultLimit', () => {
+  const today = '2026-12-20';
+  const ended = 'limit_food_pay-2026-12-04';
+
+  it('changes the usual amount without changing paychecks that already ended', async () => {
+    await saveSpendingLimit('food', null, 40000);
+    await saveDefaultLimit('food', 45000, today);
+    expect(limit('limit_food_all')).toMatchObject({ amountCents: 45000 });
+    expect(limit(ended)).toMatchObject({ amountCents: 40000, periodId: 'pay-2026-12-04' });
+    expect(limit('limit_food_pay-2026-12-18')).toBeUndefined();
+  });
+
+  it('keeps an ended paycheck’s own amount as it was', async () => {
+    await saveSpendingLimit('food', null, 40000);
+    await saveSpendingLimit('food', 'pay-2026-12-04', 30000);
+    await saveDefaultLimit('food', 45000, today);
+    expect(limit(ended)).toMatchObject({ amountCents: 30000 });
+  });
+
+  it('keeps ended paychecks as they were when the usual amount is cleared', async () => {
+    await saveSpendingLimit('food', null, 40000);
+    await saveDefaultLimit('food', null, today);
+    expect(limit('limit_food_all')?.deleted).toBe(true);
+    expect(limit(ended)).toMatchObject({ amountCents: 40000 });
+  });
+
+  it('sets a first usual amount without touching ended paychecks', async () => {
+    await saveDefaultLimit('food', 40000, today);
+    expect(limit('limit_food_all')).toMatchObject({ amountCents: 40000 });
+    expect(limit(ended)).toBeUndefined();
   });
 });
