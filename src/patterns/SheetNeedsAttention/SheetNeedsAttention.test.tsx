@@ -22,4 +22,22 @@ describe('SheetNeedsAttention', () => {
       'https://docs.google.com/spreadsheets/d/abc',
     );
   });
+
+  it('groups the same problem on many rows into one line with row ranges', () => {
+    const noId = 'ID: this row has no ID, so the app cannot use it.';
+    const rows = [...[5, 6, 7, 8, 9, 12], ...Array.from({ length: 990 }, (_, i) => i + 20)];
+    render(
+      <SheetNeedsAttention
+        problems={[
+          ...rows.map((rowNumber) => ({ tab: 'Categories', rowNumber, message: noId })),
+          { tab: 'Settings', rowNumber: 3, message: noId },
+        ]}
+      />,
+    );
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('Categories, rows 5–9, 12, 20–1009 (996 rows)');
+    expect(items[0]).toHaveTextContent(noId);
+    expect(items[1]).toHaveTextContent('Settings, row 3');
+  });
 });

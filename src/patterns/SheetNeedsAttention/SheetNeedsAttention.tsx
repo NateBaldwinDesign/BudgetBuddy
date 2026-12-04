@@ -7,6 +7,43 @@ export interface SheetNeedsAttentionProps {
   sheetUrl?: string;
 }
 
+interface ProblemGroup {
+  tab: string;
+  message: string;
+  rowNumbers: number[];
+}
+
+/** The same problem on many rows of one tab becomes one line, so a long sheet stays readable. */
+function groupProblems(problems: SheetProblem[]): ProblemGroup[] {
+  const groups = new Map<string, ProblemGroup>();
+  for (const { tab, message, rowNumber } of problems) {
+    const key = `${tab}\n${message}`;
+    const group = groups.get(key) ?? { tab, message, rowNumbers: [] };
+    group.rowNumbers.push(rowNumber);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+/** "row 4", or "rows 5–9, 12 (6 rows)" with runs of rows shortened. */
+function describeRows(rowNumbers: number[]): string {
+  const sorted = [...rowNumbers].sort((a, b) => a - b);
+  const [first = 0] = sorted;
+  if (sorted.length === 1) return `row ${first}`;
+  const runs: string[] = [];
+  let start = first;
+  let previous = start;
+  for (const rowNumber of [...sorted.slice(1), Infinity]) {
+    if (rowNumber === previous + 1) {
+      previous = rowNumber;
+      continue;
+    }
+    runs.push(start === previous ? `${start}` : `${start}–${previous}`);
+    start = previous = rowNumber;
+  }
+  return `rows ${runs.join(', ')} (${sorted.length} rows)`;
+}
+
 /** Rows in the spreadsheet the app couldn't read (usually a hand edit). Nothing is lost; they're just skipped. */
 export function SheetNeedsAttention({ problems, sheetUrl }: SheetNeedsAttentionProps) {
   if (problems.length === 0) return null;
@@ -21,12 +58,12 @@ export function SheetNeedsAttention({ problems, sheetUrl }: SheetNeedsAttentionP
         sheet and they’ll come back.
       </p>
       <ul className="sheet-needs-attention__list">
-        {problems.map((problem) => (
-          <li key={`${problem.tab}-${problem.rowNumber}`} className="sheet-needs-attention__item">
+        {groupProblems(problems).map((group) => (
+          <li key={`${group.tab}-${group.message}`} className="sheet-needs-attention__item">
             <span className="sheet-needs-attention__where">
-              {problem.tab}, row {problem.rowNumber}
+              {group.tab}, {describeRows(group.rowNumbers)}
             </span>
-            <span>{problem.message}</span>
+            <span>{group.message}</span>
           </li>
         ))}
       </ul>

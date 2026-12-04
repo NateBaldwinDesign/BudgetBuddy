@@ -237,6 +237,19 @@ describe('pull', () => {
     expect(await database.categories.get('cat1')).toMatchObject({ name: 'Gas' });
   });
 
+  it('skips empty rows that only have unticked checkboxes', async () => {
+    await save({ id: 'cat1', name: 'Gas' });
+    await engine().push();
+    const tab = client.tab(spreadsheetId, 'Categories');
+    const blankWithCheckboxes = (tab[0] ?? []).map((header) =>
+      header === 'Archived' || header === 'Deleted' ? false : '',
+    );
+    tab.push(blankWithCheckboxes, [...blankWithCheckboxes]);
+    const { needsAttention } = await engine().pull();
+
+    expect(needsAttention).toEqual([]);
+  });
+
   it('reads columns by header even when they were reordered by hand', async () => {
     appendCategory('cat9', 'Faith');
     const tab = client.tab(spreadsheetId, 'Categories');

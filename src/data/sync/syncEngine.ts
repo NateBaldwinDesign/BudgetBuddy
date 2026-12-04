@@ -256,7 +256,13 @@ export function createSyncEngine({
       const incoming: Record<string, unknown>[] = [];
       tab.rows.forEach((cells, index) => {
         const rowNumber = index + 2;
-        if (cells.every((cell) => cell === '' || cell === null || cell === undefined)) return;
+        // Checkbox columns fill every empty row with FALSE, so an unticked box alone isn't data.
+        if (
+          cells.every(
+            (cell) => cell === '' || cell === null || cell === undefined || cell === false,
+          )
+        )
+          return;
         const id = String(cells[idIndex] ?? '').trim();
         if (!id) {
           needsAttention.push({

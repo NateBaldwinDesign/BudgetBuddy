@@ -24,3 +24,12 @@ export const OneProblem: Story = {
   args: { problems: [{ tab: 'Purchases', rowNumber: 7, message: 'Date: invalid date' }] },
 };
 export const NoProblems: Story = { args: { problems: [] } };
+export const ManyRowsGrouped: Story = {
+  args: {
+    problems: [3, 4, 5, 6, 9].map((rowNumber) => ({
+      tab: 'Money Locations',
+      rowNumber,
+      message: 'ID: this row has no ID, so the app cannot use it.',
+    })),
+  },
+};
