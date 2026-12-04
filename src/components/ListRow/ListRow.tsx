@@ -14,10 +14,20 @@ export interface ListRowProps {
   isMuted?: boolean;
   /** Left-side control kept outside the tappable area, e.g. a "paid" checkbox. */
   start?: ReactNode;
+  /** Extra class on the row, for components built on ListRow (e.g. BillRow's wide layout). */
+  className?: string;
 }
 
 /** One row in a list: title, optional second line, and optional right-side content. Wrap rows in a <ul>. */
-export function ListRow({ title, subtitle, end, onPress, isMuted = false, start }: ListRowProps) {
+export function ListRow({
+  title,
+  subtitle,
+  end,
+  onPress,
+  isMuted = false,
+  start,
+  className,
+}: ListRowProps) {
   const content = (
     <>
       <span className="list-row__text">
@@ -29,7 +39,7 @@ export function ListRow({ title, subtitle, end, onPress, isMuted = false, start 
   );
   return (
     <li
-      className={`list-row${isMuted ? ' list-row--muted' : ''}${start ? ' list-row--with-start' : ''}`}
+      className={`list-row${isMuted ? ' list-row--muted' : ''}${start ? ' list-row--with-start' : ''}${className ? ` ${className}` : ''}`}
     >
       {start}
       {onPress ? (

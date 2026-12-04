@@ -30,3 +30,47 @@ export const WithPaidToggle: Story = { args: { onTogglePaid: fn(), onPress: fn()
 export const WithPaidTogglePaid: Story = {
   args: { onTogglePaid: fn(), onPress: fn(), isPaid: true },
 };
+
+/** Several rows side by side. Narrow the canvas to see them stack like on a phone. */
+export const List: Story = {
+  render: () => (
+    <>
+      <BillRow
+        name="Mortgage"
+        dueDate="2026-12-01"
+        amountCents={185000}
+        categoryName="Home"
+        isAutoPay
+        isPaid
+        onTogglePaid={fn()}
+        onPress={fn()}
+      />
+      <BillRow
+        name="Electric"
+        dueDate="2026-12-08"
+        amountCents={14000}
+        categoryName="Utilities"
+        isEstimated
+        onTogglePaid={fn()}
+        onPress={fn()}
+      />
+      <BillRow
+        name="Internet"
+        dueDate="2026-12-10"
+        amountCents={7500}
+        categoryName="Utilities"
+        isAutoPay
+        onTogglePaid={fn()}
+        onPress={fn()}
+      />
+      <BillRow
+        name="Car loan"
+        dueDate="2026-12-03"
+        amountCents={42000}
+        isOverdue
+        onTogglePaid={fn()}
+        onPress={fn()}
+      />
+    </>
+  ),
+};

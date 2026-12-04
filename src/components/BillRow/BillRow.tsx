@@ -23,7 +23,10 @@ export interface BillRowProps {
   onTogglePaid?: (isPaid: boolean) => void;
 }
 
-/** One bill or debt payment in a list: name, due date, status badges, and amount. */
+/**
+ * One bill or debt payment in a list: name, due date, category, status badges, and amount.
+ * Stacked on phones; each detail gets its own column when the row is wide.
+ */
 export function BillRow({
   name,
   dueDate,
@@ -38,26 +41,31 @@ export function BillRow({
   onPress,
   onTogglePaid,
 }: BillRowProps) {
-  const details = [`Due ${formatShortDate(dueDate)}`, categoryName].filter(Boolean).join(' · ');
-  const showBadges = isPaid || isOverdue || isAutoPay || isEstimated || isLocked || isMoved;
   return (
     <ListRow
+      className="bill-row"
       title={name}
       isMuted={isPaid}
       onPress={onPress}
       start={onTogglePaid && <PaidToggle name={name} isPaid={isPaid} onChange={onTogglePaid} />}
       subtitle={
         <span className="bill-row__details">
-          <span>{details}</span>
-          {showBadges && (
-            <span className="bill-row__badges">
-              {isPaid && <Badge tone="success">Paid</Badge>}
-              {!isPaid && isOverdue && <Badge tone="danger">Overdue</Badge>}
-              {isAutoPay && <Badge>Auto-pay</Badge>}
-              {isEstimated && <Badge tone="info">Estimated</Badge>}
-              {isMoved ? <Badge>Moved</Badge> : isLocked && <Badge>Locked</Badge>}
-            </span>
-          )}
+          <span className="bill-row__line">
+            <span className="bill-row__due">Due {formatShortDate(dueDate)}</span>
+            {categoryName && (
+              <span className="bill-row__separator" aria-hidden="true">
+                {' · '}
+              </span>
+            )}
+            <span className="bill-row__category">{categoryName}</span>
+          </span>
+          <span className="bill-row__badges">
+            {isPaid && <Badge tone="success">Paid</Badge>}
+            {!isPaid && isOverdue && <Badge tone="danger">Overdue</Badge>}
+            {isAutoPay && <Badge tone="secondary">Auto-pay</Badge>}
+            {isEstimated && <Badge tone="info">Estimated</Badge>}
+            {isMoved ? <Badge>Moved</Badge> : isLocked && <Badge>Locked</Badge>}
+          </span>
         </span>
       }
       end={(isEstimated && !isPaid ? '≈ ' : '') + formatMoney(amountCents)}

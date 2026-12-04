@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import './Badge.css';
 
-export type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+export type BadgeTone = 'neutral' | 'secondary' | 'info' | 'success' | 'warning' | 'danger';
 
 export interface BadgeProps {
   children: ReactNode;
-  /** Color meaning: neutral (default), info, success, warning, or danger. */
+  /** Color meaning: neutral (default), secondary (a non-status highlight, e.g. Auto-pay), info, success, warning, or danger. */
   tone?: BadgeTone;
 }
 

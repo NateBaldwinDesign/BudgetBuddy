@@ -11,11 +11,17 @@ const renderRow = (props: Partial<Parameters<typeof BillRow>[0]> = {}) =>
   );
 
 describe('BillRow', () => {
-  it('shows the name, due date, category, and amount', () => {
+  it('shows the name, due date, category, and amount as separate details', () => {
     renderRow({ categoryName: 'Internet bills' });
     expect(screen.getByText('Internet')).toBeInTheDocument();
-    expect(screen.getByText('Due Dec 10 · Internet bills')).toBeInTheDocument();
+    expect(screen.getByText('Due Dec 10')).toBeInTheDocument();
+    expect(screen.getByText('Internet bills')).toBeInTheDocument();
     expect(screen.getByText('$75.00')).toBeInTheDocument();
+  });
+
+  it('gives auto-pay its own badge color', () => {
+    renderRow({ isAutoPay: true });
+    expect(screen.getByText('Auto-pay')).toHaveClass('badge--secondary');
   });
 
   it('marks estimated amounts and shows status badges', () => {

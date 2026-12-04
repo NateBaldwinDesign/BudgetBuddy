@@ -1,3 +1,7 @@
+.bill-row {
+  container: bill-row / inline-size;
+}
+
 .bill-row__details {
   display: grid;
   gap: var(--space-4);
@@ -7,4 +11,36 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
+}
+
+.bill-row__badges:empty {
+  display: none;
+}
+
+/* Wide rows: one column per detail, lined up across the list like a table. */
+@container bill-row (width >= 40rem) {
+  .bill-row .list-row__body {
+    display: grid;
+    grid-template-columns: minmax(8rem, 2fr) 7rem minmax(0, 1.25fr) minmax(0, 1.5fr) 7.5rem;
+    column-gap: var(--space-16);
+  }
+
+  .bill-row .list-row__text,
+  .bill-row .list-row__subtitle,
+  .bill-row__details,
+  .bill-row__line {
+    display: contents;
+  }
+
+  .bill-row__separator {
+    display: none;
+  }
+
+  .bill-row__badges:empty {
+    display: flex;
+  }
+
+  .bill-row .list-row__end {
+    justify-self: end;
+  }
 }

@@ -15,6 +15,11 @@
   color: var(--color-text);
 }
 
+.badge--secondary {
+  background: var(--color-secondary-subtle);
+  color: var(--color-secondary-text);
+}
+
 .badge--info {
   background: var(--color-info-subtle);
   color: var(--color-info-text);
