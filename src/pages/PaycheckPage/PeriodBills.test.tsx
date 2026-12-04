@@ -175,4 +175,15 @@ describe('PeriodBills', () => {
     );
     expect(screen.queryByRole('button', { name: 'More for Internet' })).not.toBeInTheDocument();
   });
+
+  it('points to bringing in old tabs when a past paycheck has no bills', () => {
+    useBillOccurrencesStore.setState({ byId: {} });
+    const { unmount } = render(<PeriodBills periodId="p1" periods={periods} today="2026-12-20" />);
+    expect(screen.getByRole('link', { name: 'Bring in old pay-period tabs' })).toBeInTheDocument();
+    unmount();
+    renderBills();
+    expect(
+      screen.queryByRole('link', { name: 'Bring in old pay-period tabs' }),
+    ).not.toBeInTheDocument();
+  });
 });

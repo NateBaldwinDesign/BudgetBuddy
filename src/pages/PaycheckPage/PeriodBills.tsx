@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'wouter';
 import { EmptyState } from '../../components/EmptyState';
 import { FilterChips } from '../../components/FilterChips';
 import type { BillOccurrence } from '../../data/schemas';
@@ -69,7 +70,19 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
         />
       )}
       {shown.length === 0 ? (
-        <EmptyState title={EMPTY_MESSAGES[occurrences.length === 0 ? 'all' : filter]} />
+        <EmptyState
+          title={EMPTY_MESSAGES[occurrences.length === 0 ? 'all' : filter]}
+          message={
+            hasEnded && occurrences.length === 0
+              ? 'If this paycheck is in your old spreadsheet, you can bring its tab in.'
+              : undefined
+          }
+          action={
+            hasEnded && occurrences.length === 0 ? (
+              <Link href="/more/past-paychecks/import">Bring in old pay-period tabs</Link>
+            ) : undefined
+          }
+        />
       ) : (
         <OccurrenceList occurrences={shown} periods={periods} today={today} canMove={!hasEnded} />
       )}
