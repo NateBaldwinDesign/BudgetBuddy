@@ -8,6 +8,11 @@ import { MorePage } from './MorePage';
 describe('MorePage', () => {
   beforeEach(() => usePreferencesStore.setState({ theme: 'system', contrast: 'system' }));
 
+  it('links to past paychecks', () => {
+    render(<MorePage />);
+    expect(screen.getByRole('button', { name: /Past paychecks/ })).toBeInTheDocument();
+  });
+
   it('saves the chosen theme and contrast', async () => {
     const user = userEvent.setup();
     render(<MorePage />);

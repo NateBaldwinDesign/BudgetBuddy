@@ -7,6 +7,7 @@ import { ListRow } from '../../components/ListRow';
 import type { Bill, EntityInput } from '../../data/schemas';
 import { hasFutureUnpaidOccurrences, removeBill, saveBill } from '../../data/stores/billActions';
 import { useBillsStore, useCategories } from '../../data/stores/entityStores';
+import { isHistoryId } from '../../data/stores/pastPaycheckActions';
 import { createId } from '../../functions/createId';
 import { describeSchedule } from '../../functions/describeSchedule';
 import { formatMoney } from '../../functions/formatMoney';
@@ -19,7 +20,7 @@ function useBills(): Bill[] {
   return useBillsStore(
     useShallow((state) =>
       Object.values(state.byId)
-        .filter((bill) => !bill.deleted)
+        .filter((bill) => !bill.deleted && !isHistoryId(bill.id))
         .sort((a, b) => a.name.localeCompare(b.name)),
     ),
   );

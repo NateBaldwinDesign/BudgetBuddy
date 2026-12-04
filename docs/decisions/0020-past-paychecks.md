@@ -8,6 +8,7 @@
 - Money balances are **per paycheck**. `moneyLocations` gained a `periodId` (blank = where our money is now). This is data version 2.
 - Sync now adds any column the app needs, but an older sheet lacks, at the **end** of that tab's header row.
 - Past paychecks are listed under **More → Past paychecks**. The Paycheck page arrows also step back to them. You can fix amounts and mark bills paid there, but you can't move bills, and balancing never touches them.
+- Old tabs are brought in from **More → Past paychecks → Bring in old pay-period tabs**. Each tab picks which past paycheck it belongs to (the closest date is chosen for you). A saved balance list per paycheck shows as "Where our money was" on the Money in tab.
 
 ## Why
 

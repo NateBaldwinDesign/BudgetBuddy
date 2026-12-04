@@ -46,6 +46,20 @@ describe('BillsSection', () => {
     expect(screen.getByText('No bills yet')).toBeInTheDocument();
   });
 
+  it('hides the stand-in items kept for past paychecks', () => {
+    useBillsStore.setState({
+      byId: {
+        'hist-item-water-manual-bill': {
+          ...internet,
+          id: 'hist-item-water-manual-bill',
+          name: 'Water',
+        },
+      },
+    });
+    render(<BillsSection />);
+    expect(screen.getByText('No bills yet')).toBeInTheDocument();
+  });
+
   it('lists bills with category, schedule, and auto-pay', () => {
     useBillsStore.setState({ byId: { net: internet } });
     render(<BillsSection />);

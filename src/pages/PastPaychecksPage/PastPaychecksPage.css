@@ -1,0 +1,5 @@
+.past-paychecks-page__list {
+  margin: var(--space-region) 0 0;
+  padding: 0;
+  list-style: none;
+}

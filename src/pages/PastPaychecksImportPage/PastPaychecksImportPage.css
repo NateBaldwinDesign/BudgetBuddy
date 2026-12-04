@@ -1,0 +1,36 @@
+.past-import-page__input,
+.past-import-page__tabs {
+  display: grid;
+  gap: var(--space-16);
+  margin-block-start: var(--space-region);
+}
+
+.past-import-page__tabs h2,
+.past-import-page__tabs p,
+.past-import-page__list {
+  margin: 0;
+}
+
+.past-import-page__list {
+  display: grid;
+  gap: var(--space-24);
+  padding: 0;
+  list-style: none;
+}
+
+.past-import-page__tab {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.past-import-page__tab-name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.past-import-page__note {
+  color: var(--color-text-muted);
+}
+
+.past-import-page__error {
+  color: var(--color-danger-text);
+}

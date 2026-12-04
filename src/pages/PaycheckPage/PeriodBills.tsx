@@ -47,6 +47,8 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
   const total = occurrences.reduce((sum, occurrence) => sum + amountOf(occurrence), 0);
   const counts = countOccurrencesByFilter(occurrences, autoPayItemIds);
   const shown = filterOccurrences(occurrences, filter, autoPayItemIds);
+  // Bills in a paycheck that has ended stay put, so the history matches what happened.
+  const hasEnded = (periods.find((period) => period.id === periodId)?.endDate ?? today) < today;
 
   return (
     <section className="paycheck-page__section" aria-labelledby="bills-heading">
@@ -69,7 +71,7 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
       {shown.length === 0 ? (
         <EmptyState title={EMPTY_MESSAGES[occurrences.length === 0 ? 'all' : filter]} />
       ) : (
-        <OccurrenceList occurrences={shown} periods={periods} today={today} canMove />
+        <OccurrenceList occurrences={shown} periods={periods} today={today} canMove={!hasEnded} />
       )}
     </section>
   );

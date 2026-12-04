@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useRoute } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
 import { BottomSheet } from '../../components/BottomSheet';
@@ -9,8 +9,9 @@ import { PeriodSummary } from '../../components/PeriodSummary';
 import { PeriodSwitcher } from '../../components/PeriodSwitcher';
 import { Tabs } from '../../components/Tabs';
 import type { IncomeEntry } from '../../data/schemas';
-import { useIncomeEntriesStore } from '../../data/stores/entityStores';
+import { useIncomeEntriesStore, useMoneyLocationsStore } from '../../data/stores/entityStores';
 import { addOneOffIncome } from '../../data/stores/payPeriodActions';
+import { clearRequestedPeriod, peekRequestedPeriod } from '../../data/stores/requestedPeriod';
 import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
 import { usePeriodTotals } from '../../data/stores/usePeriodTotals';
 import { formatMoney } from '../../functions/formatMoney';
@@ -34,11 +35,25 @@ function useIncomeForPeriod(periodId: string): IncomeEntry[] {
   );
 }
 
+/** Balances saved with a past paycheck (e.g. from an old tab), largest first. */
+function usePastBalances(periodId: string) {
+  return useMoneyLocationsStore(
+    useShallow((state) =>
+      Object.values(state.byId)
+        .filter((location) => !location.deleted && location.periodId === periodId)
+        .sort((a, b) => b.balanceCents - a.balanceCents),
+    ),
+  );
+}
+
 const amountOf = (entry: IncomeEntry) => entry.actualCents ?? entry.expectedCents;
 
 export function PaycheckPage() {
   const today = todayPlainDate();
-  const { periods, periodId, currentId, setChosenId } = usePeriodChoice(today);
+  const [requestedId] = useState(peekRequestedPeriod);
+  useEffect(() => clearRequestedPeriod(), []);
+  const { periods, periodId, currentId, setChosenId } = usePeriodChoice(today, requestedId);
+  const pastBalances = usePastBalances(periodId);
   const income = useIncomeForPeriod(periodId);
   const totals = usePeriodTotals(periodId);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -120,6 +135,23 @@ export function PaycheckPage() {
                 <Button variant="secondary" onPress={() => setIsAdding(true)}>
                   Add one-off income
                 </Button>
+                {pastBalances.length > 0 && (
+                  <section
+                    className="paycheck-page__section"
+                    aria-labelledby="past-balances-heading"
+                  >
+                    <h3 id="past-balances-heading">Where our money was</h3>
+                    <ul className="paycheck-page__list">
+                      {pastBalances.map((location) => (
+                        <ListRow
+                          key={location.id}
+                          title={location.nickname}
+                          end={formatMoney(location.balanceCents)}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                )}
               </section>
             ),
           },

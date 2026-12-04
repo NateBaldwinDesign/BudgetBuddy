@@ -96,6 +96,11 @@ export function MorePage() {
           onPress={() => navigate('/more/pay-calendar')}
         />
         <ListRow
+          title="Past paychecks"
+          subtitle="Look back at paychecks that have ended"
+          onPress={() => navigate('/more/past-paychecks')}
+        />
+        <ListRow
           title="Import from old sheets"
           subtitle="Bring in bills and limits from your old pay-period tabs"
           onPress={() => navigate('/more/import')}

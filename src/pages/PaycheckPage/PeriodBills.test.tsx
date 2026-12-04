@@ -163,4 +163,16 @@ describe('PeriodBills', () => {
     await userEvent.click(screen.getByRole('button', { name: 'More for Internet' }));
     expect(screen.getByRole('menuitem', { name: /Move to next paycheck/ })).toBeInTheDocument();
   });
+
+  it('doesn’t offer moving bills in a paycheck that has ended', async () => {
+    useBillOccurrencesStore.setState({ byId: { a: occurrence('a', {}) } });
+    render(
+      <PeriodBills
+        periodId="p1"
+        periods={[...periods, { id: 'p2', startDate: '2026-12-18', endDate: '2026-12-31' }]}
+        today="2026-12-20"
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'More for Internet' })).not.toBeInTheDocument();
+  });
 });

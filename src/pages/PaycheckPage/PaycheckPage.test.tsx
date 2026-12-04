@@ -2,7 +2,12 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IncomeEntry, PayPeriod } from '../../data/schemas';
-import { useIncomeEntriesStore, usePayPeriodsStore } from '../../data/stores/entityStores';
+import {
+  useIncomeEntriesStore,
+  useMoneyLocationsStore,
+  usePayPeriodsStore,
+} from '../../data/stores/entityStores';
+import { peekRequestedPeriod, requestPeriod } from '../../data/stores/requestedPeriod';
 import { Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 import { PaycheckPage } from './PaycheckPage';
@@ -69,6 +74,38 @@ describe('PaycheckPage', () => {
     const moneyIn = screen.getByRole('region', { name: 'Money in' });
     expect(within(moneyIn).getAllByText('$3,200.00')).toHaveLength(2);
     expect(screen.getByRole('status')).toHaveTextContent('On track');
+  });
+
+  it('opens on a pay period another page asked for, once', () => {
+    requestPeriod('pay-2026-12-04');
+    const { unmount } = renderMoneyIn();
+    expect(screen.getByText('Dec 4 – Dec 17')).toBeInTheDocument();
+    expect(peekRequestedPeriod()).toBeNull();
+    unmount();
+    renderMoneyIn();
+    expect(screen.getByText('Dec 18 – Dec 31')).toBeInTheDocument();
+  });
+
+  it('shows where our money was for a past paycheck with saved balances', async () => {
+    useMoneyLocationsStore.setState({
+      byId: {
+        now: { ...meta, id: 'now', nickname: 'Checking', balanceCents: 100, periodId: null },
+        old: {
+          ...meta,
+          id: 'old',
+          nickname: 'Savings',
+          balanceCents: 30025,
+          periodId: 'pay-2026-12-04',
+        },
+      },
+    });
+    renderMoneyIn();
+    expect(screen.queryByRole('region', { name: 'Where our money was' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Previous pay period' }));
+    const balances = screen.getByRole('region', { name: 'Where our money was' });
+    expect(within(balances).getByText('Savings')).toBeInTheDocument();
+    expect(within(balances).getByText('$300.25')).toBeInTheDocument();
+    expect(within(balances).queryByText('Checking')).not.toBeInTheDocument();
   });
 
   it('switches to another pay period', async () => {
