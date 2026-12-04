@@ -22,7 +22,7 @@ test('importing an old pay-period tab adds its bills to the plan', async ({ page
 
   await page.getByRole('button', { name: /^Import \d+ items$/ }).click();
   await expect(page.getByRole('heading', { name: 'Import finished' })).toBeVisible();
-  await page.getByRole('link', { name: 'See your plan' }).click();
+  await page.getByRole('link', { name: 'See your bills' }).click();
   await expect(
     page.getByRole('region', { name: 'Bills' }).getByText('Local Internet'),
   ).toBeVisible();

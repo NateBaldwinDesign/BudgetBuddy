@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Route, Router, Switch } from 'wouter';
+import { Redirect, Route, Router, Switch } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { applyDisplayPreferences, usePreferencesStore } from '../data/stores/preferencesStore';
 import { useConnectionStore } from '../data/stores/connectionStore';
@@ -20,7 +20,8 @@ const MoneyLocationsPage = lazy(() => import('../pages/MoneyLocationsPage/MoneyL
 const HomePage = lazy(() => import('../pages/HomePage/HomePage'));
 const PaycheckPage = lazy(() => import('../pages/PaycheckPage/PaycheckPage'));
 const SpendingPage = lazy(() => import('../pages/SpendingPage/SpendingPage'));
-const PlanPage = lazy(() => import('../pages/PlanPage/PlanPage'));
+const BillsPage = lazy(() => import('../pages/BillsPage/BillsPage'));
+const IncomePage = lazy(() => import('../pages/IncomePage/IncomePage'));
 const MorePage = lazy(() => import('../pages/MorePage/MorePage'));
 const SetupPage = lazy(() => import('../pages/SetupPage/SetupPage'));
 const CategoriesPage = lazy(() => import('../pages/CategoriesPage/CategoriesPage'));
@@ -101,8 +102,12 @@ export function App() {
             <Route path="/" component={HomePage} />
             <Route path="/paycheck" component={PaycheckPage} />
             <Route path="/spending" component={SpendingPage} />
-            <Route path="/plan" component={PlanPage} />
-            <Route path="/plan/balance" component={BalancePage} />
+            <Route path="/bills" component={BillsPage} />
+            <Route path="/bills/balance" component={BalancePage} />
+            <Route path="/income" component={IncomePage} />
+            <Route path="/plan">
+              <Redirect to="/bills" replace />
+            </Route>
             <Route path="/more" component={MorePage} />
             <Route path="/more/categories" component={CategoriesPage} />
             <Route path="/more/pay-calendar" component={PayCalendarPage} />

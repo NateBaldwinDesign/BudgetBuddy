@@ -2,15 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useIncomeSourcesStore } from '../../data/stores/entityStores';
-import { PlanPage } from './PlanPage';
+import { IncomePage } from './IncomePage';
 
 const actions = vi.hoisted(() => ({ saveIncomeSource: vi.fn(), removeIncomeSource: vi.fn() }));
 vi.mock('../../data/stores/payPeriodActions', () => actions);
-const navigate = vi.hoisted(() => vi.fn());
-vi.mock('wouter', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('wouter')>()),
-  useLocation: () => ['/plan', navigate],
-}));
 
 const paycheck = {
   id: 'pay',
@@ -26,27 +21,32 @@ const paycheck = {
   updatedBy: 'nate@example.com',
 } as const;
 
-describe('PlanPage income', () => {
+describe('IncomePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useIncomeSourcesStore.setState({ byId: {} });
   });
 
+  it('is its own page with an Income heading', () => {
+    render(<IncomePage />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Income' })).toBeInTheDocument();
+  });
+
   it('explains what to do when there is no income', () => {
-    render(<PlanPage />);
+    render(<IncomePage />);
     expect(screen.getByText('No income yet')).toBeInTheDocument();
   });
 
   it('lists income with its schedule', () => {
     useIncomeSourcesStore.setState({ byId: { pay: paycheck } });
-    render(<PlanPage />);
+    render(<IncomePage />);
     expect(screen.getByText('Nate paycheck')).toBeInTheDocument();
     expect(screen.getByText('Paycheck · Every 2 weeks')).toBeInTheDocument();
     expect(screen.getByText('$3,200.00')).toBeInTheDocument();
   });
 
   it('adds income from the sheet', async () => {
-    render(<PlanPage />);
+    render(<IncomePage />);
     await userEvent.click(screen.getByRole('button', { name: 'Add income' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Bakery');
@@ -59,19 +59,11 @@ describe('PlanPage income', () => {
 
   it('edits and deletes existing income', async () => {
     useIncomeSourcesStore.setState({ byId: { pay: paycheck } });
-    render(<PlanPage />);
+    render(<IncomePage />);
     await userEvent.click(screen.getByRole('button', { name: /Nate paycheck/ }));
     await userEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }),
     );
     expect(actions.removeIncomeSource).toHaveBeenCalledWith('pay');
-  });
-});
-
-describe('PlanPage balancing', () => {
-  it('opens the bill balancing suggestion', async () => {
-    render(<PlanPage />);
-    await userEvent.click(screen.getByRole('button', { name: 'Balance my bills' }));
-    expect(navigate).toHaveBeenCalledWith('/plan/balance');
   });
 });

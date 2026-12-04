@@ -2,7 +2,7 @@
 
 ## Decision
 
-- "Balance my bills" lives on the Plan page and opens its own page (`#/plan/balance`).
+- "Balance my bills" lives on the Bills page and opens its own page (`#/bills/balance`).
 - It looks at the current paycheck and the next three, and tries to make each paycheck's bill
   total (bills + debt payments, not planned expenses) about the same.
 - Hard rules, checked by a randomized test:

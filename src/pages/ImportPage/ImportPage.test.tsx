@@ -50,7 +50,7 @@ describe('ImportPage', () => {
         'Added 5 bills, 3 everyday spending amounts, 2 money balances, and 1 category.',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'See your plan' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See your bills' })).toBeInTheDocument();
   });
 
   it('accepts a pasted tab', async () => {

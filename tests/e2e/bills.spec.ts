@@ -20,7 +20,7 @@ test('a monthly bill fills in upcoming pay periods and stays there offline', asy
   await useFakeGoogle(page);
   await createBudget(page);
 
-  await page.goto('./#/plan');
+  await page.goto('./#/bills');
   await page.getByRole('button', { name: 'Add bill' }).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByRole('textbox', { name: 'Name' }).fill('Internet');

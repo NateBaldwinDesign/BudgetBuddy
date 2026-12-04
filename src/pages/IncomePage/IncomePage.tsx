@@ -13,6 +13,7 @@ import { formatMoney } from '../../functions/formatMoney';
 import { INCOME_SOURCE_LABELS } from '../../functions/incomeSourceLabels';
 import { todayPlainDate } from '../../functions/plainDate';
 import { IncomeForm, type IncomeFormValues } from '../../patterns/IncomeForm';
+import './IncomePage.css';
 
 type Editing = { kind: 'new' } | { kind: 'edit'; source: IncomeSource } | null;
 
@@ -26,8 +27,8 @@ function useIncomeSources(): IncomeSource[] {
   );
 }
 
-/** Recurring income on the Plan page: list, add, edit, and delete. */
-export function IncomeSection() {
+/** Money coming in: list, add, edit, and delete recurring and one-off income. */
+export function IncomePage() {
   const sources = useIncomeSources();
   const [editing, setEditing] = useState<Editing>(null);
   const today = todayPlainDate();
@@ -49,20 +50,21 @@ export function IncomeSection() {
   };
 
   return (
-    <section className="plan-page__section" aria-labelledby="income-heading">
-      <div className="plan-page__heading-row">
-        <h2 id="income-heading">Income</h2>
+    <>
+      <div className="income-page__heading-row">
+        <h1>Income</h1>
         <Button variant="secondary" onPress={() => setEditing({ kind: 'new' })}>
           Add income
         </Button>
       </div>
+      <p>Add each paycheck once, and Budget Buddy fills in every payday.</p>
       {sources.length === 0 ? (
         <EmptyState
           title="No income yet"
           message="Add your paycheck once and Budget Buddy fills in every payday."
         />
       ) : (
-        <ul className="plan-page__list">
+        <ul className="income-page__list">
           {sources.map((source) => (
             <ListRow
               key={source.id}
@@ -98,6 +100,8 @@ export function IncomeSection() {
           />
         )}
       </BottomSheet>
-    </section>
+    </>
   );
 }
+
+export default IncomePage;

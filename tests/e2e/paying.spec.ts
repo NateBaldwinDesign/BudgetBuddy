@@ -23,7 +23,7 @@ test('marking a bill paid offline saves to the sheet once back online', async ({
   await page.getByRole('button', { name: 'Create our budget' }).click();
   await expect(page.getByRole('status').getByText('Saved')).toBeVisible();
 
-  await page.goto('./#/plan');
+  await page.goto('./#/bills');
   await page.getByRole('button', { name: 'Add bill' }).click();
   const form = page.getByRole('dialog');
   await form.getByRole('textbox', { name: 'Name' }).fill('Internet');

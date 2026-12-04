@@ -20,7 +20,7 @@ export function BalancePage() {
 
   return (
     <>
-      <Link href="/plan">← Plan</Link>
+      <Link href="/bills">← Bills</Link>
       <h1>Balance my bills</h1>
       {movedCount === null ? (
         <>
@@ -31,7 +31,7 @@ export function BalancePage() {
           <BalanceReview
             suggestion={suggestion}
             onApply={(moves) => void handleApply(moves)}
-            onCancel={() => navigate('/plan')}
+            onCancel={() => navigate('/bills')}
             isPending={isApplying}
           />
         </>

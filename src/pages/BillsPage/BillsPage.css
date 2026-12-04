@@ -1,10 +1,10 @@
-.plan-page__section {
+.bills-page__section {
   display: grid;
   gap: var(--space-16);
   margin-block-start: var(--space-region);
 }
 
-.plan-page__heading-row {
+.bills-page__heading-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -12,20 +12,20 @@
   gap: var(--space-12);
 }
 
-.plan-page__heading-row h2 {
+.bills-page__heading-row h2 {
   margin: 0;
 }
 
-.plan-page__list {
+.bills-page__list {
   margin: 0;
   padding: 0;
 }
 
-.plan-page__confirm {
+.bills-page__confirm {
   display: grid;
   gap: var(--space-12);
 }
 
-.plan-page__confirm p {
+.bills-page__confirm p {
   margin: 0 0 var(--space-12);
 }

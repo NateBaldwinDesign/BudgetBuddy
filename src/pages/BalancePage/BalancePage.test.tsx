@@ -32,7 +32,7 @@ vi.mock('../../data/stores/balanceActions', () => actions);
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('wouter', async (importOriginal) => ({
   ...(await importOriginal<typeof import('wouter')>()),
-  useLocation: () => ['/plan/balance', navigate],
+  useLocation: () => ['/bills/balance', navigate],
 }));
 
 describe('BalancePage', () => {
@@ -49,10 +49,10 @@ describe('BalancePage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Moved 1 bill');
   });
 
-  it('goes back to the plan without changes', async () => {
+  it('goes back to bills without changes', async () => {
     render(<BalancePage />);
     await userEvent.click(screen.getByRole('button', { name: 'Not now' }));
-    expect(navigate).toHaveBeenCalledWith('/plan');
+    expect(navigate).toHaveBeenCalledWith('/bills');
     expect(actions.applyBalanceMoves).not.toHaveBeenCalled();
   });
 });

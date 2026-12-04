@@ -5,7 +5,7 @@ import { memoryLocation } from 'wouter/memory-location';
 import { AppNav } from './AppNav';
 
 describe('AppNav', () => {
-  it('lists the five main areas and marks the current one', () => {
+  it('lists the six main areas and marks the current one', () => {
     const { hook } = memoryLocation({ path: '/spending' });
     render(
       <Router hook={hook}>
@@ -13,7 +13,7 @@ describe('AppNav', () => {
       </Router>,
     );
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    const links = ['Home', 'Paycheck', 'Spending', 'Plan', 'More'].map((name) =>
+    const links = ['Home', 'Paycheck', 'Spending', 'Bills', 'Income', 'More'].map((name) =>
       screen.getByRole('link', { name }),
     );
     expect(nav).toContainElement(links[0] ?? null);

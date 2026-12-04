@@ -5,7 +5,7 @@ const NOW = new Date('2026-12-05T10:00:00');
 const billRow = (sheet: FakeSheet) => sheet.rows('Bills')[0] ?? [];
 
 async function openBill(page: Page, name: string) {
-  await page.goto('./#/plan');
+  await page.goto('./#/bills');
   await page
     .getByRole('button', { name: new RegExp(name) })
     .first()
@@ -57,7 +57,7 @@ test('two people editing the same bill: different fields merge, the same field a
   await nate.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200');
   await nate.getByRole('button', { name: 'Create our budget' }).click();
   await expect(nate.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
-  await nate.goto('./#/plan');
+  await nate.goto('./#/bills');
   await nate.getByRole('button', { name: 'Add bill' }).click();
   const addSheet = nate.getByRole('dialog');
   await addSheet.getByRole('textbox', { name: 'Name' }).fill('Internet');
@@ -68,7 +68,7 @@ test('two people editing the same bill: different fields merge, the same field a
 
   // His wife's phone is already connected to the same sheet and sees the bill.
   await useConnectedBudget(wife, 'wife@example.com');
-  await wife.goto('./#/plan');
+  await wife.goto('./#/bills');
   await expect(wife.getByText('Internet')).toBeVisible();
   await wife.evaluate('navigator.serviceWorker.ready.then(() => true)');
   await nate.evaluate('navigator.serviceWorker.ready.then(() => true)');

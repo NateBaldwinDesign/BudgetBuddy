@@ -29,7 +29,7 @@ test('we review a bill balance suggestion, skip one change, and apply the rest',
   await createBudget(page);
 
   // The first paycheck is Dec 18. Both bills are due Jan 5, so the Jan 1 paycheck carries them all.
-  await page.goto('./#/plan');
+  await page.goto('./#/bills');
   await addMonthlyBill(page, 'Mortgage', '1500');
   await addMonthlyBill(page, 'Phone', '100');
 

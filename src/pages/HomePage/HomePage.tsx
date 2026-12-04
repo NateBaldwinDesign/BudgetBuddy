@@ -43,7 +43,7 @@ function GettingStarted() {
         <ListRow
           title="Add your bills and debts"
           subtitle="Enter each one once. Budget Buddy fills in every paycheck."
-          onPress={() => navigate('/plan')}
+          onPress={() => navigate('/bills')}
         />
         <ListRow
           title="Bring in your old sheet"

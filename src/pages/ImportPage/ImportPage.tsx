@@ -76,7 +76,7 @@ export function ImportPage() {
         <h1>Import finished</h1>
         <p role="status">{describeImportSummary(summary)}</p>
         <p>Check the schedules and amounts we guessed, and change anything that’s off.</p>
-        <Link href="/plan">See your plan</Link>
+        <Link href="/bills">See your bills</Link>
       </>
     );
   }

@@ -31,7 +31,7 @@ const changesDueDates = (bill: Bill, values: BillFormValues) =>
   bill.categoryId !== values.categoryId ||
   JSON.stringify(bill.schedule) !== JSON.stringify(values.schedule);
 
-/** Bills and planned expenses on the Plan page: list, add, edit, and delete. */
+/** Bills and planned expenses on the Bills page: list, add, edit, and delete. */
 export function BillsSection() {
   const bills = useBills();
   const categories = useCategories();
@@ -63,8 +63,8 @@ export function BillsSection() {
   };
 
   return (
-    <section className="plan-page__section" aria-labelledby="bills-heading">
-      <div className="plan-page__heading-row">
+    <section className="bills-page__section" aria-labelledby="bills-heading">
+      <div className="bills-page__heading-row">
         <h2 id="bills-heading">Bills</h2>
         <Button variant="secondary" onPress={() => setEditing({ kind: 'new' })}>
           Add bill
@@ -76,7 +76,7 @@ export function BillsSection() {
           message="Add each bill once with its schedule, and it shows up in every pay period."
         />
       ) : (
-        <ul className="plan-page__list">
+        <ul className="bills-page__list">
           {bills.map((bill) => (
             <ListRow
               key={bill.id}
@@ -123,7 +123,7 @@ export function BillsSection() {
         isOpen={pending !== null}
         onOpenChange={(isOpen) => !isOpen && setPending(null)}
       >
-        <div className="plan-page__confirm">
+        <div className="bills-page__confirm">
           <p>
             Upcoming {pending?.name} bills that aren’t paid yet can follow these changes. Paid bills
             and ones you moved never change.
