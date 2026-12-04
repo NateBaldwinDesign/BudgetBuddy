@@ -260,6 +260,25 @@ describe('pull', () => {
   });
 });
 
+describe('the Settings tab (its ID column is called "Key")', () => {
+  it('updates the same row when a setting changes, and reads it back', async () => {
+    const setting = await saveEntity(
+      'settings',
+      { id: 'payday', value: 'Friday' },
+      { ...NATE, database },
+    );
+    await engine().push();
+    await saveEntity('settings', { ...setting, value: 'Monday' }, { ...NATE, database });
+    await engine().push();
+
+    expect(client.tab(spreadsheetId, 'Settings')).toHaveLength(2);
+    await database.settings.clear();
+    const { needsAttention } = await engine().pull();
+    expect(needsAttention).toEqual([]);
+    expect(await database.settings.get('payday')).toMatchObject({ value: 'Monday' });
+  });
+});
+
 describe('a sheet made before allowances', () => {
   const removeAllowancesTab = () => client.spreadsheets.get(spreadsheetId)?.delete('Allowances');
 

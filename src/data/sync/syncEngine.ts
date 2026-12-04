@@ -4,7 +4,7 @@ import type { RowWrite, SheetsClient } from './SheetsClient';
 import { createAllowancesFromCategories } from '../../functions/createAllowancesFromCategories';
 import { saveEntity } from '../storage/saveEntity';
 import { buildTabSetup } from './createBudgetSpreadsheet';
-import { SHEET_TABS, cellsToRow, rowToCells, type SheetContext } from './sheetTabs';
+import { SHEET_TABS, cellsToRow, idHeaderOf, rowToCells, type SheetContext } from './sheetTabs';
 
 export interface SheetProblem {
   tab: string;
@@ -168,8 +168,9 @@ export function createSyncEngine({
       const tab = tabs.get(entry.entity);
       const definition = SHEET_TABS[entry.entity];
       if (!tab) throw new Error(`The "${definition.title}" tab is missing from the spreadsheet.`);
-      const idIndex = tab.headers.indexOf('ID');
-      const rowIndex = tab.rows.findIndex(
+      const idIndex = tab.headers.indexOf(idHeaderOf(entry.entity));
+      // If a row was copied by mistake, update the last copy: it's the one reading keeps.
+      const rowIndex = tab.rows.findLastIndex(
         (cells) => String(cells[idIndex] ?? '') === entry.entityId,
       );
       const ours = entry.after;
@@ -251,7 +252,7 @@ export function createSyncEngine({
         });
         continue;
       }
-      const idIndex = tab.headers.indexOf('ID');
+      const idIndex = tab.headers.indexOf(idHeaderOf(entity));
       const keepIds = new Set<string>();
       const incoming: Record<string, unknown>[] = [];
       tab.rows.forEach((cells, index) => {

@@ -249,6 +249,11 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
   },
 };
 
+/** The header of a tab's ID column ("ID" on most tabs, "Key" on Settings). */
+export function idHeaderOf(entity: EntityName): string {
+  return SHEET_TABS[entity].columns.find((column) => column.field === 'id')?.header ?? 'ID';
+}
+
 function writeCell(column: SheetColumn, value: unknown): unknown {
   if (value === null || value === undefined) return '';
   switch (column.type) {
