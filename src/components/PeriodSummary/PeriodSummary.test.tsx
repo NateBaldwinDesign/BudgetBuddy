@@ -25,10 +25,24 @@ describe('PeriodSummary', () => {
 
   it('leads with free-to-spend once there are spending limits, and warns when short', () => {
     render(<PeriodSummary totals={totals({ limitsTotal: 250000, freeToSpend: -50000 })} />);
-    expect(screen.getByText('Free to spend')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Everyday spending is $500.00 more than what’s left.',
+    expect(document.querySelector('.period-summary__hero-label')?.textContent).toBe(
+      'Free to spend',
     );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Everyday spending is $500.00 more than what’s left after bills.',
+    );
+  });
+
+  it('reads top to bottom: what is left after bills comes before everyday spending and the final total', () => {
+    render(<PeriodSummary totals={totals({ limitsTotal: 250000, freeToSpend: -50000 })} />);
+    const labels = Array.from(document.querySelectorAll('dt')).map((term) => term.textContent);
+    expect(labels).toEqual([
+      'Money in',
+      'Bills',
+      'Left after bills',
+      'Everyday spending',
+      'Free to spend',
+    ]);
   });
 
   it('warns when bills are more than the money coming in', () => {

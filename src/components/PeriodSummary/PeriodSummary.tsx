@@ -23,7 +23,7 @@ function describeHealth({ leftAfterBills, freeToSpend }: PeriodTotals) {
     return {
       health: 'short' as Health,
       Icon: CircleAlert,
-      message: `Everyday spending is ${formatMoney(-freeToSpend)} more than what’s left.`,
+      message: `Everyday spending is ${formatMoney(-freeToSpend)} more than what’s left after bills.`,
     };
   }
   return { health: 'healthy' as Health, Icon: CheckCircle2, message: 'On track' };
@@ -32,13 +32,20 @@ function describeHealth({ leftAfterBills, freeToSpend }: PeriodTotals) {
 /** The top card on a pay period: money in, money out, and what's left. */
 export function PeriodSummary({ totals, showStatus = true }: PeriodSummaryProps) {
   const { health, Icon, message } = describeHealth(totals);
-  const rows: [string, number][] = [
+  type Row = [label: string, cents: number, kind?: 'subtotal' | 'total'];
+  const rows: Row[] = [
     ['Money in', totals.incomeIn],
     ['Bills', -totals.billsPlanned],
   ];
   if (totals.plannedExpenses > 0) rows.push(['Planned expenses', -totals.plannedExpenses]);
   const hasLimits = totals.limitsTotal > 0;
-  if (hasLimits) rows.push(['Everyday spending', -totals.limitsTotal]);
+  if (hasLimits) {
+    rows.push(
+      ['Left after bills', totals.leftAfterBills, 'subtotal'],
+      ['Everyday spending', -totals.limitsTotal],
+      ['Free to spend', totals.freeToSpend, 'total'],
+    );
+  }
 
   return (
     <section className={`period-summary period-summary--${health}`} aria-label="Pay period summary">
@@ -57,18 +64,15 @@ export function PeriodSummary({ totals, showStatus = true }: PeriodSummaryProps)
         </p>
       )}
       <dl className="period-summary__rows">
-        {rows.map(([label, cents]) => (
-          <div key={label} className="period-summary__row">
+        {rows.map(([label, cents, kind]) => (
+          <div
+            key={label}
+            className={`period-summary__row${kind ? ` period-summary__row--${kind}` : ''}`}
+          >
             <dt>{label}</dt>
             <dd>{formatMoney(cents)}</dd>
           </div>
         ))}
-        {hasLimits && (
-          <div className="period-summary__row period-summary__row--total">
-            <dt>Left after bills</dt>
-            <dd>{formatMoney(totals.leftAfterBills)}</dd>
-          </div>
-        )}
       </dl>
     </section>
   );

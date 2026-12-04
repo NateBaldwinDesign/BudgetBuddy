@@ -73,6 +73,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+.period-summary__row--subtotal,
 .period-summary__row--total {
   padding-block-start: var(--space-8);
   border-block-start: var(--border-width) solid var(--color-border);
