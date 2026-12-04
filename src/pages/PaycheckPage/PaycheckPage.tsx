@@ -86,6 +86,30 @@ export function PaycheckPage() {
         onChange={setChosenId}
       />
       <PeriodSummary totals={totals} />
+      <section className="paycheck-page__section" aria-labelledby="money-in-heading">
+        <div className="paycheck-page__heading-row">
+          <h2 id="money-in-heading">Money in</h2>
+          <span className="paycheck-page__total">{formatMoney(total)}</span>
+        </div>
+        {income.length === 0 ? (
+          <EmptyState title="No income in this pay period" />
+        ) : (
+          <ul className="paycheck-page__list">
+            {income.map((entry) => (
+              <ListRow
+                key={entry.id}
+                title={entry.name}
+                subtitle={`${formatShortDate(entry.date)} · ${INCOME_SOURCE_LABELS[entry.source]}${entry.isReceived ? ' · Received' : ''}`}
+                end={formatMoney(amountOf(entry))}
+                onPress={() => setEditingId(entry.id)}
+              />
+            ))}
+          </ul>
+        )}
+        <Button variant="secondary" onPress={() => setIsAdding(true)}>
+          Add one-off income
+        </Button>
+      </section>
       <Tabs
         label="Paycheck views"
         selectedId={tab}
@@ -96,35 +120,7 @@ export function PaycheckPage() {
           {
             id: 'bills',
             label: 'Bills',
-            content: (
-              <>
-                <section className="paycheck-page__section" aria-labelledby="money-in-heading">
-                  <div className="paycheck-page__heading-row">
-                    <h2 id="money-in-heading">Money in</h2>
-                    <span className="paycheck-page__total">{formatMoney(total)}</span>
-                  </div>
-                  {income.length === 0 ? (
-                    <EmptyState title="No income in this pay period" />
-                  ) : (
-                    <ul className="paycheck-page__list">
-                      {income.map((entry) => (
-                        <ListRow
-                          key={entry.id}
-                          title={entry.name}
-                          subtitle={`${formatShortDate(entry.date)} · ${INCOME_SOURCE_LABELS[entry.source]}${entry.isReceived ? ' · Received' : ''}`}
-                          end={formatMoney(amountOf(entry))}
-                          onPress={() => setEditingId(entry.id)}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                  <Button variant="secondary" onPress={() => setIsAdding(true)}>
-                    Add one-off income
-                  </Button>
-                </section>
-                <PeriodBills periodId={periodId} periods={periods} today={today} />
-              </>
-            ),
+            content: <PeriodBills periodId={periodId} periods={periods} today={today} />,
           },
           {
             id: 'spending',

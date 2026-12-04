@@ -122,14 +122,14 @@ describe('PaycheckPage', () => {
       expect(screen.getByRole('region', { name: 'Money in' })).toBeInTheDocument();
     });
 
-    it('opens on Spending from its own address, keeping the paycheck summary above', () => {
+    it('opens on Spending from its own address, keeping the summary and money in above', () => {
       renderAt('/paycheck/spending');
       expect(screen.getByRole('tab', { name: 'Spending' })).toHaveAttribute(
         'aria-selected',
         'true',
       );
       expect(screen.getByRole('region', { name: 'Everyday spending' })).toBeInTheDocument();
-      expect(screen.queryByRole('region', { name: 'Money in' })).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Money in' })).toBeInTheDocument();
       expect(screen.getByText('Dec 18 – Dec 31')).toBeInTheDocument();
     });
 
