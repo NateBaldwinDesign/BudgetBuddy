@@ -18,7 +18,8 @@ Go to **APIs & Services → Library**, search for each, and press **Enable**:
 
 - Google Sheets API
 - Google Drive API
-- Google Picker API
+- Google Picker API (search for "picker", or open
+  https://console.cloud.google.com/apis/library/picker.googleapis.com with your project selected)
 
 ## 3. Set up the sign-in screen
 

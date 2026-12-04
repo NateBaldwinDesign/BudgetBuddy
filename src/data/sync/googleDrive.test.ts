@@ -27,6 +27,8 @@ function fakePicker(result: { action: string; docs?: { id: string; name: string 
     setOAuthToken: (token: string) => ((calls.token = token), builder),
     setDeveloperKey: (key: string) => ((calls.key = key), builder),
     setAppId: (appId: string) => ((calls.appId = appId), builder),
+    setTitle: (title: string) => ((calls.title = title), builder),
+    enableFeature: (feature: string) => ((calls.feature = feature), builder),
     setCallback: (callback: (data: typeof result) => void) => (
       (calls.callback = callback),
       builder
@@ -37,6 +39,17 @@ function fakePicker(result: { action: string; docs?: { id: string; name: string 
     PickerBuilder: function PickerBuilder() {
       return builder;
     } as unknown as PickerApi['PickerBuilder'],
+    DocsView: function DocsView(viewId: string) {
+      const view = {
+        viewId,
+        setOwnedByMe: (owned: boolean) => ((calls.ownedByMe = owned), view),
+        setQuery: (query: string) => ((calls.query = query), view),
+        setMode: (mode: string) => ((calls.mode = mode), view),
+      };
+      return view;
+    } as unknown as PickerApi['DocsView'],
+    DocsViewMode: { LIST: 'list' },
+    Feature: { NAV_HIDDEN: 'nav-hidden' },
     ViewId: { SPREADSHEETS: 'spreadsheets' },
     Action: { PICKED: 'picked', CANCEL: 'cancel' },
   };
@@ -57,7 +70,20 @@ describe('pickSpreadsheet', () => {
       id: 'sheet9',
       name: 'Budget Buddy',
     });
-    expect(calls).toMatchObject({ view: 'spreadsheets', token: 'token', key: 'key', appId: '123' });
+    expect(calls).toMatchObject({ token: 'token', key: 'key', appId: '123' });
+  });
+
+  it('shows only Budget Buddy sheets that someone shared with you, without extra menus', async () => {
+    const { api, calls } = fakePicker({ action: 'cancel' });
+    await pickSpreadsheet({ ...keys, loadPicker: () => Promise.resolve(api) });
+
+    expect(calls.view).toMatchObject({ viewId: 'spreadsheets' });
+    expect(calls).toMatchObject({
+      ownedByMe: false,
+      query: 'Budget Buddy',
+      mode: 'list',
+      feature: 'nav-hidden',
+    });
   });
 
   it('returns null when the person cancels', async () => {
