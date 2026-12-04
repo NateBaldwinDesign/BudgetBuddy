@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  useAllowancesStore,
   useBillOccurrencesStore,
   useBillsStore,
   useCategoriesStore,
@@ -52,9 +53,8 @@ beforeEach(async () => {
         id: 'c-internet',
         name: 'Internet',
         archived: false,
-        flexible: false,
       },
-      'c-misc': { ...meta, id: 'c-misc', name: 'Misc', archived: false, flexible: false },
+      'c-misc': { ...meta, id: 'c-misc', name: 'Misc', archived: false },
     },
   });
   useMoneyLocationsStore.setState({
@@ -79,8 +79,12 @@ describe('importFromOldSheets', () => {
       .find((category) => category.name === 'Fitness');
     expect(fitness).toBeDefined();
     expect(useSpendingLimitsStore.getState().list()).toMatchObject([
-      { categoryId: fitness?.id, periodId: null, amountCents: 5000 },
+      { allowanceId: fitness?.id, periodId: null, amountCents: 5000 },
     ]);
+    expect(useAllowancesStore.getState().byId[fitness?.id ?? '']).toMatchObject({
+      name: 'Fitness',
+      categoryId: fitness?.id,
+    });
 
     const bills = useBillsStore.getState().list();
     expect(bills).toHaveLength(2);

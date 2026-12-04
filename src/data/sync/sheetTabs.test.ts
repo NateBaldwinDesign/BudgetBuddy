@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildTabSetups } from './createBudgetSpreadsheet';
 import { cellsToRow, describeField, rowToCells, SHEET_TABS } from './sheetTabs';
 
 const bill = {
@@ -18,7 +19,10 @@ const bill = {
   notes: '',
   active: true,
 };
-const context = { categoryNameById: { cat1: 'Utilities' } };
+const context = {
+  categoryNameById: { cat1: 'Utilities', cards: 'Credit cards' },
+  allowanceById: { payoff: { name: 'Card payoff', categoryId: 'cards' } },
+};
 const billHeaders = SHEET_TABS.bills.columns.map((column) => column.header);
 
 describe('sheet tab mapping', () => {
@@ -114,6 +118,57 @@ describe('describeField', () => {
     expect(describeField('bills', 'endDate', null)).toEqual({
       label: 'End Date',
       value: '(blank)',
+    });
+  });
+
+  describe('purchases and allowances', () => {
+    const purchase = {
+      id: 'p1',
+      updatedAt: '2026-12-04T10:00:00.000Z',
+      updatedBy: 'nate@example.com',
+      deleted: false,
+      date: '2026-12-05',
+      amountCents: 2500,
+      allowanceId: 'payoff',
+      periodId: 'period1',
+      note: '',
+      enteredBy: 'nate@example.com',
+    };
+
+    it('writes the allowance name and its category name', () => {
+      const headers = SHEET_TABS.purchases.columns.map((column) => column.header);
+      const cells = rowToCells('purchases', purchase, headers, context);
+      const byHeader = Object.fromEntries(headers.map((header, index) => [header, cells[index]]));
+      expect(byHeader).toMatchObject({
+        Allowance: 'Card payoff',
+        'Allowance ID': 'payoff',
+        Category: 'Credit cards',
+      });
+      expect(cellsToRow('purchases', headers, cells)).toEqual({ ok: true, row: purchase });
+    });
+
+    it('reads rows from older sheets, where the allowance was in "Category ID"', () => {
+      const headers = ['ID', 'Date', 'Amount', 'Category ID', 'Pay Period', 'Allowance ID'];
+      const cells = ['p1', '2026-12-05', 25, 'groceries', 'period1', ''];
+      expect(cellsToRow('purchases', headers, cells)).toMatchObject({
+        ok: true,
+        row: { allowanceId: 'groceries' },
+      });
+      expect(cellsToRow('purchases', headers, [...cells.slice(0, 5), 'payoff'])).toMatchObject({
+        ok: true,
+        row: { allowanceId: 'payoff' },
+      });
+    });
+
+    it('leaves the old "Category ID" cells as they were and never adds that column', () => {
+      const headers = ['ID', 'Category ID', 'Allowance ID'];
+      expect(rowToCells('purchases', purchase, headers, context, ['', 'old', ''])).toEqual([
+        'p1',
+        'old',
+        'payoff',
+      ]);
+      const purchasesSetup = buildTabSetups().find((tab) => tab.title === 'Purchases');
+      expect(purchasesSetup?.headers).not.toContain('Category ID');
     });
   });
 });

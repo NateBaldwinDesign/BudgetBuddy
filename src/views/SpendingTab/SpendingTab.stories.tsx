@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { PayPeriod, Purchase, SpendingLimit } from '../../data/schemas';
 import {
-  useCategoriesStore,
+  useAllowancesStore,
   useIncomeEntriesStore,
   usePayPeriodsStore,
   usePurchasesStore,
@@ -22,7 +22,7 @@ const period: PayPeriod = {
 const limit: SpendingLimit = {
   ...meta,
   id: 'limit_food_all',
-  categoryId: 'food',
+  allowanceId: 'food',
   periodId: null,
   amountCents: 40000,
 };
@@ -31,7 +31,7 @@ const purchase: Purchase = {
   id: 'a',
   date: '2026-12-19',
   amountCents: 31000,
-  categoryId: 'food',
+  allowanceId: 'food',
   periodId: period.id,
   note: 'Costco',
   enteredBy: 'story',
@@ -53,13 +53,20 @@ const paycheck = (expectedCents: number) => ({
 
 const setUp = (withData: boolean, incomeCents = 200000) => {
   usePayPeriodsStore.setState({ byId: { [period.id]: period } });
-  useCategoriesStore.setState({
+  useAllowancesStore.setState({
     byId: {
-      food: { ...meta, id: 'food', name: 'Groceries', archived: false, flexible: false },
-      fun: { ...meta, id: 'fun', name: 'Fun', archived: false, flexible: true },
+      food: {
+        ...meta,
+        id: 'food',
+        name: 'Groceries',
+        categoryId: null,
+        flexible: false,
+        archived: false,
+      },
+      fun: { ...meta, id: 'fun', name: 'Fun', categoryId: null, flexible: true, archived: false },
     },
   });
-  const funLimit = { ...limit, id: 'limit_fun_all', categoryId: 'fun', amountCents: 20000 };
+  const funLimit = { ...limit, id: 'limit_fun_all', allowanceId: 'fun', amountCents: 20000 };
   useSpendingLimitsStore.setState({
     byId: withData ? { [limit.id]: limit, [funLimit.id]: funLimit } : {},
   });

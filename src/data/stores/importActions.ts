@@ -5,7 +5,7 @@ import type { EntityInput } from '../schemas';
 import { fillBillOccurrences } from './billActions';
 import { useBillsStore, useCategoriesStore, useMoneyLocationsStore } from './entityStores';
 import { listPeriods } from './listPeriods';
-import { saveSpendingLimit } from './spendingActions';
+import { ensureAllowanceForCategory, saveSpendingLimit } from './spendingActions';
 
 export interface ImportChoices {
   /** Only the items we chose to import. */
@@ -97,7 +97,8 @@ export async function importFromOldSheets(
   await fillBillOccurrences(listPeriods().filter((period) => period.endDate >= today));
 
   for (const limit of choices.limits) {
-    await saveSpendingLimit(categoryId(limit.categoryName), null, limit.amountCents);
+    const allowanceId = await ensureAllowanceForCategory(categoryId(limit.categoryName));
+    await saveSpendingLimit(allowanceId, null, limit.amountCents);
   }
 
   const locationsStore = useMoneyLocationsStore.getState();

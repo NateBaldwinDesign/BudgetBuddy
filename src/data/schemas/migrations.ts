@@ -1,3 +1,4 @@
+import { createAllowancesFromCategories } from '../../functions/createAllowancesFromCategories';
 import { SCHEMA_VERSION } from './version';
 
 type Row = Record<string, unknown>;
@@ -17,6 +18,37 @@ export const MIGRATIONS: Migrations = {
     ...data,
     categories: data.categories?.map((row) => ({ flexible: false, ...row })),
   }),
+  /** Allowances become their own list; purchases and limits point at an allowance, not a category. */
+  4: (data) => {
+    const renameToAllowance = ({ categoryId, ...row }: Row): Row => ({
+      ...row,
+      allowanceId: categoryId,
+    });
+    const purchases = data.purchases?.map(renameToAllowance);
+    const spendingLimits = data.spendingLimits?.map(renameToAllowance);
+    const categories = data.categories ?? [];
+    const created = createAllowancesFromCategories(
+      categories as never,
+      (purchases ?? []) as never,
+      (spendingLimits ?? []) as never,
+    );
+    const metaById = new Map(categories.map((row) => [row.id, row]));
+    return {
+      ...data,
+      categories: data.categories?.map(({ flexible: _flexible, ...row }) => row),
+      purchases,
+      spendingLimits,
+      allowances: created.map((allowance) => {
+        const meta = metaById.get(allowance.id);
+        return {
+          updatedAt: meta?.updatedAt,
+          updatedBy: meta?.updatedBy,
+          deleted: false,
+          ...allowance,
+        };
+      }),
+    };
+  },
 };
 
 export function migrateSnapshot(

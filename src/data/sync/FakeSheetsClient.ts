@@ -33,6 +33,14 @@ export class FakeSheetsClient implements SheetsClient {
     return Promise.resolve(id);
   }
 
+  addTabs(spreadsheetId: string, tabs: TabSetup[]): Promise<void> {
+    this.checkFailure();
+    const spreadsheet = this.spreadsheets.get(spreadsheetId);
+    if (!spreadsheet) throw new Error(`No spreadsheet "${spreadsheetId}"`);
+    for (const tab of tabs) spreadsheet.set(tab.title, [[...tab.headers]]);
+    return Promise.resolve();
+  }
+
   readTabs(
     spreadsheetId: string,
     titles: string[],

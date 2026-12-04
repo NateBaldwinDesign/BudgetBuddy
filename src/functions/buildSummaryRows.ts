@@ -65,12 +65,12 @@ export function buildSummaryRows(input: SummaryInput): string[][] {
     input.limits.length === 0
       ? [['No everyday spending set.']]
       : [
-          ['Category', 'Limit', 'Spent', 'Left'],
+          ['Allowance', 'Limit', 'Spent', 'Left'],
           ...input.limits.map((limit) =>
             limit.limitCents === null
-              ? [limit.categoryName, 'No limit', formatMoney(limit.usedCents), '']
+              ? [limit.allowanceName, 'No limit', formatMoney(limit.usedCents), '']
               : [
-                  limit.categoryName,
+                  limit.allowanceName,
                   formatMoney(limit.limitCents),
                   formatMoney(limit.usedCents),
                   formatMoney(limit.limitCents - limit.usedCents),

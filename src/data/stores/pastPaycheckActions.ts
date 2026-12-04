@@ -18,7 +18,7 @@ import {
   useSettingsStore,
 } from './entityStores';
 import { listPeriods, listVisible } from './listPeriods';
-import { saveSpendingLimit } from './spendingActions';
+import { ensureAllowanceForCategory, saveSpendingLimit } from './spendingActions';
 
 /** One old pay-period tab and the past paycheck it belongs to. */
 export interface PastPaycheckChoice {
@@ -224,7 +224,8 @@ async function importOnePaycheck({ period, tab }: PastPaycheckChoice): Promise<v
   await removeLeftovers(useBillOccurrencesStore, occurrencePrefix, occurrenceIds);
 
   for (const limit of tab.limits) {
-    await saveSpendingLimit(categoryId(limit.categoryName), period.id, limit.amountCents);
+    const allowanceId = await ensureAllowanceForCategory(categoryId(limit.categoryName));
+    await saveSpendingLimit(allowanceId, period.id, limit.amountCents);
   }
 
   const locationsStore = useMoneyLocationsStore.getState();

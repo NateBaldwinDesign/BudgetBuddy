@@ -3,7 +3,7 @@ import { SCHEMA_VERSION } from '../schemas';
 import type { BudgetDatabase } from '../storage/database';
 import { saveEntity } from '../storage/saveEntity';
 import type { SheetColumnFormat, SheetsClient, TabSetup } from './SheetsClient';
-import { SHEET_TABS, type SheetColumn } from './sheetTabs';
+import { SHEET_TABS, type SheetColumn, type TabDefinition } from './sheetTabs';
 
 export const SUMMARY_TAB_TITLE = 'This Pay Period';
 export const ABOUT_TAB_TITLE = 'About';
@@ -66,13 +66,19 @@ function formatFor(column: SheetColumn): SheetColumnFormat {
   return 'text';
 }
 
+/** Headers and formats for one data tab (old, legacy-only columns are left out). */
+export function buildTabSetup(tab: TabDefinition): TabSetup {
+  const columns = tab.columns.filter((column) => !column.legacy);
+  return {
+    title: tab.title,
+    headers: columns.map((column) => column.header),
+    formats: columns.map(formatFor),
+  };
+}
+
 /** Every tab the app creates, in the order they appear in the spreadsheet. */
 export function buildTabSetups(): TabSetup[] {
-  const dataTabs = Object.values(SHEET_TABS).map((tab) => ({
-    title: tab.title,
-    headers: tab.columns.map((column) => column.header),
-    formats: tab.columns.map(formatFor),
-  }));
+  const dataTabs = Object.values(SHEET_TABS).map(buildTabSetup);
   return [
     { title: SUMMARY_TAB_TITLE, headers: [], formats: [], isProtected: true },
     ...dataTabs,

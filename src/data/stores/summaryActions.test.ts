@@ -39,7 +39,6 @@ describe('buildCurrentSummaryRows', () => {
           id: 'cat-cell',
           name: 'Cellphones',
           archived: false,
-          flexible: false,
         },
       },
     });

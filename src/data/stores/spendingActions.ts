@@ -4,18 +4,20 @@ import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import type { PlainDate } from '../../functions/plainDate';
 import { listLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 import {
+  useAllowancesStore,
   useBillOccurrencesStore,
+  useCategoriesStore,
   useBillsStore,
   usePurchasesStore,
   useSpendingLimitsStore,
 } from './entityStores';
-import { listPeriods } from './listPeriods';
+import { listPeriods, listVisible } from './listPeriods';
 
 export interface PurchaseDetails {
   /** Leave out to log a new purchase. */
   id?: string | undefined;
   amountCents: number;
-  categoryId: string;
+  allowanceId: string;
   date: PlainDate;
   note: string;
 }
@@ -28,7 +30,7 @@ export async function savePurchase(details: PurchaseDetails): Promise<string | n
   await usePurchasesStore.getState().save({
     id: existing?.id ?? createId(),
     amountCents: details.amountCents,
-    categoryId: details.categoryId,
+    allowanceId: details.allowanceId,
     date: details.date,
     periodId: period.id,
     note: details.note,
@@ -41,56 +43,71 @@ export async function removePurchase(id: string): Promise<void> {
   await usePurchasesStore.getState().remove(id);
 }
 
-/** One row per category and period, so both of us editing a limit update the same row. */
-const limitId = (categoryId: string, periodId: string | null) =>
-  `limit_${categoryId}_${periodId ?? 'all'}`;
+/** One row per allowance and period, so both of us editing a limit update the same row. */
+const limitId = (allowanceId: string, periodId: string | null) =>
+  `limit_${allowanceId}_${periodId ?? 'all'}`;
 
 /**
- * Sets a category's limit for every pay period (periodId null) or for just one.
+ * Sets an allowance's limit for every pay period (periodId null) or for just one.
  * A null amount clears it (a cleared one-period limit falls back to the default).
  */
 export async function saveSpendingLimit(
-  categoryId: string,
+  allowanceId: string,
   periodId: string | null,
   amountCents: number | null,
 ): Promise<void> {
   const store = useSpendingLimitsStore.getState();
-  const id = limitId(categoryId, periodId);
+  const id = limitId(allowanceId, periodId);
   const existing = store.byId[id];
   if (amountCents === null) {
     if (existing && !existing.deleted) await store.remove(id);
     return;
   }
-  await store.save({ id, categoryId, periodId, amountCents, deleted: false });
+  await store.save({ id, allowanceId, periodId, amountCents, deleted: false });
 }
 
 /**
- * Changes a category's usual amount for this and future paychecks.
+ * Changes an allowance's usual amount for this and future paychecks.
  * Paychecks that already ended keep the old usual amount, so past budgets don't change.
  */
 export async function saveDefaultLimit(
-  categoryId: string,
+  allowanceId: string,
   amountCents: number | null,
   today: PlainDate,
 ): Promise<void> {
   const limits = useSpendingLimitsStore.getState().byId;
-  const current = limits[limitId(categoryId, null)];
+  const current = limits[limitId(allowanceId, null)];
   const oldAmount = current && !current.deleted ? current.amountCents : null;
   if (oldAmount !== null && oldAmount !== amountCents) {
     for (const period of listPeriods()) {
       if (period.endDate >= today) continue;
-      const own = limits[limitId(categoryId, period.id)];
+      const own = limits[limitId(allowanceId, period.id)];
       if (own && !own.deleted) continue;
-      await saveSpendingLimit(categoryId, period.id, oldAmount);
+      await saveSpendingLimit(allowanceId, period.id, oldAmount);
     }
   }
-  await saveSpendingLimit(categoryId, null, amountCents);
+  await saveSpendingLimit(allowanceId, null, amountCents);
 }
 
 export interface MovedToAllowance {
   amountCents: number;
-  categoryId: string;
+  allowanceId: string;
   periodId: string;
+}
+
+/**
+ * The allowance that money for this category goes to: the first active one tagged with it,
+ * or a new allowance named after the category (reusing the category id when it's free).
+ */
+export async function ensureAllowanceForCategory(categoryId: string): Promise<string> {
+  const store = useAllowancesStore.getState();
+  const tagged = listVisible(store.byId).filter((allowance) => allowance.categoryId === categoryId);
+  const match = tagged.find((allowance) => !allowance.archived) ?? tagged[0];
+  if (match) return match.id;
+  const category = useCategoriesStore.getState().byId[categoryId];
+  const id = store.byId[categoryId] ? createId() : categoryId;
+  await store.save({ id, name: category?.name ?? 'Everyday spending', categoryId });
+  return id;
 }
 
 /**
@@ -102,17 +119,18 @@ export async function moveToAllowance(occurrenceId: string): Promise<MovedToAllo
   const occurrencesStore = useBillOccurrencesStore.getState();
   const occurrence = occurrencesStore.byId[occurrenceId];
   if (!occurrence || occurrence.deleted) return null;
-  const { categoryId, periodId } = occurrence;
+  const { periodId } = occurrence;
   const amountCents = occurrence.actualAmountCents ?? occurrence.plannedAmountCents;
+  const allowanceId = await ensureAllowanceForCategory(occurrence.categoryId);
 
   const limits = Object.values(useSpendingLimitsStore.getState().byId);
-  const current = listLimitsForPeriod(limits, periodId).get(categoryId) ?? 0;
-  await saveSpendingLimit(categoryId, periodId, current + amountCents);
+  const current = listLimitsForPeriod(limits, periodId).get(allowanceId) ?? 0;
+  await saveSpendingLimit(allowanceId, periodId, current + amountCents);
   if (occurrence.isPaid && amountCents > 0) {
     await usePurchasesStore.getState().save({
       id: createId(),
       amountCents,
-      categoryId,
+      allowanceId,
       date: occurrence.paidDate ?? occurrence.dueDate,
       periodId,
       note: occurrence.name,
@@ -128,15 +146,15 @@ export async function moveToAllowance(occurrenceId: string): Promise<MovedToAllo
   const item = useBillsStore.getState().byId[occurrence.itemId];
   if (item && !item.deleted && item.type === 'plannedExpense' && others.length === 0)
     await useBillsStore.getState().remove(item.id);
-  return { amountCents, categoryId, periodId };
+  return { amountCents, allowanceId, periodId };
 }
 
-/** Saves suggested allowance amounts (category → cents) for one paycheck only. */
+/** Saves suggested allowance amounts (allowance → cents) for one paycheck only. */
 export async function applyAllowanceTrims(
   periodId: string,
   amounts: ReadonlyMap<string, number>,
 ): Promise<void> {
-  for (const [categoryId, amountCents] of amounts) {
-    await saveSpendingLimit(categoryId, periodId, amountCents);
+  for (const [allowanceId, amountCents] of amounts) {
+    await saveSpendingLimit(allowanceId, periodId, amountCents);
   }
 }

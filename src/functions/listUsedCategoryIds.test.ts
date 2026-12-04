@@ -7,7 +7,10 @@ describe('listUsedCategoryIds', () => {
       { categoryId: 'internet', deleted: false },
       { categoryId: 'old', deleted: true },
     ];
-    const purchases = [{ categoryId: 'gas', deleted: false }];
-    expect(listUsedCategoryIds(bills, purchases)).toEqual(new Set(['internet', 'gas']));
+    const allowances = [
+      { categoryId: 'gas', deleted: false },
+      { categoryId: null, deleted: false },
+    ];
+    expect(listUsedCategoryIds(bills, allowances)).toEqual(new Set(['internet', 'gas']));
   });
 });

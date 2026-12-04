@@ -3,6 +3,7 @@ import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import type { PlainDate } from '../../functions/plainDate';
 import { summarizeLimits } from '../../functions/summarizeLimits';
 import {
+  useAllowancesStore,
   useBillOccurrencesStore,
   useBillsStore,
   useCategoriesStore,
@@ -48,7 +49,7 @@ export function buildCurrentSummaryRows(today: PlainDate): string[][] | null {
       isReceived: entry.isReceived,
     })),
     limits: summarizeLimits({
-      categories,
+      allowances: Object.values(useAllowancesStore.getState().byId),
       limits: Object.values(useSpendingLimitsStore.getState().byId),
       purchases: Object.values(usePurchasesStore.getState().byId),
       periodId: period.id,

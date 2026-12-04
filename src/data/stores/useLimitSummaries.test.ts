@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  useCategoriesStore,
+  useAllowancesStore,
   usePurchasesStore,
   useSettingsStore,
   useSpendingLimitsStore,
@@ -17,18 +17,27 @@ const meta = {
 describe('useLimitSummaries', () => {
   beforeEach(() => {
     useSettingsStore.setState({ byId: {} });
-    useCategoriesStore.setState({
-      byId: { gas: { ...meta, id: 'gas', name: 'Gas', archived: false, flexible: false } },
+    useAllowancesStore.setState({
+      byId: {
+        gas: {
+          ...meta,
+          id: 'gas',
+          name: 'Gas',
+          categoryId: null,
+          flexible: false,
+          archived: false,
+        },
+      },
     });
     useSpendingLimitsStore.setState({
-      byId: { l1: { ...meta, id: 'l1', categoryId: 'gas', periodId: null, amountCents: 10000 } },
+      byId: { l1: { ...meta, id: 'l1', allowanceId: 'gas', periodId: null, amountCents: 10000 } },
     });
     usePurchasesStore.setState({
       byId: {
         b1: {
           ...meta,
           id: 'b1',
-          categoryId: 'gas',
+          allowanceId: 'gas',
           periodId: 'p1',
           amountCents: 9000,
           date: '2026-12-05',
@@ -43,7 +52,7 @@ describe('useLimitSummaries', () => {
     const { result } = renderHook(() => useLimitSummaries('p1'));
     expect(result.current).toEqual([
       {
-        summary: { categoryId: 'gas', categoryName: 'Gas', limitCents: 10000, usedCents: 9000 },
+        summary: { allowanceId: 'gas', allowanceName: 'Gas', limitCents: 10000, usedCents: 9000 },
         status: 'caution',
       },
     ]);

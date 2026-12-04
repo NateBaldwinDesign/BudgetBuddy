@@ -97,6 +97,24 @@ export class GoogleSheetsClient implements SheetsClient {
     return created.spreadsheetId;
   }
 
+  async addTabs(spreadsheetId: string, tabs: TabSetup[]): Promise<void> {
+    if (tabs.length === 0) return;
+    await this.request(`${SHEETS_API}/${spreadsheetId}:batchUpdate`, {
+      method: 'POST',
+      body: JSON.stringify({
+        requests: tabs.map((tab) => ({
+          addSheet: {
+            properties: { title: tab.title, gridProperties: { frozenRowCount: 1 } },
+          },
+        })),
+      }),
+    });
+    await this.writeRows(
+      spreadsheetId,
+      tabs.map((tab) => ({ tab: tab.title, rowNumber: 1, cells: tab.headers })),
+    );
+  }
+
   async readTabs(
     spreadsheetId: string,
     titles: string[],

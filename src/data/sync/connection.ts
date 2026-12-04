@@ -28,7 +28,12 @@ export const spreadsheetUrl = (spreadsheetId: string) =>
 function getSyncEngine() {
   const { spreadsheetId } = useConnectionStore.getState();
   if (!spreadsheetId || !googleAuth.isSignedIn()) return null;
-  return createSyncEngine({ database: getDatabase(), client: sheetsClient, spreadsheetId });
+  return createSyncEngine({
+    database: getDatabase(),
+    client: sheetsClient,
+    spreadsheetId,
+    userEmail: getCurrentUserEmail(),
+  });
 }
 
 const summaryTab = createSummaryTabRefresher({

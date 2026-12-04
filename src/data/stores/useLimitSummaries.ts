@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { getLimitStatus, type LimitStatus } from '../../functions/getLimitStatus';
 import { summarizeLimits, type LimitSummary } from '../../functions/summarizeLimits';
-import { useCategories, usePurchasesStore, useSpendingLimitsStore } from './entityStores';
+import { useAllowances, usePurchasesStore, useSpendingLimitsStore } from './entityStores';
 import { useSetting } from './settings';
 
 export interface LimitSummaryWithStatus {
@@ -21,21 +21,21 @@ export function useWarningLevels() {
   );
 }
 
-/** Spending per category for one pay period, each with its warning status. */
+/** Spending per allowance for one pay period, each with its warning status. */
 export function useLimitSummaries(periodId: string): LimitSummaryWithStatus[] {
-  const categories = useCategories();
+  const allowances = useAllowances();
   const limits = useSpendingLimitsStore(useShallow((state) => Object.values(state.byId)));
   const purchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
   const levels = useWarningLevels();
   return useMemo(
     () =>
-      summarizeLimits({ categories, limits, purchases, periodId }).map((summary) => ({
+      summarizeLimits({ allowances, limits, purchases, periodId }).map((summary) => ({
         summary,
         status:
           summary.limitCents === null
             ? 'ok'
             : getLimitStatus(summary.usedCents, summary.limitCents, levels),
       })),
-    [categories, limits, purchases, periodId, levels],
+    [allowances, limits, purchases, periodId, levels],
   );
 }

@@ -8,7 +8,6 @@ const category = (id: string, name: string, archived = false): Category => ({
   id,
   name,
   archived,
-  flexible: false,
   deleted: false,
   updatedAt: '2026-12-01T00:00:00.000Z',
   updatedBy: 'nate@example.com',
@@ -93,97 +92,6 @@ describe('CategoryManager', () => {
     const props = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
     expect(props.onSetArchived).toHaveBeenCalledWith(expect.objectContaining({ id: 'old' }), false);
-  });
-
-  describe('with usual amounts', () => {
-    const withAmounts = () =>
-      setup({
-        usualAmounts: new Map([['gas', 12000]]),
-        onSetUsualAmount: vi.fn(),
-      });
-
-    it('shows each category’s usual amount, or that none is set', () => {
-      withAmounts();
-      const active = screen.getByRole('list', { name: 'Categories' });
-      expect(within(active).getByText('$120.00')).toBeInTheDocument();
-      expect(within(active).getByText('Not set')).toBeInTheDocument();
-    });
-
-    it('changes a usual amount without renaming', async () => {
-      const props = withAmounts();
-      await userEvent.click(screen.getByRole('button', { name: /Gas/ }));
-      const dialog = screen.getByRole('dialog', { name: 'Edit category' });
-      const field = within(dialog).getByRole('textbox', { name: 'Usual amount each paycheck' });
-      expect(field).toHaveValue('120.00');
-      await userEvent.clear(field);
-      await userEvent.type(field, '150');
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-      expect(props.onSetUsualAmount).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'gas' }),
-        15000,
-      );
-      expect(props.onRename).not.toHaveBeenCalled();
-    });
-
-    it('leaves the usual amount alone when only the name changes', async () => {
-      const props = withAmounts();
-      await userEvent.click(screen.getByRole('button', { name: /Gas/ }));
-      const dialog = screen.getByRole('dialog', { name: 'Edit category' });
-      await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), ' money');
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-      expect(props.onRename).toHaveBeenCalled();
-      expect(props.onSetUsualAmount).not.toHaveBeenCalled();
-    });
-
-    it('adds a category with a usual amount', async () => {
-      const props = withAmounts();
-      await userEvent.click(screen.getByRole('button', { name: 'Add a category' }));
-      const dialog = screen.getByRole('dialog', { name: 'Add a category' });
-      await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Food');
-      await userEvent.type(
-        within(dialog).getByRole('textbox', { name: 'Usual amount each paycheck' }),
-        '400',
-      );
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-      expect(props.onAdd).toHaveBeenCalledWith('Food', 40000);
-    });
-  });
-
-  describe('with must-have and flexible', () => {
-    const withFlexible = () =>
-      setup({
-        categories: [category('gas', 'Gas'), { ...category('fun', 'Fun'), flexible: true }],
-        onSetFlexible: vi.fn(),
-      });
-
-    it('labels flexible categories in the list', () => {
-      withFlexible();
-      const active = screen.getByRole('list', { name: 'Categories' });
-      expect(within(active).getByRole('button', { name: /Fun/ })).toHaveTextContent('Flexible');
-      expect(within(active).getByRole('button', { name: /Gas/ })).not.toHaveTextContent('Flexible');
-    });
-
-    it('marks a category flexible', async () => {
-      const props = withFlexible();
-      await userEvent.click(screen.getByRole('button', { name: /Gas/ }));
-      const dialog = screen.getByRole('dialog', { name: 'Edit category' });
-      await userEvent.click(within(dialog).getByRole('switch', { name: 'Flexible' }));
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-      expect(props.onSetFlexible).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'gas' }),
-        true,
-      );
-    });
-
-    it('adds a flexible category', async () => {
-      const props = withFlexible();
-      await userEvent.click(screen.getByRole('button', { name: 'Add a category' }));
-      const dialog = screen.getByRole('dialog', { name: 'Add a category' });
-      await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Dates');
-      await userEvent.click(within(dialog).getByRole('switch', { name: 'Flexible' }));
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-      expect(props.onAdd).toHaveBeenCalledWith('Dates', undefined, true);
-    });
   });
 
   describe('showing only some categories', () => {

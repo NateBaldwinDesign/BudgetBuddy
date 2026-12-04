@@ -2,9 +2,9 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillOccurrence } from '../../data/schemas';
 import {
+  useAllowancesStore,
   useBillOccurrencesStore,
   useBillsStore,
-  useCategoriesStore,
   useDebtsStore,
   useIncomeEntriesStore,
   useMoneyLocationsStore,
@@ -99,11 +99,13 @@ function seedBudget() {
       },
     },
   });
-  useCategoriesStore.setState({
-    byId: { gas: { ...meta, id: 'gas', name: 'Gas', archived: false, flexible: false } },
+  useAllowancesStore.setState({
+    byId: {
+      gas: { ...meta, id: 'gas', name: 'Gas', categoryId: null, flexible: false, archived: false },
+    },
   });
   useSpendingLimitsStore.setState({
-    byId: { l1: { ...meta, id: 'l1', categoryId: 'gas', periodId: null, amountCents: 10000 } },
+    byId: { l1: { ...meta, id: 'l1', allowanceId: 'gas', periodId: null, amountCents: 10000 } },
   });
   useMoneyLocationsStore.setState({
     byId: {
@@ -129,7 +131,7 @@ describe('PaycheckAlerts', () => {
       () => useBillOccurrencesStore.setState({ byId: {} }),
       () => usePayPeriodsStore.setState({ byId: {} }),
       () => useIncomeEntriesStore.setState({ byId: {} }),
-      () => useCategoriesStore.setState({ byId: {} }),
+      () => useAllowancesStore.setState({ byId: {} }),
       () => useSpendingLimitsStore.setState({ byId: {} }),
       () => usePurchasesStore.setState({ byId: {} }),
       () => useMoneyLocationsStore.setState({ byId: {} }),

@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { LimitCard } from './LimitCard';
 
 const summary = {
-  categoryId: 'food',
-  categoryName: 'Groceries',
+  allowanceId: 'food',
+  allowanceName: 'Groceries',
   limitCents: 40000,
   usedCents: 12000,
 };

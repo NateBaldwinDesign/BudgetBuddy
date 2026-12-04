@@ -1,0 +1,20 @@
+.archivable-list__list {
+  margin: 0;
+  padding: 0;
+}
+
+.archivable-list__archived {
+  display: grid;
+  gap: var(--space-16);
+  margin-block-start: var(--space-32);
+}
+
+.archivable-list__archived h3 {
+  margin: 0;
+}
+
+.archivable-list__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

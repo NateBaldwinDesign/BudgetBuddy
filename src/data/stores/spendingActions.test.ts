@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { BillOccurrence } from '../schemas';
 import {
+  useAllowancesStore,
   useBillOccurrencesStore,
+  useCategoriesStore,
   useBillsStore,
   usePayPeriodsStore,
   usePurchasesStore,
@@ -41,7 +43,7 @@ describe('savePurchase', () => {
   it('logs a purchase in the pay period for its date, noting who entered it', async () => {
     const problem = await savePurchase({
       amountCents: 4250,
-      categoryId: 'food',
+      allowanceId: 'food',
       date: '2026-12-20',
       note: 'Costco',
     });
@@ -57,13 +59,13 @@ describe('savePurchase', () => {
   });
 
   it('moves an edited purchase to the period of its new date, keeping who entered it', async () => {
-    await savePurchase({ amountCents: 100, categoryId: 'gas', date: '2026-12-05', note: '' });
+    await savePurchase({ amountCents: 100, allowanceId: 'gas', date: '2026-12-05', note: '' });
     const [saved] = purchases();
     localStorage.setItem('budget-buddy.user-email', 'nate@example.com');
     await savePurchase({
       id: saved?.id,
       amountCents: 100,
-      categoryId: 'gas',
+      allowanceId: 'gas',
       date: '2027-01-02',
       note: '',
     });
@@ -74,13 +76,13 @@ describe('savePurchase', () => {
 
   it('refuses a date outside every pay period', async () => {
     expect(
-      await savePurchase({ amountCents: 100, categoryId: 'gas', date: '2020-01-01', note: '' }),
+      await savePurchase({ amountCents: 100, allowanceId: 'gas', date: '2020-01-01', note: '' }),
     ).toBe('Pick a date inside one of your pay periods.');
     expect(purchases()).toEqual([]);
   });
 
   it('removes a purchase', async () => {
-    await savePurchase({ amountCents: 100, categoryId: 'gas', date: '2026-12-05', note: '' });
+    await savePurchase({ amountCents: 100, allowanceId: 'gas', date: '2026-12-05', note: '' });
     const [saved] = purchases();
     await removePurchase(saved?.id ?? '');
     expect(purchases()[0]?.deleted).toBe(true);
@@ -179,15 +181,28 @@ describe('moveToAllowance', () => {
     active: true,
   };
 
+  const funMoney = {
+    ...meta,
+    id: 'fun',
+    name: 'Fun money',
+    categoryId: 'fun',
+    flexible: true,
+    archived: false,
+  };
+
   beforeEach(() => {
     useBillsStore.setState({ byId: { date: dateNight } });
     useBillOccurrencesStore.setState({ byId: { 'occ-date': planned() } });
+    useAllowancesStore.setState({ byId: { fun: funMoney } });
+    useCategoriesStore.setState({
+      byId: { fun: { ...meta, id: 'fun', name: 'Entertainment', archived: false } },
+    });
   });
 
   it('adds the amount to that paycheck’s allowance and takes it out of bills', async () => {
     await saveSpendingLimit('fun', null, 5000);
     const result = await moveToAllowance('occ-date');
-    expect(result).toEqual({ amountCents: 20000, categoryId: 'fun', periodId: 'pay-2026-12-04' });
+    expect(result).toEqual({ amountCents: 20000, allowanceId: 'fun', periodId: 'pay-2026-12-04' });
     expect(limit('limit_fun_pay-2026-12-04')?.amountCents).toBe(25000);
     expect(limit('limit_fun_all')?.amountCents).toBe(5000);
     expect(useBillOccurrencesStore.getState().byId['occ-date']?.deleted).toBe(true);
@@ -206,7 +221,7 @@ describe('moveToAllowance', () => {
     expect(purchases()).toEqual([
       expect.objectContaining({
         amountCents: 18000,
-        categoryId: 'fun',
+        allowanceId: 'fun',
         periodId: 'pay-2026-12-04',
         note: 'Mom & Dad date',
       }),
@@ -222,6 +237,26 @@ describe('moveToAllowance', () => {
     });
     await moveToAllowance('occ-date');
     expect(useBillsStore.getState().byId.date?.deleted).toBe(false);
+  });
+
+  it('uses an allowance with the item’s category, even with a different name', async () => {
+    useAllowancesStore.setState({
+      byId: {
+        fun: { ...funMoney, archived: true },
+        dates: { ...funMoney, id: 'dates', name: 'Date nights' },
+      },
+    });
+    expect(await moveToAllowance('occ-date')).toMatchObject({ allowanceId: 'dates' });
+    expect(limit('limit_dates_pay-2026-12-04')?.amountCents).toBe(20000);
+  });
+
+  it('makes an allowance named after the category when none has it', async () => {
+    useAllowancesStore.setState({ byId: {} });
+    expect(await moveToAllowance('occ-date')).toMatchObject({ allowanceId: 'fun' });
+    expect(useAllowancesStore.getState().byId.fun).toMatchObject({
+      name: 'Entertainment',
+      categoryId: 'fun',
+    });
   });
 });
 

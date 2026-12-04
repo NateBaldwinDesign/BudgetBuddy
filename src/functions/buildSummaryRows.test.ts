@@ -24,8 +24,8 @@ const input: SummaryInput = {
   ],
   income: [{ date: '2026-12-04', name: 'Paycheck', amountCents: 320000, isReceived: true }],
   limits: [
-    { categoryId: 'g', categoryName: 'Groceries', limitCents: 40000, usedCents: 12500 },
-    { categoryId: 'm', categoryName: 'Misc', limitCents: null, usedCents: 2000 },
+    { allowanceId: 'g', allowanceName: 'Groceries', limitCents: 40000, usedCents: 12500 },
+    { allowanceId: 'm', allowanceName: 'Misc', limitCents: null, usedCents: 2000 },
   ],
 };
 
@@ -59,7 +59,7 @@ describe('buildSummaryRows', () => {
 
   it('shows each spending limit and what is left of it', () => {
     expect(after('Everyday spending', 3)).toEqual([
-      ['Category', 'Limit', 'Spent', 'Left'],
+      ['Allowance', 'Limit', 'Spent', 'Left'],
       ['Groceries', '$400.00', '$125.00', '$275.00'],
       ['Misc', 'No limit', '$20.00', ''],
     ]);

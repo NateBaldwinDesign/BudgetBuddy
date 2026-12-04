@@ -28,7 +28,7 @@ describe('ImportPage', () => {
     vi.setSystemTime(new Date(2026, 11, 10));
     vi.clearAllMocks();
     useCategoriesStore.setState({
-      byId: { 'c-misc': { ...meta, id: 'c-misc', name: 'Misc', archived: false, flexible: false } },
+      byId: { 'c-misc': { ...meta, id: 'c-misc', name: 'Misc', archived: false } },
     });
   });
   afterEach(() => vi.useRealTimers());

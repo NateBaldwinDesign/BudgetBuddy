@@ -1,26 +1,11 @@
 .category-manager,
-.category-manager__archived,
-.category-manager__danger-zone,
-.category-manager__flexible {
+.category-manager__danger-zone {
   display: grid;
   gap: var(--space-16);
 }
 
 .category-manager > .button {
   justify-self: start;
-}
-
-.category-manager__list {
-  margin: 0;
-  padding: 0;
-}
-
-.category-manager__archived {
-  margin-block-start: var(--space-32);
-}
-
-.category-manager__archived h3 {
-  margin: 0;
 }
 
 .category-manager__hint {

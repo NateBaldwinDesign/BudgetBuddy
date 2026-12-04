@@ -18,6 +18,8 @@ export interface RowWrite {
 /** Everything the app needs from Google Sheets. Real (Google) and in-memory (Fake) versions exist. */
 export interface SheetsClient {
   createSpreadsheet(title: string, tabs: TabSetup[]): Promise<string>;
+  /** Adds new tabs (with their header row) to an existing spreadsheet. */
+  addTabs(spreadsheetId: string, tabs: TabSetup[]): Promise<void>;
   /** Returns every row (header first) for each requested tab; a missing tab comes back undefined. */
   readTabs(
     spreadsheetId: string,

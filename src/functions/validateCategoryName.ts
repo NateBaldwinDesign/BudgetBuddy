@@ -3,11 +3,12 @@ export interface NamedItem {
   name: string;
 }
 
-/** Returns a friendly problem with a category name, or null if it's fine. Names are unique, ignoring case. */
+/** Returns a friendly problem with a category or allowance name, or null if it's fine. Names are unique, ignoring case. */
 export function validateCategoryName(
   name: string,
   existing: readonly NamedItem[],
   currentId?: string,
+  kind: 'category' | 'allowance' = 'category',
 ): string | null {
   const trimmed = name.trim();
   if (trimmed === '') return 'Please add a name';
@@ -15,5 +16,7 @@ export function validateCategoryName(
   const taken = existing.some(
     (item) => item.id !== currentId && item.name.trim().toLowerCase() === trimmed.toLowerCase(),
   );
-  return taken ? `There’s already a category called “${trimmed}”` : null;
+  return taken
+    ? `There’s already ${kind === 'allowance' ? 'an allowance' : 'a category'} called “${trimmed}”`
+    : null;
 }

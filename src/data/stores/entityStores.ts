@@ -3,6 +3,7 @@ import type { EntityName, EntityOf } from '../schemas';
 import { createEntityStore } from './createEntityStore';
 
 export const useCategoriesStore = createEntityStore('categories');
+export const useAllowancesStore = createEntityStore('allowances');
 export const useBillsStore = createEntityStore('bills');
 export const useDebtsStore = createEntityStore('debts');
 export const useIncomeSourcesStore = createEntityStore('incomeSources');
@@ -18,6 +19,7 @@ export const useSettingsStore = createEntityStore('settings');
 
 export const ENTITY_STORES = {
   categories: useCategoriesStore,
+  allowances: useAllowancesStore,
   bills: useBillsStore,
   debts: useDebtsStore,
   incomeSources: useIncomeSourcesStore,
@@ -47,6 +49,10 @@ export function useBill(id: string): EntityOf<'bills'> | undefined {
 
 export function useCategories(): EntityOf<'categories'>[] {
   return useCategoriesStore(useShallow((state) => visibleRows(state.byId)));
+}
+
+export function useAllowances(): EntityOf<'allowances'>[] {
+  return useAllowancesStore(useShallow((state) => visibleRows(state.byId)));
 }
 
 /** Bill and debt payments planned for one pay period, earliest due first. */

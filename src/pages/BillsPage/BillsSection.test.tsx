@@ -43,7 +43,6 @@ describe('BillsSection', () => {
           id: 'cat-internet',
           name: 'Internet',
           archived: false,
-          flexible: false,
         },
       },
     });

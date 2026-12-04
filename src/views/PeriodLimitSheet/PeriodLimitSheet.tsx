@@ -8,33 +8,33 @@ import { formatMoney } from '../../functions/formatMoney';
 import './PeriodLimitSheet.css';
 
 export interface PeriodLimitSheetProps {
-  /** The category to change; null keeps the sheet closed. */
-  category: { id: string; name: string } | null;
+  /** The allowance to change; null keeps the sheet closed. */
+  allowance: { id: string; name: string } | null;
   periodId: string;
   /** Start date of the paycheck, e.g. "Dec 18". */
   periodLabel: string;
   onClose: () => void;
 }
 
-/** Changes how much one category gets for one paycheck, without touching the usual amount. */
+/** Changes how much one allowance gets for one paycheck, without touching the usual amount. */
 export function PeriodLimitSheet({
-  category,
+  allowance,
   periodId,
   periodLabel,
   onClose,
 }: PeriodLimitSheetProps) {
   return (
     <BottomSheet
-      title={category ? category.name : ''}
-      isOpen={category !== null}
+      title={allowance ? allowance.name : ''}
+      isOpen={allowance !== null}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      {category && (
+      {allowance && (
         <PeriodLimitForm
-          key={`${category.id}-${periodId}`}
-          category={category}
+          key={`${allowance.id}-${periodId}`}
+          allowance={allowance}
           periodId={periodId}
           periodLabel={periodLabel}
           onClose={onClose}
@@ -44,27 +44,27 @@ export function PeriodLimitSheet({
   );
 }
 
-function useLimitAmount(categoryId: string, periodId: string | null): number | null {
+function useLimitAmount(allowanceId: string, periodId: string | null): number | null {
   return useSpendingLimitsStore(
     (state) =>
       Object.values(state.byId).find(
-        (row) => !row.deleted && row.categoryId === categoryId && row.periodId === periodId,
+        (row) => !row.deleted && row.allowanceId === allowanceId && row.periodId === periodId,
       )?.amountCents ?? null,
   );
 }
 
 function PeriodLimitForm({
-  category,
+  allowance,
   periodId,
   periodLabel,
   onClose,
-}: Omit<PeriodLimitSheetProps, 'category'> & { category: { id: string; name: string } }) {
-  const usual = useLimitAmount(category.id, null);
-  const own = useLimitAmount(category.id, periodId);
+}: Omit<PeriodLimitSheetProps, 'allowance'> & { allowance: { id: string; name: string } }) {
+  const usual = useLimitAmount(allowance.id, null);
+  const own = useLimitAmount(allowance.id, periodId);
   const [amount, setAmount] = useState<number | null>(own ?? usual);
 
   const save = async (next: number | null) => {
-    await saveSpendingLimit(category.id, periodId, next === usual ? null : next);
+    await saveSpendingLimit(allowance.id, periodId, next === usual ? null : next);
     onClose();
   };
 
@@ -74,7 +74,7 @@ function PeriodLimitForm({
         Only changes the {periodLabel} paycheck. To change every paycheck, use Allowances.
       </p>
       <MoneyField
-        label={`${category.name} this paycheck`}
+        label={`${allowance.name} this paycheck`}
         valueCents={amount}
         onChange={setAmount}
         description={usual === null ? 'No usual amount set' : `Usually ${formatMoney(usual)}`}

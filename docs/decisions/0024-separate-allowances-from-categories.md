@@ -1,0 +1,19 @@
+# 0024 – Allowances are separate from categories
+
+**Decision:** Categories and allowances are two different things.
+
+- **Categories** are labels (e.g. "Car", "Credit cards"). Bills and debts must have one; allowances may have one. Managed on More → Categories.
+- **Allowances** are spending buckets (e.g. "Groceries", "Card paydown") with their own name, optional category, usual amount per paycheck, and Flexible setting. Purchases and spending limits point at an allowance (`allowanceId`), never at a category. Managed on the Allowances page.
+
+**Why:** Editing categories was really editing allowances, so a debt and an allowance couldn't share a label like "Credit cards" without becoming a spending bucket. Nate asked for them to be independent.
+
+**Details:**
+
+- `SCHEMA_VERSION` 4. New `Allowances` sheet tab (created if missing). `flexible` moved from categories to allowances.
+- Upgrade: each old category that had a usual amount, purchases, or Flexible turned on becomes an allowance with the **same ID and name**, tagged with that category. Reusing the ID keeps existing purchase and limit rows pointing at the right place, and two devices upgrading produce the same rows.
+- Purchases and Spending Limits read the old "Category ID" column when "Allowance ID" is missing, and gain read-only helper columns ("Allowance", "Category") for people reading the sheet.
+- An older copy of the app can't read new purchase or limit rows; the installed app updates itself.
+
+**Supersedes:** the parts of 0019 and 0021 that put usual amounts and Flexible on categories.
+
+**Rejected alternative:** Keep one list with a "this is an allowance" switch — still mixes labels with spending buckets, and an allowance couldn't be labeled with a category.

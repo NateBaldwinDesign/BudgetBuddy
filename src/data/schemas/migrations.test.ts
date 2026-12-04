@@ -56,4 +56,38 @@ describe('version 3', () => {
       { id: 'food', name: 'Groceries', flexible: false },
     ]);
   });
+
+  it('version 4 splits allowances out of categories', () => {
+    const meta = {
+      updatedAt: '2026-11-01T00:00:00.000Z',
+      updatedBy: 'nate@example.com',
+      deleted: false,
+    };
+    const v3 = {
+      categories: [
+        { ...meta, id: 'groceries', name: 'Groceries', archived: false, flexible: true },
+        { ...meta, id: 'internet', name: 'Internet', archived: false, flexible: false },
+      ],
+      purchases: [{ ...meta, id: 'p1', categoryId: 'groceries', amountCents: 500 }],
+      spendingLimits: [{ ...meta, id: 'l1', categoryId: 'groceries', amountCents: 9000 }],
+    };
+    const v4 = migrateSnapshot(v3, 3, { toVersion: 4 });
+    expect(v4.allowances).toEqual([
+      {
+        ...meta,
+        id: 'groceries',
+        name: 'Groceries',
+        categoryId: 'groceries',
+        flexible: true,
+        archived: false,
+      },
+    ]);
+    expect(v4.purchases).toEqual([
+      { ...meta, id: 'p1', allowanceId: 'groceries', amountCents: 500 },
+    ]);
+    expect(v4.spendingLimits).toEqual([
+      { ...meta, id: 'l1', allowanceId: 'groceries', amountCents: 9000 },
+    ]);
+    expect(v4.categories?.[0]).not.toHaveProperty('flexible');
+  });
 });

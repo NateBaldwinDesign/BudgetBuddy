@@ -1,0 +1,4 @@
+.categories-page__hint {
+  margin: 0 0 var(--space-24);
+  color: var(--color-text-muted);
+}

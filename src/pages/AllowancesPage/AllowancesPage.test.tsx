@@ -1,7 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useCategoriesStore, useSpendingLimitsStore } from '../../data/stores/entityStores';
+import type { Allowance } from '../../data/schemas';
+import {
+  useAllowancesStore,
+  useCategoriesStore,
+  useSpendingLimitsStore,
+} from '../../data/stores/entityStores';
 import { AllowancesPage } from './AllowancesPage';
 
 const actions = vi.hoisted(() => ({ saveDefaultLimit: vi.fn() }));
@@ -16,31 +21,40 @@ const meta = {
   updatedAt: '2026-12-01T00:00:00.000Z',
   updatedBy: 'nate@example.com',
 };
-const category = (id: string, name: string) => ({
+const allowance = (id: string, name: string, extra: Partial<Allowance> = {}): Allowance => ({
   ...meta,
   id,
   name,
-  archived: false,
+  categoryId: null,
   flexible: false,
+  archived: false,
+  ...extra,
 });
 
 describe('AllowancesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useCategoriesStore.setState({ byId: { c1: category('c1', 'Gas') }, status: 'ready' });
+    useCategoriesStore.setState({
+      byId: { car: { ...meta, id: 'car', name: 'Car', archived: false } },
+      status: 'ready',
+    });
+    useAllowancesStore.setState({
+      byId: { a1: allowance('a1', 'Gas', { categoryId: 'car' }) },
+      status: 'ready',
+    });
     useSpendingLimitsStore.setState({
       byId: {
-        limit_c1_all: {
+        limit_a1_all: {
           ...meta,
-          id: 'limit_c1_all',
-          categoryId: 'c1',
+          id: 'limit_a1_all',
+          allowanceId: 'a1',
           periodId: null,
           amountCents: 12000,
         },
-        limit_c1_p1: {
+        limit_a1_p1: {
           ...meta,
-          id: 'limit_c1_p1',
-          categoryId: 'c1',
+          id: 'limit_a1_p1',
+          allowanceId: 'a1',
           periodId: 'p1',
           amountCents: 9000,
         },
@@ -48,15 +62,17 @@ describe('AllowancesPage', () => {
     });
   });
 
-  it('lists each category with its usual amount', () => {
+  it('lists each allowance with its category and usual amount', () => {
     render(<AllowancesPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Allowances' })).toBeInTheDocument();
-    const list = screen.getByRole('list', { name: 'Categories' });
-    expect(within(list).getByText('Gas')).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Allowances' });
+    expect(within(list).getByRole('button', { name: /Gas/ })).toHaveTextContent('Car');
     expect(within(list).getByText('$120.00')).toBeInTheDocument();
   });
 
-  it('changes a usual amount for this paycheck and future ones', async () => {
+  it('changes a usual amount for this paycheck and future ones, without resaving the rest', async () => {
+    const save = vi.fn();
+    useAllowancesStore.setState({ save });
     const user = userEvent.setup();
     render(<AllowancesPage />);
     await user.click(screen.getByRole('button', { name: /Gas/ }));
@@ -64,59 +80,69 @@ describe('AllowancesPage', () => {
     await user.clear(field);
     await user.type(field, '150');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(actions.saveDefaultLimit).toHaveBeenCalledWith('c1', 15000, '2026-12-20');
+    expect(actions.saveDefaultLimit).toHaveBeenCalledWith('a1', 15000, '2026-12-20');
+    expect(save).not.toHaveBeenCalled();
   });
 
-  it('adds a category with a usual amount', async () => {
-    const save = vi.fn(() => Promise.resolve(category('c2', 'Pets')));
-    useCategoriesStore.setState({ save });
+  it('saves a new name or flexible setting on the allowance', async () => {
+    const save = vi.fn();
+    useAllowancesStore.setState({ save });
     const user = userEvent.setup();
     render(<AllowancesPage />);
-    await user.click(screen.getByRole('button', { name: 'Add a category' }));
+    await user.click(screen.getByRole('button', { name: /Gas/ }));
+    await user.click(screen.getByRole('switch', { name: 'Flexible' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a1', name: 'Gas', categoryId: 'car', flexible: true }),
+    );
+    expect(actions.saveDefaultLimit).not.toHaveBeenCalled();
+  });
+
+  it('adds an allowance with a usual amount', async () => {
+    const save = vi.fn(() => Promise.resolve(allowance('a2', 'Pets')));
+    useAllowancesStore.setState({ save });
+    const user = userEvent.setup();
+    render(<AllowancesPage />);
+    await user.click(screen.getByRole('button', { name: 'Add an allowance' }));
     await user.type(screen.getByRole('textbox', { name: /Name/ }), 'Pets');
     await user.type(screen.getByRole('textbox', { name: 'Usual amount each paycheck' }), '50');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Pets' }));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Pets', categoryId: null, flexible: false }),
+    );
     const savedId = (save.mock.calls[0] as unknown as [{ id: string }])[0].id;
     await vi.waitFor(() =>
       expect(actions.saveDefaultLimit).toHaveBeenCalledWith(savedId, 5000, '2026-12-20'),
     );
   });
 
-  it('marks a category flexible', async () => {
-    const save = vi.fn(() => Promise.resolve(category('c1', 'Gas')));
-    useCategoriesStore.setState({ save });
-    const user = userEvent.setup();
-    render(<AllowancesPage />);
-    await user.click(screen.getByRole('button', { name: /Gas/ }));
-    await user.click(screen.getByRole('switch', { name: 'Flexible' }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1', flexible: true }));
-  });
-
   describe('search and filters', () => {
     beforeEach(() => {
-      useCategoriesStore.setState({
+      useAllowancesStore.setState({
         byId: {
-          c1: category('c1', 'Gas'),
-          c2: { ...category('c2', 'Fun money'), flexible: true },
-          c3: category('c3', 'Groceries'),
+          a1: allowance('a1', 'Gas', { categoryId: 'car' }),
+          a2: allowance('a2', 'Fun money', { flexible: true }),
+          a3: allowance('a3', 'Groceries'),
         },
         status: 'ready',
       });
     });
 
     const listed = () =>
-      within(screen.getByRole('list', { name: 'Categories' }))
+      within(screen.getByRole('list', { name: 'Allowances' }))
         .getAllByRole('button')
         .map((row) => row.textContent);
 
-    it('narrows the list as you type and says how many match', async () => {
+    it('narrows the list as you type, by name or category, and says how many match', async () => {
       const user = userEvent.setup();
       render(<AllowancesPage />);
-      await user.type(screen.getByRole('searchbox', { name: 'Search categories' }), 'gro');
+      const search = screen.getByRole('searchbox', { name: 'Search allowances' });
+      await user.type(search, 'gro');
       expect(listed()).toEqual([expect.stringContaining('Groceries')]);
       expect(screen.getByText('Showing 1 of 3')).toBeInTheDocument();
+      await user.clear(search);
+      await user.type(search, 'car');
+      expect(listed()).toEqual([expect.stringContaining('Gas')]);
     });
 
     it('filters by usual amount and by flexible', async () => {
@@ -131,11 +157,10 @@ describe('AllowancesPage', () => {
     it('offers to clear when nothing matches', async () => {
       const user = userEvent.setup();
       render(<AllowancesPage />);
-      await user.type(screen.getByRole('searchbox', { name: 'Search categories' }), 'zebra');
-      expect(screen.getByText('No categories match')).toBeInTheDocument();
+      await user.type(screen.getByRole('searchbox', { name: 'Search allowances' }), 'zebra');
+      expect(screen.getByText('No allowances match')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Clear filters' }));
       expect(listed()).toHaveLength(3);
-      expect(screen.getByRole('searchbox', { name: 'Search categories' })).toHaveValue('');
     });
   });
 });

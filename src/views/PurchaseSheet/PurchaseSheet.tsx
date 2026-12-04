@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { BottomSheet } from '../../components/BottomSheet';
 import type { Purchase } from '../../data/schemas';
-import { useCategories, usePurchasesStore } from '../../data/stores/entityStores';
+import { useAllowances, usePurchasesStore } from '../../data/stores/entityStores';
 import { removePurchase, savePurchase } from '../../data/stores/spendingActions';
 import type { PlainDate } from '../../functions/plainDate';
-import { sortCategoriesByUse } from '../../functions/sortCategoriesByUse';
+import { sortAllowancesByUse } from '../../functions/sortAllowancesByUse';
 import { PurchaseForm, type PurchaseFormValues } from '../../patterns/PurchaseForm';
 
 export interface PurchaseSheetProps {
@@ -18,11 +18,11 @@ export interface PurchaseSheetProps {
 
 /** Log a new purchase or edit one, in a bottom sheet. */
 export function PurchaseSheet({ isOpen, purchase, today, onClose }: PurchaseSheetProps) {
-  const categories = useCategories();
+  const allowances = useAllowances();
   const purchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
   const ordered = useMemo(
-    () => sortCategoriesByUse(categories, purchases),
-    [categories, purchases],
+    () => sortAllowancesByUse(allowances, purchases),
+    [allowances, purchases],
   );
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -52,13 +52,13 @@ export function PurchaseSheet({ isOpen, purchase, today, onClose }: PurchaseShee
     >
       <PurchaseForm
         key={purchase?.id ?? 'new'}
-        categories={ordered}
+        allowances={ordered}
         today={today}
         errorMessage={problem}
         {...(purchase && {
           initialValues: {
             amountCents: purchase.amountCents,
-            categoryId: purchase.categoryId,
+            allowanceId: purchase.allowanceId,
             date: purchase.date,
             note: purchase.note,
           },

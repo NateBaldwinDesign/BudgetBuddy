@@ -50,7 +50,7 @@ beforeEach(async () => {
   useIncomeEntriesStore.setState({ byId: {} });
   useCategoriesStore.setState({
     byId: {
-      'c-faith': { ...meta, id: 'c-faith', name: 'faith', archived: false, flexible: false },
+      'c-faith': { ...meta, id: 'c-faith', name: 'faith', archived: false },
     },
   });
   useMoneyLocationsStore.setState({

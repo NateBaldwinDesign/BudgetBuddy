@@ -153,17 +153,23 @@ describe('push', () => {
     expect(result).toMatchObject({ ok: true, row: { periodId: 'pay-2026-11-20' } });
   });
 
-  it('writes readable helper columns such as the category name', async () => {
-    await save({ id: 'cat1', name: 'Gas' });
+  it('writes readable helper columns such as the allowance and category names', async () => {
+    await save({ id: 'cat1', name: 'Car' });
+    await saveEntity(
+      'allowances',
+      { id: 'gas', name: 'Gas', categoryId: 'cat1' },
+      { ...NATE, database },
+    );
     await saveEntity(
       'spendingLimits',
-      { id: 'lim1', categoryId: 'cat1', amountCents: 20000, periodId: null },
+      { id: 'lim1', allowanceId: 'gas', amountCents: 20000, periodId: null },
       { ...NATE, database },
     );
     await engine().push();
 
     const [headers, row] = client.tab(spreadsheetId, 'Spending Limits');
-    expect(row?.[(headers as string[]).indexOf('Category')]).toBe('Gas');
+    expect(row?.[(headers as string[]).indexOf('Allowance')]).toBe('Gas');
+    expect(row?.[(headers as string[]).indexOf('Category')]).toBe('Car');
   });
 });
 
@@ -174,14 +180,13 @@ describe('pull', () => {
       id,
       name,
       archived: false,
-      flexible: false,
       deleted: false,
       updatedAt: '2026-12-05T00:00:00.000Z',
       updatedBy: 'wife@example.com',
     };
     client
       .tab(spreadsheetId, 'Categories')
-      .push(rowToCells('categories', row, headers, { categoryNameById: {} }));
+      .push(rowToCells('categories', row, headers, { categoryNameById: {}, allowanceById: {} }));
   };
 
   it('brings the other person’s new and changed rows onto this device', async () => {
@@ -242,6 +247,94 @@ describe('pull', () => {
   });
 });
 
+describe('a sheet made before allowances', () => {
+  const removeAllowancesTab = () => client.spreadsheets.get(spreadsheetId)?.delete('Allowances');
+
+  it('gets an Allowances tab when pushing an allowance', async () => {
+    removeAllowancesTab();
+    await saveEntity('allowances', { id: 'gas', name: 'Gas' }, { ...NATE, database });
+    await engine().push();
+
+    const [headers, row] = client.tab(spreadsheetId, 'Allowances');
+    expect(headers).toEqual(SHEET_TABS.allowances.columns.map((column) => column.header));
+    expect(row?.[0]).toBe('gas');
+  });
+
+  it('gets an Allowances tab when pulling, instead of listing it as missing', async () => {
+    removeAllowancesTab();
+    const { needsAttention } = await engine().pull();
+
+    expect(needsAttention).toEqual([]);
+    expect(client.tab(spreadsheetId, 'Allowances')).toHaveLength(1);
+  });
+
+  it('turns categories used for spending into allowances, once, and sends them to the sheet', async () => {
+    removeAllowancesTab();
+    const categories = client.tab(spreadsheetId, 'Categories');
+    categories[0] = [...(categories[0] as string[]), 'Flexible'];
+    const headers = categories[0] as string[];
+    const meta = ['2026-11-01T00:00:00.000Z', 'wife@example.com', false];
+    const categoryRow = (id: string, name: string, flexible: boolean) =>
+      headers.map(
+        (header) =>
+          ({ ID: id, Name: name, Archived: false, Flexible: flexible })[header] ??
+          meta[['Updated', 'Updated By', 'Deleted'].indexOf(header)] ??
+          '',
+      );
+    categories.push(
+      categoryRow('groceries', 'Groceries', false),
+      categoryRow('fun', 'Fun money', true),
+      categoryRow('internet', 'Internet', false),
+    );
+    const purchases = client.tab(spreadsheetId, 'Purchases');
+    purchases[0] = [...(purchases[0] as string[]), 'Category ID'];
+    const purchaseHeaders = purchases[0] as string[];
+    purchases.push(
+      purchaseHeaders.map(
+        (header) =>
+          ({
+            ID: 'p1',
+            Date: '2026-11-02',
+            Amount: 40,
+            'Pay Period': 'pp1',
+            'Category ID': 'groceries',
+            Updated: meta[0],
+            Deleted: false,
+          })[header] ?? '',
+      ),
+    );
+
+    await engine().sync();
+    expect(
+      (await database.allowances.toArray()).map(({ id, name, categoryId, flexible }) => ({
+        id,
+        name,
+        categoryId,
+        flexible,
+      })),
+    ).toEqual([
+      { id: 'fun', name: 'Fun money', categoryId: 'fun', flexible: true },
+      { id: 'groceries', name: 'Groceries', categoryId: 'groceries', flexible: false },
+    ]);
+    expect(await database.purchases.get('p1')).toMatchObject({ allowanceId: 'groceries' });
+    expect(client.tab(spreadsheetId, 'Allowances')).toHaveLength(3);
+    expect(await database.outbox.count()).toBe(0);
+
+    await database.allowances.clear();
+    await saveEntity('allowances', { id: 'gas', name: 'Gas' }, { ...NATE, database });
+    await engine().sync();
+    expect(await database.allowances.count()).toBe(3);
+  });
+
+  it('still reports other missing tabs instead of re-creating them', async () => {
+    client.spreadsheets.get(spreadsheetId)?.delete('Bills');
+    const { needsAttention } = await engine().pull();
+
+    expect(needsAttention).toEqual([expect.objectContaining({ tab: 'Bills' })]);
+    expect(() => client.tab(spreadsheetId, 'Bills')).toThrow();
+  });
+});
+
 describe('sync', () => {
   it('pushes then pulls', async () => {
     await save({ id: 'cat1', name: 'Gas' });
@@ -253,13 +346,12 @@ describe('sync', () => {
           id: 'cat2',
           name: 'Faith',
           archived: false,
-          flexible: false,
           deleted: false,
           updatedAt: '2026-12-05T00:00:00.000Z',
           updatedBy: 'w',
         },
         headers,
-        { categoryNameById: {} },
+        { categoryNameById: {}, allowanceById: {} },
       ),
     );
     await engine().sync();

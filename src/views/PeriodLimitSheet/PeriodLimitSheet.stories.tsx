@@ -10,7 +10,7 @@ const limit = (periodId: string | null, amountCents: number): SpendingLimit => (
   updatedBy: 'story',
   deleted: false,
   id: `limit_food_${periodId ?? 'all'}`,
-  categoryId: 'food',
+  allowanceId: 'food',
   periodId,
   amountCents,
 });
@@ -21,7 +21,7 @@ const storyMeta = {
   title: 'Views/PeriodLimitSheet',
   component: PeriodLimitSheet,
   args: {
-    category: { id: 'food', name: 'Groceries' },
+    allowance: { id: 'food', name: 'Groceries' },
     periodId: PERIOD,
     periodLabel: 'Dec 18',
     onClose: fn(),

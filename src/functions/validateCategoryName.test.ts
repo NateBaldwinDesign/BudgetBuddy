@@ -16,4 +16,10 @@ describe('validateCategoryName', () => {
   ])('"%s" (editing %s) → %s', (name, currentId, expected) => {
     expect(validateCategoryName(name, existing, currentId)).toBe(expected);
   });
+
+  it('names the kind of thing that already exists', () => {
+    expect(validateCategoryName('gas', existing, undefined, 'allowance')).toBe(
+      'There’s already an allowance called “gas”',
+    );
+  });
 });

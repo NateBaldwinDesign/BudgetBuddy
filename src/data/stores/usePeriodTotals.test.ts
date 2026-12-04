@@ -79,7 +79,7 @@ describe('usePeriodTotals', () => {
     });
     useSpendingLimitsStore.setState({
       byId: {
-        food: { ...meta, id: 'food', categoryId: 'food', amountCents: 40000, periodId: null },
+        food: { ...meta, id: 'food', allowanceId: 'food', amountCents: 40000, periodId: null },
       },
     });
   });

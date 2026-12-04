@@ -67,7 +67,7 @@ beforeEach(async () => {
   );
   await savePurchase({
     amountCents: 40000,
-    categoryId: 'cat-groceries',
+    allowanceId: 'cat-groceries',
     date: '2026-12-06',
     note: '',
   });
@@ -108,7 +108,7 @@ describe('decideLeftover', () => {
   it('carries a shortfall into the next paycheck when we choose to', async () => {
     await savePurchase({
       amountCents: 100000,
-      categoryId: 'cat-misc',
+      allowanceId: 'cat-misc',
       date: '2026-12-07',
       note: '',
     });

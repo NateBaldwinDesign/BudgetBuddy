@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Category, Purchase } from '../../data/schemas';
-import { useCategoriesStore, usePurchasesStore } from '../../data/stores/entityStores';
+import type { Allowance, Purchase } from '../../data/schemas';
+import { useAllowancesStore, usePurchasesStore } from '../../data/stores/entityStores';
 import { AddPurchaseButton } from './AddPurchaseButton';
 import { PurchaseSheet } from './PurchaseSheet';
 
@@ -18,11 +18,12 @@ const meta = {
   updatedBy: 'nate@example.com',
   deleted: false,
 };
-const category = (id: string, name: string): Category => ({
+const allowance = (id: string, name: string): Allowance => ({
   ...meta,
   id,
   name,
   archived: false,
+  categoryId: null,
   flexible: false,
 });
 const purchase: Purchase = {
@@ -30,7 +31,7 @@ const purchase: Purchase = {
   id: 'p1',
   date: '2026-12-19',
   amountCents: 900,
-  categoryId: 'gas',
+  allowanceId: 'gas',
   periodId: 'pay-2026-12-18',
   note: 'Fill up',
   enteredBy: 'nate@example.com',
@@ -40,8 +41,8 @@ describe('PurchaseSheet', () => {
   beforeEach(() => {
     actions.savePurchase.mockReset().mockResolvedValue(null);
     actions.removePurchase.mockReset().mockResolvedValue(undefined);
-    useCategoriesStore.setState({
-      byId: { food: category('food', 'Groceries'), gas: category('gas', 'Gas') },
+    useAllowancesStore.setState({
+      byId: { food: allowance('food', 'Groceries'), gas: allowance('gas', 'Gas') },
     });
     usePurchasesStore.setState({ byId: { p1: purchase } });
   });
@@ -59,7 +60,7 @@ describe('PurchaseSheet', () => {
     expect(actions.savePurchase).toHaveBeenCalledWith({
       id: undefined,
       amountCents: 1200,
-      categoryId: 'food',
+      allowanceId: 'food',
       date: '2026-12-20',
       note: '',
     });

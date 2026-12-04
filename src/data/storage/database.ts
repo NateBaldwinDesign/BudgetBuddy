@@ -38,6 +38,7 @@ export const DEFAULT_DATABASE_NAME = 'budget-buddy';
 /** IndexedDB on this device: every entity table plus the sync bookkeeping tables. */
 export class BudgetDatabase extends Dexie {
   declare categories: EntityTables['categories'];
+  declare allowances: EntityTables['allowances'];
   declare bills: EntityTables['bills'];
   declare debts: EntityTables['debts'];
   declare incomeSources: EntityTables['incomeSources'];
@@ -74,6 +75,36 @@ export class BudgetDatabase extends Dexie {
       conflicts: 'id, [entity+entityId]',
       syncMeta: 'key',
     });
+    this.version(2)
+      .stores({
+        allowances: 'id',
+        purchases: 'id, periodId, allowanceId',
+        spendingLimits: 'id, allowanceId, periodId',
+      })
+      .upgrade(async (transaction) => {
+        // Purchases and limits now point at an allowance; allowance ids reuse the old category ids.
+        const rename = (row: Record<string, unknown> | null) => {
+          if (!row || !('categoryId' in row)) return row;
+          const { categoryId, ...rest } = row;
+          return { ...rest, allowanceId: categoryId };
+        };
+        for (const tableName of ['purchases', 'spendingLimits']) {
+          await transaction
+            .table(tableName)
+            .toCollection()
+            .modify((row: Record<string, unknown>, ref: { value: unknown }) => {
+              ref.value = rename(row);
+            });
+        }
+        await transaction
+          .table('outbox')
+          .toCollection()
+          .modify((entry: OutboxEntry) => {
+            if (entry.entity !== 'purchases' && entry.entity !== 'spendingLimits') return;
+            entry.before = rename(entry.before);
+            entry.after = rename(entry.after) ?? entry.after;
+          });
+      });
   }
 
   entityTable<Name extends EntityName>(entity: Name): EntityTables[Name] {

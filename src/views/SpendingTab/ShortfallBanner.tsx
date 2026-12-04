@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { Button } from '../../components/Button';
 import { StatusBanner } from '../../components/StatusBanner';
 import {
-  useCategories,
+  useAllowances,
   usePayPeriodsStore,
   useSpendingLimitsStore,
 } from '../../data/stores/entityStores';
@@ -27,7 +27,7 @@ export interface ShortfallBannerProps {
 export function ShortfallBanner({ periodId, today }: ShortfallBannerProps) {
   const [, navigate] = useLocation();
   const { freeToSpend } = usePeriodTotals(periodId);
-  const categories = useCategories();
+  const allowances = useAllowances();
   const limits = useSpendingLimitsStore(useShallow((state) => Object.values(state.byId)));
   const hasEnded = usePayPeriodsStore((state) => {
     const period = state.byId[periodId];
@@ -36,27 +36,27 @@ export function ShortfallBanner({ periodId, today }: ShortfallBannerProps) {
 
   const flexibleAmounts = useMemo(() => {
     const flexibleIds = new Set(
-      categories.filter((category) => category.flexible).map((category) => category.id),
+      allowances.filter((allowance) => allowance.flexible).map((allowance) => allowance.id),
     );
     return new Map(
       [...listLimitsForPeriod(limits, periodId)].filter(
-        ([categoryId, amount]) => flexibleIds.has(categoryId) && amount > 0,
+        ([allowanceId, amount]) => flexibleIds.has(allowanceId) && amount > 0,
       ),
     );
-  }, [categories, limits, periodId]);
+  }, [allowances, limits, periodId]);
 
   const shortfall = -freeToSpend;
   const trims = suggestFlexibleTrims(shortfall, flexibleAmounts);
   if (hasEnded || !trims) return null;
 
-  const nameOf = (categoryId: string) =>
-    categories.find((category) => category.id === categoryId)?.name ?? 'Other';
+  const nameOf = (allowanceId: string) =>
+    allowances.find((allowance) => allowance.id === allowanceId)?.name ?? 'Other';
   const changes = [...trims.amounts].filter(
-    ([categoryId, amount]) => amount !== flexibleAmounts.get(categoryId),
+    ([allowanceId, amount]) => amount !== flexibleAmounts.get(allowanceId),
   );
   const reasons = changes.map(
-    ([categoryId, amount]) =>
-      `${nameOf(categoryId)}: ${formatMoney(flexibleAmounts.get(categoryId) ?? 0)} → ${formatMoney(amount)}`,
+    ([allowanceId, amount]) =>
+      `${nameOf(allowanceId)}: ${formatMoney(flexibleAmounts.get(allowanceId) ?? 0)} → ${formatMoney(amount)}`,
   );
   if (changes.length > 0 && trims.stillShortCents > 0) {
     reasons.push(

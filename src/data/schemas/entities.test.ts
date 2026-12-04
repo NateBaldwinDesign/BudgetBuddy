@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AllowanceSchema,
   BillOccurrenceSchema,
   BillSchema,
   CategorySchema,
@@ -44,6 +45,15 @@ describe('entity schemas', () => {
   it('accepts a valid category and fills defaults', () => {
     const result = CategorySchema.parse({ ...base, name: ' Groceries ' });
     expect(result).toMatchObject({ name: 'Groceries', archived: false });
+  });
+
+  it('accepts an allowance with no category and fills defaults', () => {
+    expect(AllowanceSchema.parse({ ...base, name: 'Date nights' })).toMatchObject({
+      name: 'Date nights',
+      categoryId: null,
+      flexible: false,
+      archived: false,
+    });
   });
 
   it('accepts a valid bill', () => {
@@ -124,7 +134,7 @@ describe('entity schemas', () => {
     const purchase = {
       ...base,
       date: '2026-12-05',
-      categoryId: 'cat1',
+      allowanceId: 'groceries',
       periodId: 'p1',
       amountCents: 4512,
     };
@@ -135,6 +145,7 @@ describe('entity schemas', () => {
   it('has a schema for every stored entity', () => {
     expect(Object.keys(ENTITY_SCHEMAS).sort()).toEqual(
       [
+        'allowances',
         'billOccurrences',
         'bills',
         'categories',

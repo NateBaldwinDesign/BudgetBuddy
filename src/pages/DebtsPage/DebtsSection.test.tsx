@@ -51,7 +51,6 @@ describe('DebtsSection', () => {
           id: 'cat-car',
           name: 'Car payment',
           archived: false,
-          flexible: false,
         },
       },
     });

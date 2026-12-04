@@ -14,16 +14,24 @@ export interface SheetColumn {
   choices?: Record<string, string>;
   /** Written by the app for readability; ignored when reading. */
   computed?: (row: Record<string, unknown>, context: SheetContext) => string;
+  /**
+   * An old column kept only so older sheets still read correctly. Used when the field's current
+   * column is blank; never written, and never added to sheets that don't already have it.
+   */
+  legacy?: boolean;
 }
 
 export interface SheetContext {
   categoryNameById: Record<string, string>;
+  allowanceById: Record<string, { name: string; categoryId: string | null }>;
 }
 
 export interface TabDefinition {
   entity: EntityName;
   title: string;
   columns: SheetColumn[];
+  /** Added to the spreadsheet automatically when missing (tabs introduced after launch). */
+  createIfMissing?: boolean;
 }
 
 const FIRST_COLUMN: SheetColumn = { header: 'ID', field: 'id', type: 'text' };
@@ -39,6 +47,32 @@ const categoryNameColumn: SheetColumn = {
   field: '',
   type: 'text',
   computed: (row, context) => context.categoryNameById[String(row.categoryId)] ?? '',
+};
+const allowanceColumns: SheetColumn[] = [
+  {
+    header: 'Allowance',
+    field: '',
+    type: 'text',
+    computed: (row, context) => context.allowanceById[String(row.allowanceId)]?.name ?? '',
+  },
+  { header: 'Allowance ID', field: 'allowanceId', type: 'text' },
+];
+/** The category of the row's allowance (purchases and limits point at an allowance). */
+const allowanceCategoryColumn: SheetColumn = {
+  header: 'Category',
+  field: '',
+  type: 'text',
+  computed: (row, context) => {
+    const categoryId = context.allowanceById[String(row.allowanceId)]?.categoryId;
+    return categoryId ? (context.categoryNameById[categoryId] ?? '') : '';
+  },
+};
+/** Before allowances were their own list, purchases and limits stored the allowance here. */
+const legacyAllowanceColumn: SheetColumn = {
+  header: 'Category ID',
+  field: 'allowanceId',
+  type: 'text',
+  legacy: true,
 };
 const scheduleColumns: SheetColumn[] = [
   {
@@ -157,23 +191,34 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
   purchases: tab('purchases', 'Purchases', [
     { header: 'Date', field: 'date', type: 'date' },
     { header: 'Amount', field: 'amountCents', type: 'money' },
-    categoryNameColumn,
-    { header: 'Category ID', field: 'categoryId', type: 'text' },
+    allowanceCategoryColumn,
+    legacyAllowanceColumn,
     { header: 'Pay Period', field: 'periodId', type: 'text' },
     { header: 'Note', field: 'note', type: 'text' },
     { header: 'Entered By', field: 'enteredBy', type: 'text' },
+    ...allowanceColumns,
   ]),
   spendingLimits: tab('spendingLimits', 'Spending Limits', [
-    categoryNameColumn,
-    { header: 'Category ID', field: 'categoryId', type: 'text' },
+    allowanceCategoryColumn,
+    legacyAllowanceColumn,
     { header: 'Amount per Period', field: 'amountCents', type: 'money' },
     { header: 'Pay Period (blank = all)', field: 'periodId', type: 'text' },
+    ...allowanceColumns,
   ]),
   categories: tab('categories', 'Categories', [
     { header: 'Name', field: 'name', type: 'text' },
     { header: 'Archived', field: 'archived', type: 'boolean' },
-    { header: 'Flexible', field: 'flexible', type: 'boolean' },
   ]),
+  allowances: {
+    ...tab('allowances', 'Allowances', [
+      { header: 'Name', field: 'name', type: 'text' },
+      categoryNameColumn,
+      { header: 'Category ID', field: 'categoryId', type: 'text' },
+      { header: 'Flexible', field: 'flexible', type: 'boolean' },
+      { header: 'Archived', field: 'archived', type: 'boolean' },
+    ]),
+    createIfMissing: true,
+  },
   savingsGoals: tab('savingsGoals', 'Savings Goals', [
     { header: 'Name', field: 'name', type: 'text' },
     { header: 'Balance', field: 'balanceCents', type: 'money' },
@@ -280,7 +325,7 @@ export function rowToCells<Name extends EntityName>(
   const record = row as Record<string, unknown>;
   return headers.map((header, index) => {
     const column = columnsByHeader.get(header);
-    if (!column) return existingCells[index] ?? '';
+    if (!column || column.legacy) return existingCells[index] ?? '';
     if (column.computed) return column.computed(record, context);
     return writeCell(column, record[column.field]);
   });
@@ -299,19 +344,25 @@ export function cellsToRow<Name extends EntityName>(
     SHEET_TABS[entity].columns.map((column) => [column.header, column]),
   );
   const record: Record<string, unknown> = {};
+  const legacyValues: Record<string, unknown> = {};
   headers.forEach((header, index) => {
     const column = columnsByHeader.get(header);
     if (!column || column.computed) return;
     const value = readCell(column, cells[index]);
-    if (value !== undefined) record[column.field] = value;
+    if (value === undefined) return;
+    if (column.legacy) legacyValues[column.field] = value;
+    else record[column.field] = value;
   });
+  for (const [field, value] of Object.entries(legacyValues)) record[field] ??= value;
   record.updatedAt ??= UNKNOWN_UPDATE_TIME;
   record.updatedBy ??= '';
 
   const result = ENTITY_SCHEMAS[entity].safeParse(record);
   if (result.success) return { ok: true, row: result.data as EntityOf<Name> };
   const headerByField = new Map(
-    SHEET_TABS[entity].columns.map((column) => [column.field, column.header]),
+    SHEET_TABS[entity].columns
+      .filter((column) => !column.legacy)
+      .map((column) => [column.field, column.header]),
   );
   const problems = result.error.issues.map((issue) => {
     const field = String(issue.path[0] ?? '');
@@ -329,7 +380,7 @@ export function describeField(
   value: unknown,
 ): { label: string; value: string } {
   const column = SHEET_TABS[entity].columns.find(
-    (candidate) => candidate.field === field && !candidate.computed,
+    (candidate) => candidate.field === field && !candidate.computed && !candidate.legacy,
   );
   const label = column?.header ?? field;
   if (value === null || value === undefined || value === '') return { label, value: '(blank)' };

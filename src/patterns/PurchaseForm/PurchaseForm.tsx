@@ -9,14 +9,14 @@ import './PurchaseForm.css';
 
 export interface PurchaseFormValues {
   amountCents: number;
-  categoryId: string;
+  allowanceId: string;
   date: PlainDate;
   note: string;
 }
 
 export interface PurchaseFormProps {
   /** In the order to show them (most-used first). */
-  categories: readonly { id: string; name: string }[];
+  allowances: readonly { id: string; name: string }[];
   initialValues?: PurchaseFormValues;
   today: PlainDate;
   /** A problem from saving, e.g. a date outside every pay period. */
@@ -26,9 +26,9 @@ export interface PurchaseFormProps {
   onDelete?: () => void;
 }
 
-/** Log or edit a purchase: amount first, then category, an optional note, and the date. */
+/** Log or edit a purchase: amount first, then allowance, an optional note, and the date. */
 export function PurchaseForm({
-  categories,
+  allowances,
   initialValues,
   today,
   errorMessage,
@@ -37,22 +37,22 @@ export function PurchaseForm({
   onDelete,
 }: PurchaseFormProps) {
   const [amountCents, setAmountCents] = useState<number | null>(initialValues?.amountCents ?? null);
-  const [categoryId, setCategoryId] = useState<string | null>(initialValues?.categoryId ?? null);
+  const [allowanceId, setAllowanceId] = useState<string | null>(initialValues?.allowanceId ?? null);
   const [note, setNote] = useState(initialValues?.note ?? '');
   const [date, setDate] = useState(initialValues?.date ?? today);
   const [showErrors, setShowErrors] = useState(false);
 
   const amountError = amountCents === null ? 'Enter an amount' : undefined;
-  const categoryError = categoryId === null ? 'Pick a category' : undefined;
+  const allowanceError = allowanceId === null ? 'Pick an allowance' : undefined;
   const dateError = date ? undefined : 'Pick a date';
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (amountCents === null || categoryId === null || dateError) {
+    if (amountCents === null || allowanceId === null || dateError) {
       setShowErrors(true);
       return;
     }
-    onSubmit({ amountCents, categoryId, date, note: note.trim() });
+    onSubmit({ amountCents, allowanceId, date, note: note.trim() });
   };
 
   return (
@@ -63,15 +63,15 @@ export function PurchaseForm({
         onChange={setAmountCents}
         errorMessage={showErrors ? amountError : undefined}
       />
-      <div className="purchase-form__category">
+      <div className="purchase-form__allowance">
         <FilterChips
-          label="Category"
+          label="Allowance"
           isLabelVisible
-          options={categories.map((category) => ({ id: category.id, label: category.name }))}
-          value={categoryId}
-          onChange={setCategoryId}
+          options={allowances.map((allowance) => ({ id: allowance.id, label: allowance.name }))}
+          value={allowanceId}
+          onChange={setAllowanceId}
         />
-        {showErrors && categoryError && <p className="purchase-form__error">{categoryError}</p>}
+        {showErrors && allowanceError && <p className="purchase-form__error">{allowanceError}</p>}
       </div>
       <TextField label="Note (optional)" value={note} onChange={setNote} placeholder="Costco" />
       <DateField

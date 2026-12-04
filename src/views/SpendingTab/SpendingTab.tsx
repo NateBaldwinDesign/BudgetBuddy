@@ -5,7 +5,7 @@ import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { LimitCard } from '../../components/LimitCard';
 import { ListRow } from '../../components/ListRow';
-import { useCategories, usePurchasesStore } from '../../data/stores/entityStores';
+import { useAllowances, usePurchasesStore } from '../../data/stores/entityStores';
 import { useLimitSummaries } from '../../data/stores/useLimitSummaries';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
@@ -25,18 +25,18 @@ export interface SpendingTabProps {
 /** One paycheck's everyday spending: each allowance, how much is used, and the purchases. */
 export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) {
   const [, navigate] = useLocation();
-  const categories = useCategories();
+  const allowances = useAllowances();
   const allPurchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
   const summaries = useLimitSummaries(periodId);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [limitCategory, setLimitCategory] = useState<{ id: string; name: string } | null>(null);
+  const [limitAllowance, setLimitAllowance] = useState<{ id: string; name: string } | null>(null);
 
   const purchases = allPurchases
     .filter((purchase) => !purchase.deleted && purchase.periodId === periodId)
     .sort((a, b) => b.date.localeCompare(a.date));
   const total = purchases.reduce((sum, purchase) => sum + purchase.amountCents, 0);
-  const nameOf = (categoryId: string) =>
-    categories.find((category) => category.id === categoryId)?.name ?? 'Other';
+  const nameOf = (allowanceId: string) =>
+    allowances.find((allowance) => allowance.id === allowanceId)?.name ?? 'Other';
   const editing = purchases.find((purchase) => purchase.id === editingId) ?? null;
 
   return (
@@ -58,11 +58,11 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
           <ul className="spending-tab__cards">
             {summaries.map(({ summary, status }) => (
               <LimitCard
-                key={summary.categoryId}
+                key={summary.allowanceId}
                 summary={summary}
                 status={status}
                 onPress={() =>
-                  setLimitCategory({ id: summary.categoryId, name: summary.categoryName })
+                  setLimitAllowance({ id: summary.allowanceId, name: summary.allowanceName })
                 }
               />
             ))}
@@ -81,8 +81,8 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
             {purchases.map((purchase) => (
               <ListRow
                 key={purchase.id}
-                title={purchase.note || nameOf(purchase.categoryId)}
-                subtitle={`${formatShortDate(purchase.date)} · ${nameOf(purchase.categoryId)}`}
+                title={purchase.note || nameOf(purchase.allowanceId)}
+                subtitle={`${formatShortDate(purchase.date)} · ${nameOf(purchase.allowanceId)}`}
                 end={formatMoney(purchase.amountCents)}
                 onPress={() => setEditingId(purchase.id)}
               />
@@ -97,10 +97,10 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
         onClose={() => setEditingId(null)}
       />
       <PeriodLimitSheet
-        category={limitCategory}
+        allowance={limitAllowance}
         periodId={periodId}
         periodLabel={periodLabel}
-        onClose={() => setLimitCategory(null)}
+        onClose={() => setLimitAllowance(null)}
       />
     </>
   );

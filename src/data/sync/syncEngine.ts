@@ -1,6 +1,9 @@
 import { ENTITY_NAMES, ENTITY_SCHEMAS, type EntityName } from '../schemas';
 import type { BudgetDatabase, ConflictRecord, OutboxEntry } from '../storage/database';
 import type { RowWrite, SheetsClient } from './SheetsClient';
+import { createAllowancesFromCategories } from '../../functions/createAllowancesFromCategories';
+import { saveEntity } from '../storage/saveEntity';
+import { buildTabSetup } from './createBudgetSpreadsheet';
 import { SHEET_TABS, cellsToRow, rowToCells, type SheetContext } from './sheetTabs';
 
 export interface SheetProblem {
@@ -60,6 +63,8 @@ export interface SyncEngineOptions {
   database: BudgetDatabase;
   client: SheetsClient;
   spreadsheetId: string;
+  /** Who is signed in; recorded on rows the engine creates itself (the one-time allowance split). */
+  userEmail?: string;
   now?: () => Date;
 }
 
@@ -70,24 +75,49 @@ export interface PushResult {
 
 export interface PullResult {
   needsAttention: SheetProblem[];
+  /** Allowances made by the one-time split from categories (0 almost always). */
+  createdAllowances: number;
 }
+
+const TRUE_WORDS = new Set(['true', 'yes', 'y', 'x', '✓', '1']);
+const readFlexibleCell = (cell: unknown) =>
+  cell === true ||
+  TRUE_WORDS.has(
+    String(cell ?? '')
+      .trim()
+      .toLowerCase(),
+  );
 
 /** Moves changes between this device and the Google Sheet. */
 export function createSyncEngine({
   database,
   client,
   spreadsheetId,
+  userEmail = '',
   now = () => new Date(),
 }: SyncEngineOptions) {
   async function loadTabs(entities: EntityName[]): Promise<Map<EntityName, LoadedTab | undefined>> {
     const titles = entities.map((entity) => SHEET_TABS[entity].title);
     const data = await client.readTabs(spreadsheetId, titles);
-    return new Map(
-      entities.map((entity) => {
+    const tabs = new Map(
+      entities.map((entity): [EntityName, LoadedTab | undefined] => {
         const [headerRow, ...rows] = data[SHEET_TABS[entity].title] ?? [];
         return [entity, headerRow ? { headers: headerRow.map(String), rows } : undefined];
       }),
     );
+    // Tabs added after launch (like Allowances) are created on older sheets. Others are reported.
+    const created = entities.filter(
+      (entity) => !tabs.get(entity) && SHEET_TABS[entity].createIfMissing,
+    );
+    if (created.length > 0) {
+      const setups = created.map((entity) => buildTabSetup(SHEET_TABS[entity]));
+      await client.addTabs(spreadsheetId, setups);
+      setups.forEach((setup, index) => {
+        const entity = created[index];
+        if (entity) tabs.set(entity, { headers: setup.headers, rows: [] });
+      });
+    }
+    return tabs;
   }
 
   /** Sheets made by an older version may lack newer columns; add them at the end of the header row. */
@@ -96,6 +126,7 @@ export function createSyncEngine({
     for (const [entity, tab] of tabs) {
       if (!tab) continue;
       const missing = SHEET_TABS[entity].columns
+        .filter((column) => !column.legacy)
         .map((column) => column.header)
         .filter((header) => !tab.headers.includes(header));
       if (missing.length === 0) continue;
@@ -107,9 +138,16 @@ export function createSyncEngine({
 
   async function buildContext(): Promise<SheetContext> {
     const categories = await database.categories.toArray();
+    const allowances = await database.allowances.toArray();
     return {
       categoryNameById: Object.fromEntries(
         categories.map((category) => [category.id, category.name]),
+      ),
+      allowanceById: Object.fromEntries(
+        allowances.map((allowance) => [
+          allowance.id,
+          { name: allowance.name, categoryId: allowance.categoryId },
+        ]),
       ),
     };
   }
@@ -248,17 +286,63 @@ export function createSyncEngine({
       });
     }
 
+    const createdAllowances = await splitAllowancesFromCategories(tabs);
+
     await database.syncMeta.bulkPut([
       { key: NEEDS_ATTENTION_KEY, value: needsAttention },
       { key: LAST_SYNCED_KEY, value: now().toISOString() },
     ]);
-    return { needsAttention };
+    return { needsAttention, createdAllowances };
+  }
+
+  /**
+   * One-time upgrade for budgets made before allowances were their own list: categories that had
+   * purchases, usual amounts, or "Flexible" become allowances (see createAllowancesFromCategories).
+   */
+  async function splitAllowancesFromCategories(
+    tabs: Map<EntityName, LoadedTab | undefined>,
+  ): Promise<number> {
+    const sheetAllowances = tabs.get('allowances');
+    if (!sheetAllowances || sheetAllowances.rows.some((cells) => cells.some((cell) => cell !== '')))
+      return 0;
+    if ((await database.allowances.count()) > 0) return 0;
+    if ((await database.outbox.filter((entry) => entry.entity === 'allowances').count()) > 0)
+      return 0;
+
+    const categoriesTab = tabs.get('categories');
+    const idIndex = categoriesTab?.headers.indexOf('ID') ?? -1;
+    const flexibleIndex = categoriesTab?.headers.indexOf('Flexible') ?? -1;
+    const flexibleIds = new Set(
+      flexibleIndex < 0
+        ? []
+        : (categoriesTab?.rows ?? [])
+            .filter((cells) => readFlexibleCell(cells[flexibleIndex]))
+            .map((cells) => String(cells[idIndex] ?? '').trim()),
+    );
+    const categories = (await database.categories.toArray()).map((category) => ({
+      ...category,
+      flexible: flexibleIds.has(category.id),
+    }));
+    const created = createAllowancesFromCategories(
+      categories,
+      await database.purchases.toArray(),
+      await database.spendingLimits.toArray(),
+    );
+    const options = { database, userEmail, now: now() };
+    for (const allowance of created) await saveEntity('allowances', allowance, options);
+    return created.length;
   }
 
   async function sync(): Promise<PushResult & PullResult> {
     const pushed = await push();
     const pulled = await pull();
-    return { ...pushed, ...pulled };
+    if (pulled.createdAllowances === 0) return { ...pushed, ...pulled };
+    const pushedAgain = await push();
+    return {
+      sent: pushed.sent + pushedAgain.sent,
+      conflicts: pushed.conflicts + pushedAgain.conflicts,
+      ...pulled,
+    };
   }
 
   return { push, pull, sync };

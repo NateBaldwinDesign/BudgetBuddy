@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { LimitCard } from './LimitCard';
 
 const summary = {
-  categoryId: 'food',
-  categoryName: 'Groceries',
+  allowanceId: 'food',
+  allowanceName: 'Groceries',
   limitCents: 40000,
   usedCents: 7500,
 };

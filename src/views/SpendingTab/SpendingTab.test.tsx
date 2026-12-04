@@ -5,7 +5,7 @@ import { Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 import type { PayPeriod, Purchase, SpendingLimit } from '../../data/schemas';
 import {
-  useCategoriesStore,
+  useAllowancesStore,
   useIncomeEntriesStore,
   usePayPeriodsStore,
   usePurchasesStore,
@@ -40,7 +40,7 @@ const purchase = (id: string, amountCents: number, note: string): Purchase => ({
   id,
   date: '2026-12-19',
   amountCents,
-  categoryId: 'food',
+  allowanceId: 'food',
   periodId: period.id,
   note,
   enteredBy: 'nate@example.com',
@@ -48,7 +48,7 @@ const purchase = (id: string, amountCents: number, note: string): Purchase => ({
 const groceriesLimit: SpendingLimit = {
   ...meta,
   id: 'limit_food_all',
-  categoryId: 'food',
+  allowanceId: 'food',
   periodId: null,
   amountCents: 40000,
 };
@@ -66,8 +66,17 @@ const renderTab = () => {
 describe('SpendingTab', () => {
   beforeEach(() => {
     usePayPeriodsStore.setState({ byId: { [period.id]: period } });
-    useCategoriesStore.setState({
-      byId: { food: { ...meta, id: 'food', name: 'Groceries', archived: false, flexible: false } },
+    useAllowancesStore.setState({
+      byId: {
+        food: {
+          ...meta,
+          id: 'food',
+          name: 'Groceries',
+          categoryId: null,
+          flexible: false,
+          archived: false,
+        },
+      },
     });
     useSpendingLimitsStore.setState({ byId: {} });
     usePurchasesStore.setState({ byId: {} });
@@ -93,7 +102,7 @@ describe('SpendingTab', () => {
     const list = screen.getByRole('region', { name: 'Purchases' });
     expect(within(list).getByText('$310.00')).toBeInTheDocument();
     expect(within(list).getByText('Costco')).toBeInTheDocument();
-    // A purchase with no note shows its category instead.
+    // A purchase with no note shows its allowance instead.
     expect(within(list).getByText('Groceries')).toBeInTheDocument();
   });
 
@@ -104,7 +113,7 @@ describe('SpendingTab', () => {
     expect(screen.getByRole('dialog', { name: 'Edit purchase' })).toBeInTheDocument();
   });
 
-  it('opens a category to change its amount for this paycheck only', async () => {
+  it('opens an allowance to change its amount for this paycheck only', async () => {
     useSpendingLimitsStore.setState({ byId: { [groceriesLimit.id]: groceriesLimit } });
     renderTab();
     await userEvent.click(
@@ -131,16 +140,30 @@ describe('SpendingTab', () => {
     const funLimit: SpendingLimit = {
       ...meta,
       id: 'limit_fun_all',
-      categoryId: 'fun',
+      allowanceId: 'fun',
       periodId: null,
       amountCents: 20000,
     };
 
     beforeEach(() => {
-      useCategoriesStore.setState({
+      useAllowancesStore.setState({
         byId: {
-          food: { ...meta, id: 'food', name: 'Groceries', archived: false, flexible: false },
-          fun: { ...meta, id: 'fun', name: 'Fun', archived: false, flexible: true },
+          food: {
+            ...meta,
+            id: 'food',
+            name: 'Groceries',
+            categoryId: null,
+            flexible: false,
+            archived: false,
+          },
+          fun: {
+            ...meta,
+            id: 'fun',
+            name: 'Fun',
+            categoryId: null,
+            flexible: true,
+            archived: false,
+          },
         },
       });
       useSpendingLimitsStore.setState({
@@ -169,9 +192,16 @@ describe('SpendingTab', () => {
     });
 
     it('points to the Allowances page when nothing is flexible', async () => {
-      useCategoriesStore.setState({
+      useAllowancesStore.setState({
         byId: {
-          food: { ...meta, id: 'food', name: 'Groceries', archived: false, flexible: false },
+          food: {
+            ...meta,
+            id: 'food',
+            name: 'Groceries',
+            categoryId: null,
+            flexible: false,
+            archived: false,
+          },
         },
       });
       useSpendingLimitsStore.setState({ byId: { [groceriesLimit.id]: groceriesLimit } });

@@ -16,8 +16,16 @@ const NullableDateSchema = PlainDateSchema.nullable().default(null);
 export const CategorySchema = EntityBaseSchema.extend({
   name: NameSchema,
   archived: z.boolean().default(false),
+});
+
+/** Money set aside each paycheck for everyday spending (groceries, gas, fun money). */
+export const AllowanceSchema = EntityBaseSchema.extend({
+  name: NameSchema,
+  /** Optional label shared with bills and debts, e.g. "Credit cards". */
+  categoryId: IdSchema.nullable().default(null),
   /** Fun money we can trim when a paycheck runs short (vs. must-haves like groceries). */
   flexible: z.boolean().default(false),
+  archived: z.boolean().default(false),
 });
 
 /** Fields shared by bills and debts (both are scheduled and appear in pay periods). */
@@ -114,7 +122,7 @@ export const IncomeEntrySchema = EntityBaseSchema.extend({
 export const PurchaseSchema = EntityBaseSchema.extend({
   date: PlainDateSchema,
   amountCents: PositiveCentsSchema,
-  categoryId: IdSchema,
+  allowanceId: IdSchema,
   periodId: IdSchema,
   note: z.string().default(''),
   /** Email of who logged it (updatedBy changes on later edits). */
@@ -123,7 +131,7 @@ export const PurchaseSchema = EntityBaseSchema.extend({
 
 /** A per-period spending limit. periodId null = the default for every period. */
 export const SpendingLimitSchema = EntityBaseSchema.extend({
-  categoryId: IdSchema,
+  allowanceId: IdSchema,
   amountCents: NonNegativeCentsSchema,
   periodId: IdSchema.nullable().default(null),
 });
@@ -158,6 +166,7 @@ export const SettingSchema = EntityBaseSchema.extend({
 
 export const ENTITY_SCHEMAS = {
   categories: CategorySchema,
+  allowances: AllowanceSchema,
   bills: BillSchema,
   debts: DebtSchema,
   incomeSources: IncomeSourceSchema,
@@ -183,6 +192,7 @@ export type EntityInput<Name extends EntityName> = Omit<
 >;
 
 export type Category = EntityOf<'categories'>;
+export type Allowance = EntityOf<'allowances'>;
 export type Bill = EntityOf<'bills'>;
 export type Debt = EntityOf<'debts'>;
 export type IncomeSource = EntityOf<'incomeSources'>;

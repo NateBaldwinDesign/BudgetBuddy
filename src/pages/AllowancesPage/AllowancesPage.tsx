@@ -2,40 +2,38 @@ import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { EmptyState } from '../../components/EmptyState';
 import { FilterChips } from '../../components/FilterChips';
+import type { Allowance } from '../../data/schemas';
 import {
-  useBillOccurrencesStore,
-  useBillsStore,
+  useAllowances,
+  useAllowancesStore,
   useCategories,
-  useCategoriesStore,
-  useDebtsStore,
   usePurchasesStore,
   useSpendingLimitsStore,
 } from '../../data/stores/entityStores';
 import { saveDefaultLimit } from '../../data/stores/spendingActions';
 import { createId } from '../../functions/createId';
 import {
-  filterCategories,
-  isCategoryListNarrowed,
-  NO_CATEGORY_FILTERS,
-  type CategoryFilters,
-} from '../../functions/filterCategories';
-import { listUsedCategoryIds } from '../../functions/listUsedCategoryIds';
+  filterAllowances,
+  isAllowanceListNarrowed,
+  NO_ALLOWANCE_FILTERS,
+  type AllowanceFilters,
+} from '../../functions/filterAllowances';
 import { todayPlainDate } from '../../functions/plainDate';
-import { CategoryManager } from '../../patterns/CategoryManager';
+import { AllowanceManager, type AllowanceValues } from '../../patterns/AllowanceManager';
 import { ListFinder } from '../../patterns/ListFinder';
 import './AllowancesPage.css';
 
 const allRows = <Row,>(byId: Record<string, Row>) => Object.values(byId);
 
-function useUsedCategoryIds(): Set<string> {
-  const bills = useBillsStore(useShallow((state) => allRows(state.byId)));
-  const debts = useDebtsStore(useShallow((state) => allRows(state.byId)));
-  const occurrences = useBillOccurrencesStore(useShallow((state) => allRows(state.byId)));
+function useUsedAllowanceIds(): Set<string> {
   const purchases = usePurchasesStore(useShallow((state) => allRows(state.byId)));
   const limits = useSpendingLimitsStore(useShallow((state) => allRows(state.byId)));
   return useMemo(
-    () => listUsedCategoryIds(bills, debts, occurrences, purchases, limits),
-    [bills, debts, occurrences, purchases, limits],
+    () =>
+      new Set(
+        [...purchases, ...limits].filter((row) => !row.deleted).map((row) => row.allowanceId),
+      ),
+    [purchases, limits],
   );
 }
 
@@ -46,46 +44,64 @@ function useUsualAmounts(): Map<string, number> {
       new Map(
         limits
           .filter((limit) => !limit.deleted && limit.periodId === null)
-          .map((limit) => [limit.categoryId, limit.amountCents]),
+          .map((limit) => [limit.allowanceId, limit.amountCents]),
       ),
     [limits],
   );
 }
 
-/** Spending categories and how much we usually plan to spend on each per paycheck. */
+/** Allowances: how much we plan to spend on each kind of thing every paycheck. */
 export function AllowancesPage() {
+  const allowances = useAllowances();
   const categories = useCategories();
-  const usedCategoryIds = useUsedCategoryIds();
+  const usedAllowanceIds = useUsedAllowanceIds();
   const usualAmounts = useUsualAmounts();
-  const { save, remove } = useCategoriesStore.getState();
+  const { save, remove } = useAllowancesStore.getState();
   const today = todayPlainDate();
-  const [filters, setFilters] = useState<CategoryFilters>(NO_CATEGORY_FILTERS);
-  const setFilter = (next: Partial<CategoryFilters>) => setFilters({ ...filters, ...next });
-  const clearFilters = () => setFilters(NO_CATEGORY_FILTERS);
-  const isNarrowed = isCategoryListNarrowed(filters);
-  const visible = filterCategories(categories, filters, usualAmounts);
+  const [filters, setFilters] = useState<AllowanceFilters>(NO_ALLOWANCE_FILTERS);
+  const setFilter = (next: Partial<AllowanceFilters>) => setFilters({ ...filters, ...next });
+  const clearFilters = () => setFilters(NO_ALLOWANCE_FILTERS);
+  const isNarrowed = isAllowanceListNarrowed(filters);
+  const categoryNameById = Object.fromEntries(
+    categories.map((category) => [category.id, category.name]),
+  );
+  const visible = filterAllowances(allowances, filters, usualAmounts, categoryNameById);
 
-  const handleAdd = async (name: string, usualAmountCents?: number | null, flexible = false) => {
+  const handleAdd = async ({ usualAmountCents, ...values }: AllowanceValues) => {
     const id = createId();
-    await save({ id, name, flexible });
-    if (usualAmountCents != null) await saveDefaultLimit(id, usualAmountCents, today);
+    await save({ id, ...values });
+    if (usualAmountCents !== null) await saveDefaultLimit(id, usualAmountCents, today);
+  };
+
+  const handleSave = async (allowance: Allowance, values: AllowanceValues) => {
+    const { usualAmountCents, ...fields } = values;
+    if (
+      fields.name !== allowance.name ||
+      fields.categoryId !== allowance.categoryId ||
+      fields.flexible !== allowance.flexible
+    ) {
+      await save({ ...allowance, ...fields });
+    }
+    if (usualAmountCents !== (usualAmounts.get(allowance.id) ?? null)) {
+      await saveDefaultLimit(allowance.id, usualAmountCents, today);
+    }
   };
 
   return (
     <>
       <h1>Allowances</h1>
       <p className="allowances-page__hint">
-        How much you plan to spend on each category every paycheck. Mark fun money as flexible so we
-        can suggest trimming it when a paycheck runs short. To change just one paycheck, use the
-        Spending tab on the Paycheck page.
+        How much you plan to spend on each thing every paycheck, like groceries or gas. Mark fun
+        money as flexible so we can suggest trimming it when a paycheck runs short. To change just
+        one paycheck, use the Spending tab on the Paycheck page.
       </p>
       <ListFinder
-        searchLabel="Search categories"
-        placeholder="Search categories"
+        searchLabel="Search allowances"
+        placeholder="Search allowances"
         search={filters.search}
         onSearchChange={(search) => setFilter({ search })}
         shownCount={visible.length}
-        totalCount={categories.length}
+        totalCount={allowances.length}
         isNarrowed={isNarrowed}
         onClear={clearFilters}
       >
@@ -114,27 +130,22 @@ export function AllowancesPage() {
           ]}
         />
       </ListFinder>
-      <CategoryManager
+      <AllowanceManager
+        allowances={allowances}
         categories={categories}
-        visibleIds={isNarrowed ? new Set(visible.map((category) => category.id)) : undefined}
+        visibleIds={isNarrowed ? new Set(visible.map((allowance) => allowance.id)) : undefined}
         emptyState={
           <EmptyState
-            title="No categories match"
+            title="No allowances match"
             message="Try a different search, or clear the filters."
           />
         }
-        usedCategoryIds={usedCategoryIds}
+        usedAllowanceIds={usedAllowanceIds}
         usualAmounts={usualAmounts}
-        onAdd={(name, usualAmountCents, flexible) =>
-          void handleAdd(name, usualAmountCents, flexible)
-        }
-        onRename={(category, name) => void save({ ...category, name })}
-        onSetArchived={(category, archived) => void save({ ...category, archived })}
-        onRemove={(category) => void remove(category.id)}
-        onSetFlexible={(category, flexible) => void save({ ...category, flexible })}
-        onSetUsualAmount={(category, amountCents) =>
-          void saveDefaultLimit(category.id, amountCents, today)
-        }
+        onAdd={(values) => void handleAdd(values)}
+        onSave={(allowance, values) => void handleSave(allowance, values)}
+        onSetArchived={(allowance, archived) => void save({ ...allowance, archived })}
+        onRemove={(allowance) => void remove(allowance.id)}
       />
     </>
   );
