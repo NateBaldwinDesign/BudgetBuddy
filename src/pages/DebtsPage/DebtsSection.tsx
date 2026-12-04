@@ -11,6 +11,10 @@ import { useDebts, usePaidByDebt } from '../../data/stores/useDebts';
 import { createId } from '../../functions/createId';
 import { estimatePayoff } from '../../functions/estimatePayoff';
 import { todayPlainDate } from '../../functions/plainDate';
+import {
+  ScheduledItemFinder,
+  useScheduledItemFinder,
+} from '../../patterns/ScheduledItemFilterControls';
 import { BillForm, type DebtFormValues } from '../../patterns/BillForm';
 
 type Editing = { kind: 'new' } | { kind: 'edit'; debt: Debt } | null;
@@ -26,6 +30,7 @@ export function DebtsSection() {
   const debts = useDebts();
   const paidByDebt = usePaidByDebt();
   const categories = useCategories();
+  const finder = useScheduledItemFinder(debts, categories);
   const [editing, setEditing] = useState<Editing>(null);
   const [pending, setPending] = useState<EntityInput<'debts'> | null>(null);
   const today = todayPlainDate();
@@ -60,14 +65,20 @@ export function DebtsSection() {
           Add debt
         </Button>
       </div>
+      {debts.length > 0 && <ScheduledItemFinder finder={finder} searchLabel="Search debts" />}
       {debts.length === 0 ? (
         <EmptyState
           title="No debts yet"
           message="Add loans and credit cards with their payment schedule. Budget Buddy tracks the balance as you pay."
         />
+      ) : finder.shown.length === 0 ? (
+        <EmptyState
+          title="No debts match"
+          message="Try a different search, or clear the filters."
+        />
       ) : (
         <ul className="debts-page__list">
-          {debts.map((debt) => (
+          {finder.shown.map((debt) => (
             <DebtCard
               key={debt.id}
               name={debt.name}

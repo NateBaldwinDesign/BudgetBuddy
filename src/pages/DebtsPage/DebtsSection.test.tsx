@@ -139,4 +139,18 @@ describe('DebtsSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(actions.removeDebt).toHaveBeenCalledWith('car');
   });
+
+  it('searches debts and filters by pay method, without a Type filter', async () => {
+    useDebtsStore.setState({
+      byId: { car, card: { ...car, id: 'card', name: 'Visa card', autoPay: true } },
+    });
+    const user = userEvent.setup();
+    render(<DebtsSection />);
+    expect(screen.queryByRole('radiogroup', { name: 'Type' })).not.toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox', { name: 'Search debts' }), 'visa');
+    expect(screen.getByText('Showing 1 of 2')).toBeInTheDocument();
+    expect(screen.queryByText('Car loan')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Pay myself' }));
+    expect(screen.getByText('No debts match')).toBeInTheDocument();
+  });
 });

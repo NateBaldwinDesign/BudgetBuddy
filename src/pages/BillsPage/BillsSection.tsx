@@ -12,6 +12,10 @@ import { createId } from '../../functions/createId';
 import { describeSchedule } from '../../functions/describeSchedule';
 import { formatMoney } from '../../functions/formatMoney';
 import { todayPlainDate } from '../../functions/plainDate';
+import {
+  ScheduledItemFinder,
+  useScheduledItemFinder,
+} from '../../patterns/ScheduledItemFilterControls';
 import { BillForm, type BillFormValues } from '../../patterns/BillForm';
 
 type Editing = { kind: 'new' } | { kind: 'edit'; bill: Bill } | null;
@@ -36,6 +40,7 @@ const changesDueDates = (bill: Bill, values: BillFormValues) =>
 export function BillsSection() {
   const bills = useBills();
   const categories = useCategories();
+  const finder = useScheduledItemFinder(bills, categories);
   const [editing, setEditing] = useState<Editing>(null);
   const [pending, setPending] = useState<EntityInput<'bills'> | null>(null);
   const today = todayPlainDate();
@@ -71,14 +76,22 @@ export function BillsSection() {
           Add bill
         </Button>
       </div>
+      {bills.length > 0 && (
+        <ScheduledItemFinder finder={finder} searchLabel="Search bills" showType />
+      )}
       {bills.length === 0 ? (
         <EmptyState
           title="No bills yet"
           message="Add each bill once with its schedule, and it shows up in every pay period."
         />
+      ) : finder.shown.length === 0 ? (
+        <EmptyState
+          title="No bills match"
+          message="Try a different search, or clear the filters."
+        />
       ) : (
         <ul className="bills-page__list">
-          {bills.map((bill) => (
+          {finder.shown.map((bill) => (
             <ListRow
               key={bill.id}
               title={bill.name}

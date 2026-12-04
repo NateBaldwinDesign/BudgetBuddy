@@ -116,4 +116,47 @@ describe('BillsSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(actions.saveBill).toHaveBeenCalledWith(expect.objectContaining({ notes: 'Fiber' }));
   });
+
+  describe('search and filters', () => {
+    beforeEach(() => {
+      useBillsStore.setState({
+        byId: {
+          net: internet,
+          tires: {
+            ...internet,
+            id: 'tires',
+            name: 'New tires',
+            type: 'plannedExpense',
+            autoPay: false,
+            schedule: { kind: 'once', date: '2027-03-01' },
+            notes: 'Costco',
+          },
+        },
+      });
+    });
+
+    const listed = () =>
+      within(screen.getByRole('list'))
+        .getAllByRole('button')
+        .map((row) => row.textContent);
+
+    it('narrows the list as you type, including notes', async () => {
+      const user = userEvent.setup();
+      render(<BillsSection />);
+      await user.type(screen.getByRole('searchbox', { name: 'Search bills' }), 'costco');
+      expect(listed()).toEqual([expect.stringContaining('New tires')]);
+      expect(screen.getByText('Showing 1 of 2')).toBeInTheDocument();
+    });
+
+    it('filters by type and pay method', async () => {
+      const user = userEvent.setup();
+      render(<BillsSection />);
+      await user.click(screen.getByRole('radio', { name: 'Planned expenses' }));
+      expect(listed()).toEqual([expect.stringContaining('New tires')]);
+      await user.click(screen.getByRole('radio', { name: 'Auto-pay' }));
+      expect(screen.getByText('No bills match')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+      expect(listed()).toHaveLength(2);
+    });
+  });
 });

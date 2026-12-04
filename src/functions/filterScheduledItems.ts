@@ -2,7 +2,8 @@ import type { Bill } from '../data/schemas';
 import { describeFrequency, type ScheduleFrequency } from './describeFrequency';
 import { matchesSearch } from './matchesSearch';
 
-export type ScheduledItemKind = 'bill' | 'plannedExpense' | 'debt';
+/** Only bills have a type; debts leave the Type filter at "all". */
+export type ScheduledItemKind = Bill['type'];
 
 export interface ScheduledItemFilters {
   search: string;
@@ -20,7 +21,9 @@ export const NO_SCHEDULED_ITEM_FILTERS: ScheduledItemFilters = {
   frequency: 'all',
 };
 
-type FilterFields = Pick<Bill, 'name' | 'categoryId' | 'autoPay' | 'schedule' | 'notes'>;
+type FilterFields = Pick<Bill, 'name' | 'categoryId' | 'autoPay' | 'schedule' | 'notes'> & {
+  type?: ScheduledItemKind;
+};
 
 /** True when any filter or the search narrows the list. */
 export const isNarrowed = (filters: ScheduledItemFilters) =>
@@ -34,12 +37,11 @@ export const isNarrowed = (filters: ScheduledItemFilters) =>
 export function filterScheduledItems<Row extends FilterFields>(
   rows: readonly Row[],
   filters: ScheduledItemFilters,
-  kindOf: (row: Row) => ScheduledItemKind,
   categoryName: (categoryId: string) => string | undefined,
 ): Row[] {
   return rows.filter(
     (row) =>
-      (filters.kind === 'all' || kindOf(row) === filters.kind) &&
+      (filters.kind === 'all' || row.type === filters.kind) &&
       (filters.categoryId === 'all' || row.categoryId === filters.categoryId) &&
       (filters.payMethod === 'all' || row.autoPay === (filters.payMethod === 'autoPay')) &&
       (filters.frequency === 'all' || describeFrequency(row.schedule) === filters.frequency) &&

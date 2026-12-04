@@ -37,12 +37,9 @@ const rows = [
 ] as const;
 const names: Record<string, string> = { housing: 'Housing', car: 'Car' };
 const run = (filters: Partial<ScheduledItemFilters>) =>
-  filterScheduledItems(
-    rows,
-    { ...NO_SCHEDULED_ITEM_FILTERS, ...filters },
-    (row) => row.type,
-    (id) => names[id],
-  ).map((row) => row.name);
+  filterScheduledItems(rows, { ...NO_SCHEDULED_ITEM_FILTERS, ...filters }, (id) => names[id]).map(
+    (row) => row.name,
+  );
 
 describe('filterScheduledItems', () => {
   it('shows everything with no filters', () => {
@@ -67,6 +64,6 @@ describe('isNarrowed', () => {
   it('is false for no filters or a blank search, true otherwise', () => {
     expect(isNarrowed(NO_SCHEDULED_ITEM_FILTERS)).toBe(false);
     expect(isNarrowed({ ...NO_SCHEDULED_ITEM_FILTERS, search: '  ' })).toBe(false);
-    expect(isNarrowed({ ...NO_SCHEDULED_ITEM_FILTERS, kind: 'debt' })).toBe(true);
+    expect(isNarrowed({ ...NO_SCHEDULED_ITEM_FILTERS, kind: 'bill' })).toBe(true);
   });
 });
