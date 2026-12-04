@@ -1,0 +1,23 @@
+.balance-review {
+  display: grid;
+  gap: var(--space-region);
+}
+
+.balance-review__section {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.balance-review__section h2 {
+  margin: 0;
+}
+
+.balance-review__hint {
+  margin: 0 0 var(--space-8);
+  color: var(--color-text-muted);
+}
+
+.balance-review__actions {
+  display: grid;
+  gap: var(--space-12);
+}

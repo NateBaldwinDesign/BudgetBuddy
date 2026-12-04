@@ -22,6 +22,7 @@ const MorePage = lazy(() => import('../pages/MorePage/MorePage'));
 const SetupPage = lazy(() => import('../pages/SetupPage/SetupPage'));
 const CategoriesPage = lazy(() => import('../pages/CategoriesPage/CategoriesPage'));
 const PayCalendarPage = lazy(() => import('../pages/PayCalendarPage/PayCalendarPage'));
+const BalancePage = lazy(() => import('../pages/BalancePage/BalancePage'));
 const ImportPage = lazy(() => import('../pages/ImportPage/ImportPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage/NotFoundPage'));
 
@@ -97,6 +98,7 @@ export function App() {
             <Route path="/paycheck" component={PaycheckPage} />
             <Route path="/spending" component={SpendingPage} />
             <Route path="/plan" component={PlanPage} />
+            <Route path="/plan/balance" component={BalancePage} />
             <Route path="/more" component={MorePage} />
             <Route path="/more/categories" component={CategoriesPage} />
             <Route path="/more/pay-calendar" component={PayCalendarPage} />

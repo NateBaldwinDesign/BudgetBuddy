@@ -6,6 +6,11 @@ import { PlanPage } from './PlanPage';
 
 const actions = vi.hoisted(() => ({ saveIncomeSource: vi.fn(), removeIncomeSource: vi.fn() }));
 vi.mock('../../data/stores/payPeriodActions', () => actions);
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock('wouter', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('wouter')>()),
+  useLocation: () => ['/plan', navigate],
+}));
 
 const paycheck = {
   id: 'pay',
@@ -60,5 +65,13 @@ describe('PlanPage income', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }),
     );
     expect(actions.removeIncomeSource).toHaveBeenCalledWith('pay');
+  });
+});
+
+describe('PlanPage balancing', () => {
+  it('opens the bill balancing suggestion', async () => {
+    render(<PlanPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Balance my bills' }));
+    expect(navigate).toHaveBeenCalledWith('/plan/balance');
   });
 });

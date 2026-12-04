@@ -1,0 +1,62 @@
+.period-totals-bars {
+  display: grid;
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.period-totals-bars__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-4) var(--space-12);
+}
+
+.period-totals-bars__label {
+  font-weight: var(--font-weight-medium);
+}
+
+.period-totals-bars__amounts {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.period-totals-bars__track {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--space-4);
+}
+
+.period-totals-bars__bar {
+  block-size: var(--space-8);
+  min-inline-size: var(--space-4);
+  border-radius: var(--radius-full);
+  transition: inline-size var(--duration-normal) ease;
+}
+
+.period-totals-bars__bar--before {
+  background: var(--color-fill-subtle);
+  outline: var(--border-width) solid var(--color-border);
+  outline-offset: calc(-1 * var(--border-width));
+}
+
+.period-totals-bars__bar--after {
+  background: var(--color-accent-fill);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .period-totals-bars__bar {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .period-totals-bars__bar--before {
+    background: GrayText;
+  }
+
+  .period-totals-bars__bar--after {
+    background: Highlight;
+  }
+}
