@@ -43,7 +43,7 @@ function listBalanceItems(): BalanceItem[] {
   });
 }
 
-/** A suggestion for spreading bills evenly across this paycheck and the next 3. */
+/** A suggestion for spreading bills evenly across this paycheck and the next 5. */
 export function suggestBillBalance(today: PlainDate = todayPlainDate()): BalanceSuggestion {
   return suggestBalance({
     items: listBalanceItems(),

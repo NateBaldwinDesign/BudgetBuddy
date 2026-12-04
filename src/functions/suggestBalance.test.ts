@@ -10,6 +10,8 @@ const periods = [
   { id: 'p3', startDate: '2027-01-01', endDate: '2027-01-14' },
   { id: 'p4', startDate: '2027-01-15', endDate: '2027-01-28' },
   { id: 'p5', startDate: '2027-01-29', endDate: '2027-02-11' },
+  { id: 'p6', startDate: '2027-02-12', endDate: '2027-02-25' },
+  { id: 'p7', startDate: '2027-02-26', endDate: '2027-03-11' },
 ];
 const TODAY = '2026-12-05';
 const item = (
@@ -41,14 +43,30 @@ const spread = (totals: { totalCents: number }[]) =>
   Math.max(...totals.map((t) => t.totalCents)) - Math.min(...totals.map((t) => t.totalCents));
 
 describe('suggestBalance', () => {
-  it('shows totals for this paycheck and the next 3', () => {
+  it('shows totals for this paycheck and the next 5 (about 3 months)', () => {
     const { before } = suggestBalance({ items: SAMPLE, periods, today: TODAY, windowSize: 2 });
     expect(before).toEqual([
       { periodId: 'p1', startDate: '2026-12-04', totalCents: 0 },
       { periodId: 'p2', startDate: '2026-12-18', totalCents: 41600 },
       { periodId: 'p3', startDate: '2027-01-01', totalCents: 190000 },
       { periodId: 'p4', startDate: '2027-01-15', totalCents: 26000 },
+      { periodId: 'p5', startDate: '2027-01-29', totalCents: 0 },
+      { periodId: 'p6', startDate: '2027-02-12', totalCents: 0 },
     ]);
+  });
+
+  it('lets a light paycheck take bills from paychecks further out', () => {
+    const items = [
+      item('Early', 100000, '2026-12-10', 'p1'),
+      item('Mid', 100000, '2026-12-25', 'p2'),
+      item('New year', 100000, '2027-01-05', 'p3'),
+      item('Light', 20000, '2027-01-20', 'p4'),
+      item('Rent', 90000, '2027-02-01', 'p5'),
+      item('Car', 90000, '2027-02-02', 'p5'),
+      item('Card', 100000, '2027-02-14', 'p6'),
+    ];
+    const { moves } = suggestBalance({ items, periods, today: TODAY, windowSize: 2 });
+    expect(moves).toContainEqual(expect.objectContaining({ fromPeriodId: 'p5', toPeriodId: 'p4' }));
   });
 
   it('suggests moves that make paycheck totals more even', () => {
@@ -105,7 +123,7 @@ describe('suggestBalance', () => {
       today: '2026-12-20',
       windowSize: 2,
     });
-    expect(before.map((total) => total.periodId)).toEqual(['p2', 'p3', 'p4', 'p5']);
+    expect(before.map((total) => total.periodId)).toEqual(['p2', 'p3', 'p4', 'p5', 'p6', 'p7']);
     expect(moves.map((move) => move.toPeriodId)).not.toContain('p1');
   });
 

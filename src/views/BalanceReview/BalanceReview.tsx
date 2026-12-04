@@ -15,6 +15,13 @@ export interface BalanceReviewProps {
   isPending?: boolean;
 }
 
+/** Paychecks count as even when the gap between the most and least is within 10% of the most. */
+function isEven(totals: BalanceSuggestion['before']): boolean {
+  const amounts = totals.map((total) => total.totalCents);
+  const most = Math.max(...amounts);
+  return most - Math.min(...amounts) <= most * 0.1;
+}
+
 /** Shows a suggested way to even out bills across paychecks, and lets us pick which moves to make. */
 export function BalanceReview({ suggestion, onApply, onCancel, isPending }: BalanceReviewProps) {
   const { moves, before } = suggestion;
@@ -65,10 +72,16 @@ export function BalanceReview({ suggestion, onApply, onCancel, isPending }: Bala
         <h2 id="balance-totals">Bills per paycheck</h2>
         <PeriodTotalsBars label="Bills per paycheck" totals={totals} />
       </section>
-      {moves.length === 0 ? (
+      {moves.length === 0 && isEven(before) ? (
         <EmptyState
           title="Your bills are already balanced"
           message="Each paycheck carries about the same amount. Nothing to move."
+          action={<Button onPress={onCancel}>Back to plan</Button>}
+        />
+      ) : moves.length === 0 ? (
+        <EmptyState
+          title="This is as even as we can make it"
+          message="Moving any more bills would mean they’re paid late or too far ahead. To allow paying further ahead, go to More → Budget settings → Bill balancing."
           action={<Button onPress={onCancel}>Back to plan</Button>}
         />
       ) : (

@@ -25,8 +25,8 @@ export function BalancePage() {
       {movedCount === null ? (
         <>
           <p>
-            We looked at this paycheck and the next three, and found a way to make their bill totals
-            more even. Pick the changes you want.
+            We looked at this paycheck and the next five (about 3 months), and found a way to make
+            their bill totals more even. Pick the changes you want.
           </p>
           <BalanceReview
             suggestion={suggestion}

@@ -72,6 +72,22 @@ describe('BalanceReview', () => {
   });
 
   it('says when bills are already balanced', () => {
+    const even = [
+      { periodId: 'p1', startDate: '2026-12-04', totalCents: 100000 },
+      { periodId: 'p2', startDate: '2026-12-18', totalCents: 95000 },
+    ];
+    render(
+      <BalanceReview
+        suggestion={{ moves: [], before: even, after: even }}
+        onApply={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Your bills are already balanced')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Apply/ })).not.toBeInTheDocument();
+  });
+
+  it('is honest when totals are uneven but nothing can move without paying late', () => {
     render(
       <BalanceReview
         suggestion={{ ...suggestion, moves: [], after: suggestion.before }}
@@ -79,8 +95,9 @@ describe('BalanceReview', () => {
         onCancel={vi.fn()}
       />,
     );
-    expect(screen.getByText('Your bills are already balanced')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Apply/ })).not.toBeInTheDocument();
+    expect(screen.getByText('This is as even as we can make it')).toBeInTheDocument();
+    expect(screen.queryByText('Your bills are already balanced')).not.toBeInTheDocument();
+    expect(screen.getByText(/paid late or too far ahead/)).toBeInTheDocument();
   });
 
   it('says when there isn’t enough to balance yet', () => {

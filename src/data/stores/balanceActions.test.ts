@@ -69,21 +69,29 @@ describe('suggestBillBalance', () => {
       '2026-12-18',
       '2027-01-01',
       '2027-01-15',
+      '2027-01-29',
+      '2027-02-12',
     ]);
-    expect(moves).toEqual([
+    expect(moves).toContainEqual(
       expect.objectContaining({
         itemId: 'Mortgage_2027-01-01',
         fromPeriodId: periodFor('2027-01-01'),
         toPeriodId: periodFor('2026-12-18'),
       }),
-    ]);
+    );
   });
 
   it('respects our balancing window setting', () => {
     useSettingsStore.setState((state) => ({
       byId: { ...state.byId, balancingWindow: { ...meta, id: 'balancingWindow', value: '0' } },
     }));
-    expect(suggestBillBalance(TODAY).moves).toEqual([]);
+    const { moves, before } = suggestBillBalance(TODAY);
+    const startOf = (periodId: string) =>
+      before.find((total) => total.periodId === periodId)?.startDate ?? '';
+    const earlyMoves = moves.filter(
+      (move) => startOf(move.toPeriodId) < startOf(move.fromPeriodId),
+    );
+    expect(earlyMoves).toEqual([]);
   });
 
   it('leaves out planned expenses and paid bills', async () => {
@@ -94,8 +102,11 @@ describe('suggestBillBalance', () => {
     );
     await markOccurrencePaid('Mortgage_2027-01-01', {}, TODAY);
     const { moves, before } = suggestBillBalance(TODAY);
-    expect(moves.map((move) => move.itemId)).toEqual(['Internet_2027-01-10']);
-    expect(before.reduce((sum, total) => sum + total.totalCents, 0)).toBe(150000 + 7500 * 2);
+    const movedIds = moves.map((move) => move.itemId);
+    expect(movedIds).toContain('Internet_2027-01-10');
+    expect(movedIds).not.toContain('Mortgage_2027-01-01');
+    expect(movedIds.some((id) => id.startsWith('Trip'))).toBe(false);
+    expect(before.reduce((sum, total) => sum + total.totalCents, 0)).toBe(150000 * 2 + 7500 * 3);
   });
 });
 

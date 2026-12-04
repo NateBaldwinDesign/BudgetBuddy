@@ -44,7 +44,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Moves: Story = {};
 export const Applying: Story = { args: { isPending: true } };
+const even = before.map((total, index) => ({ ...total, totalCents: 100000 - index * 2000 }));
 export const AlreadyBalanced: Story = {
+  args: { suggestion: { before: even, after: even, moves: [] } },
+};
+export const AsEvenAsPossible: Story = {
   args: { suggestion: { before, after: before, moves: [] } },
 };
 export const NotEnoughData: Story = {

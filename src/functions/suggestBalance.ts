@@ -3,7 +3,7 @@ import { listAllowedPeriods } from './listAllowedPeriods';
 import type { PlainDate } from './plainDate';
 
 /** How many paychecks (this one and the next ones) balancing looks at. */
-export const BALANCE_PERIOD_COUNT = 4;
+export const BALANCE_PERIOD_COUNT = 6;
 
 export interface BalanceItem {
   id: string;
@@ -179,7 +179,7 @@ const countMoves = (movables: readonly Movable[], placement: readonly number[]) 
   movables.filter((movable, index) => placement[index] !== movable.original).length;
 
 /**
- * Suggests which paycheck each bill should come from so this paycheck and the next 3 have
+ * Suggests which paycheck each bill should come from so this paycheck and the next 5 have
  * about the same bill totals. Never places a bill after its due date plus grace days, more
  * than `windowSize` paychecks early, or in a paycheck that has ended. Same input, same answer.
  */

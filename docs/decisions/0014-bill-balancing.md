@@ -3,7 +3,7 @@
 ## Decision
 
 - "Balance my bills" lives on the Bills page and opens its own page (`#/bills/balance`).
-- It looks at the current paycheck and the next three, and tries to make each paycheck's bill
+- It looks at the current paycheck and the next five (about 3 months; raised from four paychecks because a light paycheck at the edge couldn't pull bills from later ones), and tries to make each paycheck's bill
   total (bills + debt payments, not planned expenses) about the same.
 - Hard rules, checked by a randomized test:
   - Never move a bill to a paycheck that starts after its due date plus grace days.
