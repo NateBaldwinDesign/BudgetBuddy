@@ -1,5 +1,6 @@
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
+import { Select } from '../Select';
 import './FilterChips.css';
 
 export interface FilterChipOption<Id extends string> {
@@ -18,6 +19,8 @@ export interface FilterChipsProps<Id extends string> {
   /** null when nothing is chosen yet; once chosen, a chip can't be un-chosen. */
   value: Id | null;
   onChange: (id: Id) => void;
+  /** Show a picker instead when the chips don't fit (needs a visible label). */
+  collapseWhenNarrow?: boolean;
 }
 
 /** A row of chips where one is chosen. Built on React Aria ToggleButtonGroup. */
@@ -27,8 +30,28 @@ export function FilterChips<Id extends string>({
   options,
   value,
   onChange,
+  collapseWhenNarrow = false,
 }: FilterChipsProps<Id>) {
   const labelId = useId();
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const chipsWidth = useRef(0);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  useLayoutEffect(() => {
+    const field = fieldRef.current;
+    if (!collapseWhenNarrow || !field || typeof ResizeObserver === 'undefined') return;
+    const check = () => {
+      // Chips' full width is only measurable while they're shown, so remember it.
+      const chips = field.querySelector<HTMLElement>('.filter-chips');
+      if (chips) chipsWidth.current = chips.scrollWidth;
+      setIsCollapsed(field.clientWidth < chipsWidth.current);
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, [collapseWhenNarrow]);
+
   const group = (
     <ToggleButtonGroup
       className="filter-chips"
@@ -55,11 +78,25 @@ export function FilterChips<Id extends string>({
   );
   if (!isLabelVisible) return group;
   return (
-    <div className="filter-chips-field">
-      <span id={labelId} className="filter-chips-field__label">
-        {label}
-      </span>
-      {group}
+    <div ref={fieldRef} className="filter-chips-field">
+      {isCollapsed ? (
+        <Select
+          label={label}
+          value={value}
+          onChange={onChange}
+          options={options.map((option) => ({
+            value: option.id,
+            label: option.count === undefined ? option.label : `${option.label} (${option.count})`,
+          }))}
+        />
+      ) : (
+        <>
+          <span id={labelId} className="filter-chips-field__label">
+            {label}
+          </span>
+          {group}
+        </>
+      )}
     </div>
   );
 }

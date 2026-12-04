@@ -92,6 +92,7 @@ export function AllowancesPage() {
         <FilterChips
           label="Usual amount"
           isLabelVisible
+          collapseWhenNarrow
           value={filters.usualAmount}
           onChange={(usualAmount) => setFilter({ usualAmount })}
           options={[
@@ -103,6 +104,7 @@ export function AllowancesPage() {
         <FilterChips
           label="Type"
           isLabelVisible
+          collapseWhenNarrow
           value={filters.flexibility}
           onChange={(flexibility) => setFilter({ flexibility })}
           options={[

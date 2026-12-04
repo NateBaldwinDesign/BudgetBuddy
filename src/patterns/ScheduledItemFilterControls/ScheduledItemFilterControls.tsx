@@ -27,6 +27,7 @@ export function ScheduledItemFilterControls({
         <FilterChips
           label="Type"
           isLabelVisible
+          collapseWhenNarrow
           value={filters.kind}
           onChange={(kind) => onChange({ kind })}
           options={[
@@ -39,6 +40,7 @@ export function ScheduledItemFilterControls({
       <FilterChips
         label="Pay method"
         isLabelVisible
+        collapseWhenNarrow
         value={filters.payMethod}
         onChange={(payMethod) => onChange({ payMethod })}
         options={[

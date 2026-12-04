@@ -58,6 +58,7 @@
 .filter-chips-field {
   display: grid;
   gap: var(--space-4);
+  min-inline-size: 0;
 }
 
 .filter-chips-field__label {

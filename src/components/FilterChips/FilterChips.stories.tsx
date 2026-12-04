@@ -14,14 +14,21 @@ interface DemoProps {
   initial?: Filter | null;
   withCounts?: boolean;
   isLabelVisible?: boolean;
+  collapseWhenNarrow?: boolean;
 }
 
-function Demo({ initial = 'all', withCounts = true, isLabelVisible = false }: DemoProps) {
+function Demo({
+  initial = 'all',
+  withCounts = true,
+  isLabelVisible = false,
+  collapseWhenNarrow = false,
+}: DemoProps) {
   const [value, setValue] = useState<Filter | null>(initial);
   return (
     <FilterChips
       label="Show bills"
       isLabelVisible={isLabelVisible}
+      collapseWhenNarrow={collapseWhenNarrow}
       options={withCounts ? options : options.map(({ id, label }) => ({ id, label }))}
       value={value}
       onChange={setValue}
@@ -38,4 +45,14 @@ export const UnpaidChosen: Story = { args: { initial: 'unpaid' } };
 export const WithoutCounts: Story = { args: { withCounts: false } };
 export const NothingChosenWithLabel: Story = {
   args: { initial: null, isLabelVisible: true },
+};
+export const PickerWhenNarrow: Story = {
+  args: { isLabelVisible: true, collapseWhenNarrow: true },
+  decorators: [
+    (Story) => (
+      <div style={{ inlineSize: '12rem', resize: 'horizontal', overflow: 'auto' }}>
+        <Story />
+      </div>
+    ),
+  ],
 };
