@@ -38,7 +38,6 @@ interface PickerBuilder {
 
 /** The small part of the Google Picker we use. */
 interface DocsView {
-  setOwnedByMe(ownedByMe: boolean): DocsView;
   setQuery(query: string): DocsView;
   setMode(mode: string): DocsView;
 }
@@ -74,9 +73,9 @@ export interface PickSpreadsheetOptions {
 }
 
 /**
- * Opens Google's file picker so a partner can choose the shared budget. Picking the file is what
- * grants this app access to it under the narrow "drive.file" permission. Only Budget Buddy sheets
- * that someone shared with this person are listed, so there's just one thing to tap.
+ * Opens Google's file picker so someone can choose their budget — one they made on another device,
+ * or one their partner shared. Picking the file is what grants this app access to it under the
+ * narrow "drive.file" permission. Only Budget Buddy sheets are listed, so there's little to sort through.
  */
 export async function pickSpreadsheet({
   apiKey,
@@ -85,13 +84,12 @@ export async function pickSpreadsheet({
   loadPicker = loadGooglePicker,
 }: PickSpreadsheetOptions): Promise<{ id: string; name: string } | null> {
   const picker = await loadPicker();
-  const sharedBudgets = new picker.DocsView(picker.ViewId.SPREADSHEETS)
-    .setOwnedByMe(false)
+  const budgets = new picker.DocsView(picker.ViewId.SPREADSHEETS)
     .setQuery(BUDGET_TITLE)
     .setMode(picker.DocsViewMode.LIST);
   return new Promise((resolve) => {
     new picker.PickerBuilder()
-      .addView(sharedBudgets)
+      .addView(budgets)
       .enableFeature(picker.Feature.NAV_HIDDEN)
       .setTitle('Choose “Budget Buddy”')
       .setOAuthToken(accessToken)

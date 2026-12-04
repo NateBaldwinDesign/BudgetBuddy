@@ -42,7 +42,6 @@ function fakePicker(result: { action: string; docs?: { id: string; name: string 
     DocsView: function DocsView(viewId: string) {
       const view = {
         viewId,
-        setOwnedByMe: (owned: boolean) => ((calls.ownedByMe = owned), view),
         setQuery: (query: string) => ((calls.query = query), view),
         setMode: (mode: string) => ((calls.mode = mode), view),
       };
@@ -73,13 +72,13 @@ describe('pickSpreadsheet', () => {
     expect(calls).toMatchObject({ token: 'token', key: 'key', appId: '123' });
   });
 
-  it('shows only Budget Buddy sheets that someone shared with you, without extra menus', async () => {
+  it('shows Budget Buddy sheets you own or that were shared with you, without extra menus', async () => {
     const { api, calls } = fakePicker({ action: 'cancel' });
     await pickSpreadsheet({ ...keys, loadPicker: () => Promise.resolve(api) });
 
     expect(calls.view).toMatchObject({ viewId: 'spreadsheets' });
+    expect(calls).not.toHaveProperty('ownedByMe');
     expect(calls).toMatchObject({
-      ownedByMe: false,
       query: 'Budget Buddy',
       mode: 'list',
       feature: 'nav-hidden',
