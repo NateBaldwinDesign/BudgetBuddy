@@ -1,0 +1,34 @@
+.list-finder {
+  display: grid;
+  gap: var(--space-12);
+  container-type: inline-size;
+}
+
+.list-finder__filters {
+  display: grid;
+  gap: var(--space-12);
+}
+
+@container (min-width: 40rem) {
+  .list-finder__filters {
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    align-items: end;
+  }
+}
+
+.list-finder__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.list-finder__summary:has(.list-finder__count:empty) {
+  display: none;
+}
+
+.list-finder__count {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

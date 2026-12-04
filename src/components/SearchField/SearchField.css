@@ -1,0 +1,73 @@
+.search-field {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.search-field__label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.search-field__box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-block-size: var(--tap-target);
+  padding-inline-start: var(--space-12);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.search-field__box:focus-within {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.search-field__icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.search-field__input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--tap-target);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  /* 16px+ stops phones from zooming in on focus. */
+  font-size: max(1rem, var(--text-base));
+}
+
+.search-field__input:focus {
+  outline: none;
+}
+
+/* The browser's own clear button would duplicate ours. */
+.search-field__input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.search-field__clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.search-field__clear[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.search-field[data-empty] .search-field__clear {
+  visibility: hidden;
+}
