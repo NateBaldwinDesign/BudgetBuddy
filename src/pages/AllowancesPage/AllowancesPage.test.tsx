@@ -93,4 +93,49 @@ describe('AllowancesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1', flexible: true }));
   });
+
+  describe('search and filters', () => {
+    beforeEach(() => {
+      useCategoriesStore.setState({
+        byId: {
+          c1: category('c1', 'Gas'),
+          c2: { ...category('c2', 'Fun money'), flexible: true },
+          c3: category('c3', 'Groceries'),
+        },
+        status: 'ready',
+      });
+    });
+
+    const listed = () =>
+      within(screen.getByRole('list', { name: 'Categories' }))
+        .getAllByRole('button')
+        .map((row) => row.textContent);
+
+    it('narrows the list as you type and says how many match', async () => {
+      const user = userEvent.setup();
+      render(<AllowancesPage />);
+      await user.type(screen.getByRole('searchbox', { name: 'Search categories' }), 'gro');
+      expect(listed()).toEqual([expect.stringContaining('Groceries')]);
+      expect(screen.getByText('Showing 1 of 3')).toBeInTheDocument();
+    });
+
+    it('filters by usual amount and by flexible', async () => {
+      const user = userEvent.setup();
+      render(<AllowancesPage />);
+      await user.click(screen.getByRole('radio', { name: 'Not set' }));
+      expect(listed()).toHaveLength(2);
+      await user.click(screen.getByRole('radio', { name: 'Flexible' }));
+      expect(listed()).toEqual([expect.stringContaining('Fun money')]);
+    });
+
+    it('offers to clear when nothing matches', async () => {
+      const user = userEvent.setup();
+      render(<AllowancesPage />);
+      await user.type(screen.getByRole('searchbox', { name: 'Search categories' }), 'zebra');
+      expect(screen.getByText('No categories match')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+      expect(listed()).toHaveLength(3);
+      expect(screen.getByRole('searchbox', { name: 'Search categories' })).toHaveValue('');
+    });
+  });
 });

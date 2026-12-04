@@ -1,5 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { EmptyState } from '../../components/EmptyState';
+import { FilterChips } from '../../components/FilterChips';
 import {
   useBillOccurrencesStore,
   useBillsStore,
@@ -11,9 +13,16 @@ import {
 } from '../../data/stores/entityStores';
 import { saveDefaultLimit } from '../../data/stores/spendingActions';
 import { createId } from '../../functions/createId';
+import {
+  filterCategories,
+  isCategoryListNarrowed,
+  NO_CATEGORY_FILTERS,
+  type CategoryFilters,
+} from '../../functions/filterCategories';
 import { listUsedCategoryIds } from '../../functions/listUsedCategoryIds';
 import { todayPlainDate } from '../../functions/plainDate';
 import { CategoryManager } from '../../patterns/CategoryManager';
+import { ListFinder } from '../../patterns/ListFinder';
 import './AllowancesPage.css';
 
 const allRows = <Row,>(byId: Record<string, Row>) => Object.values(byId);
@@ -50,6 +59,11 @@ export function AllowancesPage() {
   const usualAmounts = useUsualAmounts();
   const { save, remove } = useCategoriesStore.getState();
   const today = todayPlainDate();
+  const [filters, setFilters] = useState<CategoryFilters>(NO_CATEGORY_FILTERS);
+  const setFilter = (next: Partial<CategoryFilters>) => setFilters({ ...filters, ...next });
+  const clearFilters = () => setFilters(NO_CATEGORY_FILTERS);
+  const isNarrowed = isCategoryListNarrowed(filters);
+  const visible = filterCategories(categories, filters, usualAmounts);
 
   const handleAdd = async (name: string, usualAmountCents?: number | null, flexible = false) => {
     const id = createId();
@@ -65,8 +79,48 @@ export function AllowancesPage() {
         can suggest trimming it when a paycheck runs short. To change just one paycheck, use the
         Spending tab on the Paycheck page.
       </p>
+      <ListFinder
+        searchLabel="Search categories"
+        placeholder="Search categories"
+        search={filters.search}
+        onSearchChange={(search) => setFilter({ search })}
+        shownCount={visible.length}
+        totalCount={categories.length}
+        isNarrowed={isNarrowed}
+        onClear={clearFilters}
+      >
+        <FilterChips
+          label="Usual amount"
+          isLabelVisible
+          value={filters.usualAmount}
+          onChange={(usualAmount) => setFilter({ usualAmount })}
+          options={[
+            { id: 'all', label: 'All' },
+            { id: 'set', label: 'Set' },
+            { id: 'notSet', label: 'Not set' },
+          ]}
+        />
+        <FilterChips
+          label="Type"
+          isLabelVisible
+          value={filters.flexibility}
+          onChange={(flexibility) => setFilter({ flexibility })}
+          options={[
+            { id: 'all', label: 'All' },
+            { id: 'flexible', label: 'Flexible' },
+            { id: 'mustHave', label: 'Must-have' },
+          ]}
+        />
+      </ListFinder>
       <CategoryManager
         categories={categories}
+        visibleIds={isNarrowed ? new Set(visible.map((category) => category.id)) : undefined}
+        emptyState={
+          <EmptyState
+            title="No categories match"
+            message="Try a different search, or clear the filters."
+          />
+        }
         usedCategoryIds={usedCategoryIds}
         usualAmounts={usualAmounts}
         onAdd={(name, usualAmountCents, flexible) =>

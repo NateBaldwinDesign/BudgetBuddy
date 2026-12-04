@@ -185,4 +185,32 @@ describe('CategoryManager', () => {
       expect(props.onAdd).toHaveBeenCalledWith('Dates', undefined, true);
     });
   });
+
+  describe('showing only some categories', () => {
+    it('lists only the visible ones, active and archived', () => {
+      setup({ visibleIds: new Set(['pets', 'old']) });
+      const active = screen.getByRole('list', { name: 'Categories' });
+      expect(within(active).queryByText('Gas')).not.toBeInTheDocument();
+      expect(within(active).getByText('Pets')).toBeInTheDocument();
+      expect(screen.getByRole('list', { name: 'Archived categories' })).toHaveTextContent(
+        'Old stuff',
+      );
+    });
+
+    it('shows the empty state instead of the lists when none are visible', () => {
+      setup({ visibleIds: new Set(), emptyState: <p>Nothing matches</p> });
+      expect(screen.getByText('Nothing matches')).toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Categories' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Archived categories' })).not.toBeInTheDocument();
+    });
+
+    it('still catches a duplicate name among hidden categories', async () => {
+      const props = setup({ visibleIds: new Set(['pets']) });
+      await userEvent.click(screen.getByRole('button', { name: 'Add a category' }));
+      const dialog = screen.getByRole('dialog', { name: 'Add a category' });
+      await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'gas');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect(props.onAdd).not.toHaveBeenCalled();
+    });
+  });
 });

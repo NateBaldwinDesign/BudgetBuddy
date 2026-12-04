@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { ListRow } from '../../components/ListRow';
@@ -28,6 +28,10 @@ export interface CategoryManagerProps {
   onSetUsualAmount?: (category: Category, amountCents: number | null) => void;
   /** Giving this shows and edits whether a category is flexible (trimmed first when money is short). */
   onSetFlexible?: (category: Category, flexible: boolean) => void;
+  /** Only these categories are listed (e.g. search results). All are listed when left out. */
+  visibleIds?: ReadonlySet<string>;
+  /** Shown instead of the lists when `visibleIds` leaves nothing to show. */
+  emptyState?: ReactNode;
 }
 
 type Editing = { mode: 'add' } | { mode: 'edit'; category: Category } | null;
@@ -45,6 +49,8 @@ export function CategoryManager({
   usualAmounts,
   onSetUsualAmount,
   onSetFlexible,
+  visibleIds,
+  emptyState,
 }: CategoryManagerProps) {
   const [editing, setEditing] = useState<Editing>(null);
   const [name, setName] = useState('');
@@ -52,8 +58,11 @@ export function CategoryManager({
   const [flexible, setFlexible] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const active = categories.filter((category) => !category.archived).sort(byName);
-  const archived = categories.filter((category) => category.archived).sort(byName);
+  const shown = visibleIds
+    ? categories.filter((category) => visibleIds.has(category.id))
+    : categories;
+  const active = shown.filter((category) => !category.archived).sort(byName);
+  const archived = shown.filter((category) => category.archived).sort(byName);
   const current = editing?.mode === 'edit' ? editing.category : null;
   const isUsed = current ? usedCategoryIds.has(current.id) : false;
 
@@ -107,17 +116,21 @@ export function CategoryManager({
         <Plus aria-hidden="true" size={20} /> Add a category
       </Button>
 
-      <ul className="category-manager__list" aria-label="Categories">
-        {active.map((category) => (
-          <ListRow
-            key={category.id}
-            title={category.name}
-            subtitle={subtitle(category)}
-            end={usualAmountText(category.id)}
-            onPress={() => open({ mode: 'edit', category })}
-          />
-        ))}
-      </ul>
+      {shown.length === 0 && emptyState}
+
+      {active.length > 0 && (
+        <ul className="category-manager__list" aria-label="Categories">
+          {active.map((category) => (
+            <ListRow
+              key={category.id}
+              title={category.name}
+              subtitle={subtitle(category)}
+              end={usualAmountText(category.id)}
+              onPress={() => open({ mode: 'edit', category })}
+            />
+          ))}
+        </ul>
+      )}
 
       {archived.length > 0 && (
         <section
