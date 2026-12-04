@@ -136,6 +136,23 @@ describe('push', () => {
     expect(sheetCategories()).toHaveLength(1);
   });
 
+  it('adds columns the app needs at the end of an older sheet’s header row', async () => {
+    const [headers] = client.tab(spreadsheetId, 'Money Locations');
+    const oldHeaders = (headers as string[]).filter((header) => header !== 'Pay Period');
+    client.tab(spreadsheetId, 'Money Locations')[0] = oldHeaders;
+    await saveEntity(
+      'moneyLocations',
+      { id: 'loc1', nickname: 'Cash', balanceCents: 500, periodId: 'pay-2026-11-20' },
+      { ...NATE, database },
+    );
+    await engine().push();
+
+    const [newHeaders, row] = client.tab(spreadsheetId, 'Money Locations');
+    expect(newHeaders).toEqual([...oldHeaders, 'Pay Period']);
+    const result = cellsToRow('moneyLocations', newHeaders as string[], row ?? []);
+    expect(result).toMatchObject({ ok: true, row: { periodId: 'pay-2026-11-20' } });
+  });
+
   it('writes readable helper columns such as the category name', async () => {
     await save({ id: 'cat1', name: 'Gas' });
     await saveEntity(

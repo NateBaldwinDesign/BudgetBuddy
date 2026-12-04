@@ -90,6 +90,21 @@ export function createSyncEngine({
     );
   }
 
+  /** Sheets made by an older version may lack newer columns; add them at the end of the header row. */
+  async function addMissingColumns(tabs: Map<EntityName, LoadedTab | undefined>): Promise<void> {
+    const writes: RowWrite[] = [];
+    for (const [entity, tab] of tabs) {
+      if (!tab) continue;
+      const missing = SHEET_TABS[entity].columns
+        .map((column) => column.header)
+        .filter((header) => !tab.headers.includes(header));
+      if (missing.length === 0) continue;
+      tab.headers = [...tab.headers, ...missing];
+      writes.push({ tab: SHEET_TABS[entity].title, rowNumber: 1, cells: tab.headers });
+    }
+    if (writes.length > 0) await client.writeRows(spreadsheetId, writes);
+  }
+
   async function buildContext(): Promise<SheetContext> {
     const categories = await database.categories.toArray();
     return {
@@ -103,6 +118,7 @@ export function createSyncEngine({
     const entries = await database.outbox.orderBy('seq').toArray();
     if (entries.length === 0) return { sent: 0, conflicts: 0 };
     const tabs = await loadTabs([...new Set(entries.map((entry) => entry.entity))]);
+    await addMissingColumns(tabs);
     const context = await buildContext();
     const writes: RowWrite[] = [];
     const appends = new Map<string, unknown[][]>();

@@ -52,7 +52,9 @@ beforeEach(async () => {
     },
   });
   useMoneyLocationsStore.setState({
-    byId: { loc1: { ...meta, id: 'loc1', nickname: 'Checking', balanceCents: 100 } },
+    byId: {
+      loc1: { ...meta, id: 'loc1', nickname: 'Checking', balanceCents: 100, periodId: null },
+    },
   });
   useSettingsStore.setState({
     byId: { anchorPayday: { ...meta, id: 'anchorPayday', value: '2026-12-04' } },

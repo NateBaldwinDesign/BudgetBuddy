@@ -107,8 +107,14 @@ function seedBudget() {
   });
   useMoneyLocationsStore.setState({
     byId: {
-      checking: { ...meta, id: 'checking', nickname: 'Checking', balanceCents: 150000 },
-      savings: { ...meta, id: 'savings', nickname: 'Savings', balanceCents: 50025 },
+      checking: {
+        ...meta,
+        id: 'checking',
+        nickname: 'Checking',
+        balanceCents: 150000,
+        periodId: null,
+      },
+      savings: { ...meta, id: 'savings', nickname: 'Savings', balanceCents: 50025, periodId: null },
     },
   });
 }

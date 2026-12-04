@@ -14,6 +14,7 @@ const location = {
   id: 'checking',
   nickname: 'Joint checking',
   balanceCents: 154000,
+  periodId: null,
   deleted: false,
   updatedAt: '2026-12-01T00:00:00.000Z',
   updatedBy: 'nate@example.com',

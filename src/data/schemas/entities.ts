@@ -145,6 +145,8 @@ export const SavingsActivitySchema = EntityBaseSchema.extend({
 export const MoneyLocationSchema = EntityBaseSchema.extend({
   nickname: NameSchema,
   balanceCents: CentsSchema,
+  /** null = where our money is now; a pay period id = what it was in that past paycheck. */
+  periodId: IdSchema.nullable().default(null),
 });
 
 /** Key/value app settings shared by both of us (id is the setting name). */

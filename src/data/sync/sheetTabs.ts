@@ -189,6 +189,7 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
   moneyLocations: tab('moneyLocations', 'Money Locations', [
     { header: 'Nickname', field: 'nickname', type: 'text' },
     { header: 'Balance', field: 'balanceCents', type: 'money' },
+    { header: 'Pay Period', field: 'periodId', type: 'text' },
   ]),
   settings: {
     entity: 'settings',

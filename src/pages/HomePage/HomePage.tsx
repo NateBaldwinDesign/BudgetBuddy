@@ -98,7 +98,7 @@ function Dashboard({ today }: { today: PlainDate }) {
   const debts = useDebts();
   const paidByDebt = usePaidByDebt();
   const locations = useMoneyLocationsStore(
-    useShallow((state) => Object.values(state.byId).filter((row) => !row.deleted)),
+    useShallow((state) => Object.values(state.byId).filter((row) => !row.deleted && !row.periodId)),
   );
 
   const overdue = listOverdue(occurrences, today, graceDaysByItemId);

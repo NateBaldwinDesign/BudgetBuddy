@@ -39,3 +39,12 @@ describe('migrateSnapshot', () => {
     expect(() => migrateSnapshot({}, 1, { migrations: {}, toVersion: 2 })).toThrow(/migration/);
   });
 });
+
+describe('version 2', () => {
+  it('marks existing money locations as today’s balances (not a past paycheck)', () => {
+    const v1 = { moneyLocations: [{ id: 'loc1', nickname: 'Cash', balanceCents: 500 }] };
+    expect(migrateSnapshot(v1, 1, { toVersion: 2 }).moneyLocations).toEqual([
+      { id: 'loc1', nickname: 'Cash', balanceCents: 500, periodId: null },
+    ]);
+  });
+});

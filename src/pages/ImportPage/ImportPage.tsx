@@ -46,7 +46,12 @@ export function ImportPage() {
     useShallow((state) => visibleNames(state.byId, (debt) => debt.name)),
   );
   const locationNicknames = useMoneyLocationsStore(
-    useShallow((state) => visibleNames(state.byId, (location) => location.nickname)),
+    useShallow((state) =>
+      visibleNames(
+        Object.fromEntries(Object.entries(state.byId).filter(([, location]) => !location.periodId)),
+        (location) => location.nickname,
+      ),
+    ),
   );
 
   const addTab = (fileName: string, text: string) => {

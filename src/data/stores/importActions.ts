@@ -104,7 +104,9 @@ export async function importFromOldSheets(
   for (const location of choices.locations) {
     const existing = locationsStore
       .list()
-      .find((other) => normalize(other.nickname) === normalize(location.nickname));
+      .find(
+        (other) => !other.periodId && normalize(other.nickname) === normalize(location.nickname),
+      );
     await locationsStore.save(
       existing
         ? { ...existing, balanceCents: location.balanceCents }

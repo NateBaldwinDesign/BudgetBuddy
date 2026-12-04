@@ -13,7 +13,9 @@ import { LocationSheet } from './LocationSheet';
 import './MoneyLocationsPage.css';
 
 export function MoneyLocationsPage() {
-  const locations = useMoneyLocationsStore(useShallow((state) => listVisible(state.byId)));
+  const locations = useMoneyLocationsStore(
+    useShallow((state) => listVisible(state.byId).filter((row) => !row.periodId)),
+  );
   // undefined = closed, null = adding a new place.
   const [editing, setEditing] = useState<MoneyLocation | null | undefined>(undefined);
   const totalCents = locations.reduce((sum, location) => sum + location.balanceCents, 0);

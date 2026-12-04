@@ -6,7 +6,13 @@ export type Snapshot = Record<string, Row[] | undefined>;
 /** migrations[n] converts version n−1 data into version n. */
 export type Migrations = Record<number, (data: Snapshot) => Snapshot>;
 
-export const MIGRATIONS: Migrations = {};
+export const MIGRATIONS: Migrations = {
+  /** Money locations can belong to a past paycheck; existing ones are today's balances. */
+  2: (data) => ({
+    ...data,
+    moneyLocations: data.moneyLocations?.map((row) => ({ periodId: null, ...row })),
+  }),
+};
 
 export function migrateSnapshot(
   data: Snapshot,
