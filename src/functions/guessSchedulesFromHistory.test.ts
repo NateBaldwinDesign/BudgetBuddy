@@ -8,9 +8,11 @@ const row = (company: string, date: string, amountCents = 1000, autoPay = true):
   amountCents,
   autoPay,
   categoryName: 'Misc',
+  isPaid: false,
 });
 const period = (...bills: LegacyBillRow[]): LegacyPeriod => ({
   title: '',
+  payday: null,
   bills,
   limits: [],
   planned: [],

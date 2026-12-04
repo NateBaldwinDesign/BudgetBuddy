@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import sample from '../../tests/fixtures/legacy-period.csv?raw';
+import unlabeled from '../../tests/fixtures/legacy-period-unlabeled.csv?raw';
 import { parseLegacyPeriodCsv } from './parseLegacyPeriodCsv';
 
 describe('parseLegacyPeriodCsv', () => {
@@ -16,6 +17,7 @@ describe('parseLegacyPeriodCsv', () => {
       amountCents: 20_000,
       company: 'Church',
       categoryName: 'Faith',
+      isPaid: true,
     });
     expect(period.bills.find((bill) => bill.company === 'Streaming Co')?.autoPay).toBe(true);
   });
@@ -49,8 +51,8 @@ describe('parseLegacyPeriodCsv', () => {
 
   it('reads MISC rows as planned expenses', () => {
     expect(period.planned).toEqual([
-      { name: 'Date night', categoryName: 'Entertainment', amountCents: 10_000 },
-      { name: 'Thanksgiving', categoryName: 'Tradition', amountCents: 25_000 },
+      { name: 'Date night', categoryName: 'Entertainment', amountCents: 10_000, isPaid: false },
+      { name: 'Thanksgiving', categoryName: 'Tradition', amountCents: 25_000, isPaid: false },
     ]);
   });
 
@@ -70,5 +72,41 @@ describe('parseLegacyPeriodCsv', () => {
     expect(parseLegacyPeriodCsv('hello,world', '2026-12-04').warnings).toEqual([
       'This doesn’t look like a pay-period tab',
     ]);
+  });
+
+  it('reads paid / not paid from TRUE and FALSE', () => {
+    expect(period.bills.find((bill) => bill.company === 'Local Internet')?.isPaid).toBe(false);
+    expect(period.bills.filter((bill) => bill.isPaid)).toHaveLength(5);
+  });
+
+  it('reads the paycheck date from the title', () => {
+    expect(period.payday).toBe('2026-11-20');
+    expect(parseLegacyPeriodCsv('"Nov 6, 2026Paycheck",,', '2026-12-04').payday).toBe('2026-11-06');
+    expect(parseLegacyPeriodCsv('Budget,,', '2026-12-04').payday).toBeNull();
+  });
+
+  describe('a tab without section headings', () => {
+    const older = parseLegacyPeriodCsv(unlabeled, '2026-12-04');
+
+    it('reads check marks as paid and blanks as not paid', () => {
+      expect(older.bills.map((bill) => bill.isPaid)).toEqual([true, false]);
+    });
+
+    it('reads rows followed by “What has been spent” as everyday spending', () => {
+      expect(older.limits).toEqual([
+        { categoryName: 'Groceries', amountCents: 100_000 },
+        { categoryName: 'Gas', amountCents: 25_000 },
+        { categoryName: 'Household needs', amountCents: 50_000 },
+      ]);
+    });
+
+    it('reads the other undated rows as planned expenses, with paid status', () => {
+      expect(older.planned).toEqual([
+        { name: 'Feed Store', categoryName: 'Chicken Feed', amountCents: 25_000, isPaid: true },
+        { name: 'Date night', categoryName: 'Entertainment', amountCents: 20_000, isPaid: false },
+      ]);
+      expect(older.warnings).toEqual([]);
+      expect(older.payday).toBe('2026-10-22');
+    });
   });
 });

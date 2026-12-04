@@ -4,6 +4,7 @@ import type { LegacyPeriod } from './parseLegacyPeriodCsv';
 
 const period = (overrides: Partial<LegacyPeriod>): LegacyPeriod => ({
   title: 'Tab',
+  payday: null,
   bills: [],
   limits: [],
   planned: [],
@@ -20,10 +21,11 @@ const older = period({
       amountCents: 8000,
       company: 'Fiber Co',
       categoryName: 'Internet',
+      isPaid: false,
     },
   ],
   limits: [{ categoryName: 'Groceries', amountCents: 90000 }],
-  planned: [{ name: 'Old trip', categoryName: 'Misc', amountCents: 5000 }],
+  planned: [{ name: 'Old trip', categoryName: 'Misc', amountCents: 5000, isPaid: false }],
   locations: [{ nickname: 'Checking', balanceCents: 100 }],
   warnings: ['Skipped “X”: no amount'],
 });
@@ -35,6 +37,7 @@ const newer = period({
       amountCents: 8000,
       company: 'Fiber Co',
       categoryName: 'Internet',
+      isPaid: false,
     },
     {
       date: '2026-12-10',
@@ -42,10 +45,11 @@ const newer = period({
       amountCents: 2000,
       company: 'Gym',
       categoryName: 'Fitness',
+      isPaid: false,
     },
   ],
   limits: [{ categoryName: 'Groceries', amountCents: 100000 }],
-  planned: [{ name: 'Date night', categoryName: 'Misc', amountCents: 10000 }],
+  planned: [{ name: 'Date night', categoryName: 'Misc', amountCents: 10000, isPaid: false }],
   locations: [{ nickname: 'Checking', balanceCents: 250000 }],
 });
 

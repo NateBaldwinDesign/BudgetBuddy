@@ -69,7 +69,8 @@ export function buildImportReview({
       .filter(
         (other) => `${normalize(other.name)}|${normalize(other.categoryName)}` === base,
       ).length;
-    return { key: `${base}|${repeat}`, ...item };
+    const { name, categoryName, amountCents } = item;
+    return { key: `${base}|${repeat}`, name, categoryName, amountCents };
   });
   const locations = (latest?.locations ?? []).map((location) => ({
     ...location,
