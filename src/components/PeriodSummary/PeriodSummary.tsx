@@ -23,7 +23,7 @@ function describeHealth({ leftAfterBills, freeToSpend }: PeriodTotals) {
     return {
       health: 'short' as Health,
       Icon: CircleAlert,
-      message: `Spending limits are ${formatMoney(-freeToSpend)} more than what’s left.`,
+      message: `Everyday spending is ${formatMoney(-freeToSpend)} more than what’s left.`,
     };
   }
   return { health: 'healthy' as Health, Icon: CheckCircle2, message: 'On track' };
@@ -38,7 +38,7 @@ export function PeriodSummary({ totals, showStatus = true }: PeriodSummaryProps)
   ];
   if (totals.plannedExpenses > 0) rows.push(['Planned expenses', -totals.plannedExpenses]);
   const hasLimits = totals.limitsTotal > 0;
-  if (hasLimits) rows.push(['Spending limits', -totals.limitsTotal]);
+  if (hasLimits) rows.push(['Everyday spending', -totals.limitsTotal]);
 
   return (
     <section className={`period-summary period-summary--${health}`} aria-label="Pay period summary">

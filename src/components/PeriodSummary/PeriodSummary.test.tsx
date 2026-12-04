@@ -20,14 +20,14 @@ describe('PeriodSummary', () => {
     expect(screen.getByText('Left after bills')).toBeInTheDocument();
     expect(screen.getByText('$2,000.00')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('On track');
-    expect(screen.queryByText('Spending limits')).not.toBeInTheDocument();
+    expect(screen.queryByText('Everyday spending')).not.toBeInTheDocument();
   });
 
   it('leads with free-to-spend once there are spending limits, and warns when short', () => {
     render(<PeriodSummary totals={totals({ limitsTotal: 250000, freeToSpend: -50000 })} />);
     expect(screen.getByText('Free to spend')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Spending limits are $500.00 more than what’s left.',
+      'Everyday spending is $500.00 more than what’s left.',
     );
   });
 

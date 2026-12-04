@@ -154,7 +154,7 @@ function Dashboard({ today }: { today: PlainDate }) {
       {limitSummaries.length > 0 && (
         <Section
           id="limits-heading"
-          title="Spending limits"
+          title="Everyday spending"
           action={
             <Button variant="quiet" onPress={() => navigate('/spending')}>
               See spending

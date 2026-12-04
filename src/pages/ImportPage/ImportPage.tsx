@@ -93,9 +93,9 @@ export function ImportPage() {
       <Link href="/more">← More</Link>
       <h1>Import from old sheets</h1>
       <p>
-        Bring in your bills, spending limits, and balances from your old pay-period tabs. Add a few
-        recent tabs so we can guess each bill’s schedule. Nothing is saved until you choose what to
-        import.
+        Bring in your bills, everyday spending, and balances from your old pay-period tabs. Add a
+        few recent tabs so we can guess each bill’s schedule. Nothing is saved until you choose what
+        to import.
       </p>
       <div className="import-page__input">
         <FileDropField

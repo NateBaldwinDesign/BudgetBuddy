@@ -69,7 +69,7 @@ export function LimitsSheet({ isOpen, periodId, onClose }: LimitsSheetProps) {
 
   return (
     <BottomSheet
-      title="Spending limits"
+      title="Everyday spending"
       isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) close();

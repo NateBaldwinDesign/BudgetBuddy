@@ -47,7 +47,7 @@ function WarningLevelFields() {
 
   return (
     <fieldset className="more-page__fieldset">
-      <legend>Spending limit warnings</legend>
+      <legend>Everyday spending warnings</legend>
       {LEVEL_FIELDS.map((field) => (
         <TextField
           key={field.key}

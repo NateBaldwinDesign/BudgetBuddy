@@ -63,7 +63,7 @@ export function buildSummaryRows(input: SummaryInput): string[][] {
         ];
   const limitRows =
     input.limits.length === 0
-      ? [['No spending limits set.']]
+      ? [['No everyday spending set.']]
       : [
           ['Category', 'Limit', 'Spent', 'Left'],
           ...input.limits.map((limit) =>
@@ -87,7 +87,7 @@ export function buildSummaryRows(input: SummaryInput): string[][] {
     ['Money in'],
     ...incomeRows,
     [],
-    ['Spending limits'],
+    ['Everyday spending'],
     ...limitRows,
     [],
     ['Bottom line'],

@@ -66,7 +66,7 @@ describe('SpendingPage', () => {
   it('explains what to do when there are no limits or purchases', () => {
     render(<SpendingPage />);
     expect(screen.getByRole('heading', { name: 'Spending', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('No spending limits yet')).toBeInTheDocument();
+    expect(screen.getByText('No everyday spending yet')).toBeInTheDocument();
     expect(screen.getByText('No purchases in this pay period')).toBeInTheDocument();
   });
 
@@ -76,7 +76,7 @@ describe('SpendingPage', () => {
       byId: { a: purchase('a', 30000, 'Costco'), b: purchase('b', 1000, '') },
     });
     render(<SpendingPage />);
-    const limits = screen.getByRole('region', { name: 'Spending limits' });
+    const limits = screen.getByRole('region', { name: 'Everyday spending' });
     expect(within(limits).getByText('$310.00 of $400.00')).toBeInTheDocument();
     expect(within(limits).getByText(/Heads up/)).toBeInTheDocument();
     const list = screen.getByRole('region', { name: 'Purchases' });
@@ -93,7 +93,7 @@ describe('SpendingPage', () => {
     expect(screen.getByRole('dialog', { name: 'Edit purchase' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await userEvent.click(screen.getByRole('button', { name: 'Edit limits' }));
-    expect(screen.getByRole('dialog', { name: 'Spending limits' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Everyday spending' })).toBeInTheDocument();
   });
 
   it('has the floating button to log a purchase', () => {

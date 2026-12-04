@@ -7,7 +7,8 @@ export function describeImportSummary(summary: ImportSummary): string {
   const parts = [
     summary.bills > 0 && plural(summary.bills, 'bill', 'bills'),
     summary.planned > 0 && plural(summary.planned, 'planned expense', 'planned expenses'),
-    summary.limits > 0 && plural(summary.limits, 'spending limit', 'spending limits'),
+    summary.limits > 0 &&
+      plural(summary.limits, 'everyday spending amount', 'everyday spending amounts'),
     summary.locations > 0 && plural(summary.locations, 'money balance', 'money balances'),
     summary.categories > 0 && plural(summary.categories, 'category', 'categories'),
   ].filter((part): part is string => Boolean(part));

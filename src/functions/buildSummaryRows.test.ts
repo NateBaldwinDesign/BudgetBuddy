@@ -58,7 +58,7 @@ describe('buildSummaryRows', () => {
   });
 
   it('shows each spending limit and what is left of it', () => {
-    expect(after('Spending limits', 3)).toEqual([
+    expect(after('Everyday spending', 3)).toEqual([
       ['Category', 'Limit', 'Spent', 'Left'],
       ['Groceries', '$400.00', '$125.00', '$275.00'],
       ['Misc', 'No limit', '$20.00', ''],
@@ -78,7 +78,7 @@ describe('buildSummaryRows', () => {
     const empty = buildSummaryRows({ ...input, bills: [], income: [], limits: [] });
     const billsAt = empty.findIndex((row) => row[0] === 'Bills');
     expect(empty[billsAt + 1]).toEqual(['No bills this pay period.']);
-    const limitsAt = empty.findIndex((row) => row[0] === 'Spending limits');
-    expect(empty[limitsAt + 1]).toEqual(['No spending limits set.']);
+    const limitsAt = empty.findIndex((row) => row[0] === 'Everyday spending');
+    expect(empty[limitsAt + 1]).toEqual(['No everyday spending set.']);
   });
 });

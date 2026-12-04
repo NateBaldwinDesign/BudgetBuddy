@@ -99,7 +99,7 @@ export function ImportReview({ review, categories, onImport, isPending }: Import
       )}
       {review.limits.length > 0 && (
         <section className="import-review__section" aria-labelledby="import-limits">
-          <h2 id="import-limits">Spending limits</h2>
+          <h2 id="import-limits">Everyday spending</h2>
           <p className="import-review__hint">From your latest tab, used for every paycheck.</p>
           {review.limits.map((limit) => (
             <Checkbox

@@ -171,7 +171,7 @@ describe('HomePage', () => {
     seedBudget();
     render(<HomePage />);
     expect(screen.getByText('$3,000.00')).toBeInTheDocument();
-    const limits = screen.getByRole('region', { name: 'Spending limits' });
+    const limits = screen.getByRole('region', { name: 'Everyday spending' });
     expect(within(limits).getByRole('listitem')).toHaveTextContent('Gas');
     expect(screen.getByText('$2,000.25')).toBeInTheDocument();
   });

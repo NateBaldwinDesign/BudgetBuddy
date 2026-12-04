@@ -45,14 +45,14 @@ export function SpendingPage() {
       )}
       <section className="spending-page__section" aria-labelledby="limits-heading">
         <div className="spending-page__heading-row">
-          <h2 id="limits-heading">Spending limits</h2>
+          <h2 id="limits-heading">Everyday spending</h2>
           <Button variant="quiet" onPress={() => setIsEditingLimits(true)}>
             Edit limits
           </Button>
         </div>
         {summaries.length === 0 ? (
           <EmptyState
-            title="No spending limits yet"
+            title="No everyday spending yet"
             message="Set how much you want to spend on things like groceries and gas each paycheck."
           />
         ) : (
