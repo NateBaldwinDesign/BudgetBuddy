@@ -102,8 +102,9 @@ export const IncomeEntrySchema = EntityBaseSchema.extend({
   name: NameSchema,
   date: PlainDateSchema,
   periodId: IdSchema,
-  expectedCents: NonNegativeCentsSchema,
-  actualCents: NonNegativeCentsSchema.nullable().default(null),
+  /** Below zero only for a shortfall carried over from the last pay period. */
+  expectedCents: CentsSchema,
+  actualCents: CentsSchema.nullable().default(null),
   isReceived: z.boolean().default(false),
   notes: NotesSchema,
 });

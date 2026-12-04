@@ -1,0 +1,93 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePayPeriodsStore, useSavingsGoalsStore } from '../../data/stores/entityStores';
+import { useSyncStatusStore } from '../../data/sync/syncStatusStore';
+import { LeftoverPromptContainer } from './LeftoverPromptContainer';
+
+const actions = vi.hoisted(() => ({
+  calculateLeftover: vi.fn(() => 21200),
+  decideLeftover: vi.fn(),
+}));
+vi.mock('../../data/stores/leftoverActions', () => actions);
+
+const meta = {
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  updatedBy: 'nate@example.com',
+  deleted: false,
+};
+const period = (id: string, startDate: string, endDate: string) => ({
+  ...meta,
+  id,
+  startDate,
+  endDate,
+  leftoverChoice: null,
+  leftoverAmountCents: null,
+  status: 'open' as const,
+});
+
+/** Lets the lazily loaded prompt finish loading, so a hidden prompt is truly hidden. */
+const renderAndSettle = async () => {
+  render(<LeftoverPromptContainer />);
+  await act(() => import('../../views/LeftoverPrompt/LeftoverPrompt'));
+};
+
+describe('LeftoverPromptContainer', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T10:00:00'));
+    useSavingsGoalsStore.setState({
+      byId: {
+        g: {
+          ...meta,
+          id: 'g',
+          name: 'Rainy day',
+          balanceCents: 0,
+          targetCents: null,
+          targetDate: null,
+        },
+      },
+    });
+    useSyncStatusStore.setState({ lastSyncedAt: '2026-12-20T09:00:00.000Z' });
+    usePayPeriodsStore.setState({
+      byId: {
+        a: period('a', '2026-12-04', '2026-12-17'),
+        b: period('b', '2026-12-18', '2026-12-31'),
+      },
+    });
+  });
+
+  it('asks about the period that just ended and saves our choice', async () => {
+    render(<LeftoverPromptContainer />);
+    expect(
+      await screen.findByRole('dialog', { name: 'Dec 4 – Dec 17 is done' }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(actions.decideLeftover).toHaveBeenCalledWith('a', { choice: 'rolled' });
+  });
+
+  it('stays hidden when the other phone already decided', async () => {
+    usePayPeriodsStore.setState((state) => ({
+      byId: {
+        ...state.byId,
+        a: { ...period('a', '2026-12-04', '2026-12-17'), leftoverChoice: 'left' },
+      },
+    }));
+    await renderAndSettle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('waits for the first sync before asking', async () => {
+    useSyncStatusStore.setState({ lastSyncedAt: null });
+    await renderAndSettle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('waits until next time when we close it', async () => {
+    render(<LeftoverPromptContainer />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(actions.decideLeftover).not.toHaveBeenCalled();
+  });
+});

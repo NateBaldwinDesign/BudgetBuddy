@@ -81,6 +81,16 @@ export function MorePage() {
           onPress={() => navigate('/more/categories')}
         />
         <ListRow
+          title="Savings goals"
+          subtitle="Trips, rainy-day funds, and leftover money"
+          onPress={() => navigate('/more/savings')}
+        />
+        <ListRow
+          title="Where our money is"
+          subtitle="Nicknames and balances for checking, savings, and cash"
+          onPress={() => navigate('/more/money')}
+        />
+        <ListRow
           title="Pay calendar"
           subtitle="Paste your employer’s list of paydays"
           onPress={() => navigate('/more/pay-calendar')}

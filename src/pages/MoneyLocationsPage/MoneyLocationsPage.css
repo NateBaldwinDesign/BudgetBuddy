@@ -1,0 +1,21 @@
+.money-locations-page__note {
+  color: var(--color-text-muted);
+}
+
+.money-locations-page__total {
+  margin-block-start: var(--space-region);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.money-locations-page__list {
+  margin: 0;
+  margin-block: var(--space-16) var(--space-32);
+  padding: 0;
+}
+
+.money-locations-page__form {
+  display: grid;
+  gap: var(--space-24);
+}

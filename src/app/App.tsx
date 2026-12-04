@@ -12,8 +12,11 @@ import { useOnlineStatus } from '../functions/useOnlineStatus';
 import { ToastRegion, toastQueue } from '../components/Toast';
 import { AppShell } from '../patterns/AppShell';
 import { describeAutoPay } from './describeAutoPay';
+import { LeftoverPromptContainer } from './LeftoverPromptContainer';
 import { UpdatePromptContainer } from './UpdatePromptContainer';
 
+const SavingsPage = lazy(() => import('../pages/SavingsPage/SavingsPage'));
+const MoneyLocationsPage = lazy(() => import('../pages/MoneyLocationsPage/MoneyLocationsPage'));
 const HomePage = lazy(() => import('../pages/HomePage/HomePage'));
 const PaycheckPage = lazy(() => import('../pages/PaycheckPage/PaycheckPage'));
 const SpendingPage = lazy(() => import('../pages/SpendingPage/SpendingPage'));
@@ -88,6 +91,7 @@ export function App() {
         notice={
           <>
             <UpdatePromptContainer />
+            <LeftoverPromptContainer />
             <ToastRegion />
           </>
         }
@@ -103,6 +107,8 @@ export function App() {
             <Route path="/more/categories" component={CategoriesPage} />
             <Route path="/more/pay-calendar" component={PayCalendarPage} />
             <Route path="/more/import" component={ImportPage} />
+            <Route path="/more/savings" component={SavingsPage} />
+            <Route path="/more/money" component={MoneyLocationsPage} />
             <Route component={NotFoundPage} />
           </Switch>
         </Suspense>

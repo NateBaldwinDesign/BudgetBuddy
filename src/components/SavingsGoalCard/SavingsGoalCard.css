@@ -1,0 +1,42 @@
+.savings-goal-card {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+  padding: var(--space-16);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.savings-goal-card .progress-meter,
+.savings-goal-card__target,
+.savings-goal-card .button {
+  grid-column: 1 / -1;
+}
+
+.savings-goal-card__name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.savings-goal-card__name + .button {
+  grid-column: auto;
+}
+
+.savings-goal-card__balance {
+  grid-column: 1 / -1;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.savings-goal-card__target {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.savings-goal-card--reached .savings-goal-card__target {
+  color: var(--color-success-text);
+}

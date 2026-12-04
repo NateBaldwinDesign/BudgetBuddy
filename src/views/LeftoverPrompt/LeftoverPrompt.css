@@ -1,0 +1,16 @@
+.leftover-prompt {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.leftover-prompt p {
+  margin: 0;
+}
+
+.leftover-prompt__message {
+  font-size: var(--text-lg);
+}
+
+.leftover-prompt__hint {
+  color: var(--color-text-muted);
+}
