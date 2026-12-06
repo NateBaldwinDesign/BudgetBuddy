@@ -9,7 +9,8 @@ import './PurchaseForm.css';
 
 export interface PurchaseFormValues {
   amountCents: number;
-  allowanceId: string;
+  /** null = an unassigned expense. */
+  allowanceId: string | null;
   date: PlainDate;
   note: string;
 }

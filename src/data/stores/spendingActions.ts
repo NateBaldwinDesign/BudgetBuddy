@@ -17,7 +17,8 @@ export interface PurchaseDetails {
   /** Leave out to log a new purchase. */
   id?: string | undefined;
   amountCents: number;
-  allowanceId: string;
+  /** null = an unassigned expense. */
+  allowanceId: string | null;
   date: PlainDate;
   note: string;
 }

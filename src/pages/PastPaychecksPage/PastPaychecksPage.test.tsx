@@ -41,6 +41,7 @@ const bill = (id: string, isPaid: boolean, cents: number) => ({
   paidDate: null,
   paidBy: null,
   locked: false,
+  plannedPayoff: false,
   notes: '',
 });
 

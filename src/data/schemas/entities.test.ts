@@ -6,6 +6,7 @@ import {
   CategorySchema,
   DebtSchema,
   ENTITY_SCHEMAS,
+  MoneyLocationSchema,
   PurchaseSchema,
   ScheduleSchema,
 } from './index';
@@ -128,7 +129,12 @@ describe('entity schemas', () => {
       plannedAmountCents: 7000,
     };
     const parsed = BillOccurrenceSchema.parse(occurrence);
-    expect(parsed).toMatchObject({ isPaid: false, actualAmountCents: null, locked: false });
+    expect(parsed).toMatchObject({
+      isPaid: false,
+      actualAmountCents: null,
+      locked: false,
+      plannedPayoff: false,
+    });
     expect(BillOccurrenceSchema.safeParse({ ...occurrence, dueDate: '12/08/2026' }).success).toBe(
       false,
     );
@@ -144,6 +150,18 @@ describe('entity schemas', () => {
     };
     expect(PurchaseSchema.safeParse(purchase).success).toBe(true);
     expect(PurchaseSchema.safeParse({ ...purchase, amountCents: 0 }).success).toBe(false);
+  });
+
+  it('allows a purchase with no allowance (an unassigned expense)', () => {
+    const purchase = { ...base, date: '2026-12-05', periodId: 'p1', amountCents: 4512 };
+    expect(PurchaseSchema.parse(purchase).allowanceId).toBeNull();
+  });
+
+  it('counts a money location toward the budget unless told otherwise', () => {
+    expect(
+      MoneyLocationSchema.parse({ ...base, nickname: 'Checking', balanceCents: 100 })
+        .countsTowardBudget,
+    ).toBe(true);
   });
 
   it('has a schema for every stored entity', () => {

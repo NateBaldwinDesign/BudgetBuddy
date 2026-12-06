@@ -6,7 +6,7 @@ interface CategoryLike {
   deleted?: boolean;
 }
 interface SpendingRowLike {
-  allowanceId: string;
+  allowanceId: string | null;
   deleted?: boolean;
 }
 
@@ -30,7 +30,9 @@ export function createAllowancesFromCategories(
   limits: readonly SpendingRowLike[],
 ): AllowanceFromCategory[] {
   const usedIds = new Set(
-    [...purchases, ...limits].filter((row) => !row.deleted).map((row) => row.allowanceId),
+    [...purchases, ...limits]
+      .filter((row) => !row.deleted)
+      .flatMap((row) => (row.allowanceId ? [row.allowanceId] : [])),
   );
   return categories
     .filter((category) => !category.deleted && (usedIds.has(category.id) || category.flexible))

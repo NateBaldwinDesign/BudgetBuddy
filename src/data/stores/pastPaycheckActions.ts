@@ -217,6 +217,7 @@ async function importOnePaycheck({ period, tab }: PastPaycheckChoice): Promise<v
       // Unpaid rows stay unpaid: auto-pay won't mark them paid later.
       paidBy: row.isPaid ? null : PAID_BY_UNDONE,
       locked: true,
+      plannedPayoff: false,
       notes: '',
     };
     await occurrencesStore.save(occurrence);

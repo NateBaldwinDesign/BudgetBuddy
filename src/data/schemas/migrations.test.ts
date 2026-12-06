@@ -103,3 +103,28 @@ describe('version 5', () => {
     expect(v5.debts).toEqual([{ id: 'd1', name: 'Car loan', paymentUrl: '' }]);
   });
 });
+
+describe('version 6', () => {
+  it('marks no bill as a planned payoff and counts every money location toward the budget', () => {
+    const v6 = migrateSnapshot(
+      {
+        billOccurrences: [{ id: 'o1', name: 'Visa' }],
+        moneyLocations: [{ id: 'm1', nickname: 'Checking', balanceCents: 100, periodId: null }],
+        purchases: [{ id: 'p1', allowanceId: 'groceries', amountCents: 500 }],
+      },
+      5,
+      { toVersion: 6 },
+    );
+    expect(v6.billOccurrences).toEqual([{ id: 'o1', name: 'Visa', plannedPayoff: false }]);
+    expect(v6.moneyLocations).toEqual([
+      {
+        id: 'm1',
+        nickname: 'Checking',
+        balanceCents: 100,
+        periodId: null,
+        countsTowardBudget: true,
+      },
+    ]);
+    expect(v6.purchases).toEqual([{ id: 'p1', allowanceId: 'groceries', amountCents: 500 }]);
+  });
+});

@@ -162,6 +162,7 @@ describe('moveToAllowance', () => {
     paidDate: null,
     paidBy: null,
     locked: false,
+    plannedPayoff: false,
     notes: '',
     ...extra,
   });

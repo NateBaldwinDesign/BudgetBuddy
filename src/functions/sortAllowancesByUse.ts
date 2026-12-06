@@ -9,7 +9,7 @@ export function sortAllowancesByUse<Row extends AllowanceFields>(
 ): Row[] {
   const uses = new Map<string, number>();
   for (const purchase of purchases) {
-    if (!purchase.deleted)
+    if (!purchase.deleted && purchase.allowanceId)
       uses.set(purchase.allowanceId, (uses.get(purchase.allowanceId) ?? 0) + 1);
   }
   return allowances

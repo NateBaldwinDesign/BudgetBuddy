@@ -64,6 +64,7 @@ describe('buildCurrentSummaryRows', () => {
           paidDate: null,
           paidBy: null,
           locked: false,
+          plannedPayoff: false,
           notes: '',
         },
         gone: { ...meta, id: 'gone', deleted: true } as never,

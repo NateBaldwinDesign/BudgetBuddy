@@ -177,6 +177,7 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
     { header: 'Paid By', field: 'paidBy', type: 'text' },
     { header: 'Locked', field: 'locked', type: 'boolean' },
     { header: 'Notes', field: 'notes', type: 'text' },
+    { header: 'Payoff Planned?', field: 'plannedPayoff', type: 'boolean' },
   ]),
   incomeEntries: tab('incomeEntries', 'Income Received', [
     { header: 'Source ID', field: 'sourceId', type: 'text' },
@@ -237,6 +238,7 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
     { header: 'Nickname', field: 'nickname', type: 'text' },
     { header: 'Balance', field: 'balanceCents', type: 'money' },
     { header: 'Pay Period', field: 'periodId', type: 'text' },
+    { header: 'Counts Toward Budget?', field: 'countsTowardBudget', type: 'boolean' },
   ]),
   settings: {
     entity: 'settings',

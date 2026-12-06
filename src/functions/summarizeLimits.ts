@@ -29,7 +29,7 @@ export function summarizeLimits({
   const limitByAllowance = listLimitsForPeriod(limits, periodId);
   const usedByAllowance = new Map<string, number>();
   for (const purchase of purchases) {
-    if (purchase.deleted || purchase.periodId !== periodId) continue;
+    if (purchase.deleted || purchase.periodId !== periodId || !purchase.allowanceId) continue;
     usedByAllowance.set(
       purchase.allowanceId,
       (usedByAllowance.get(purchase.allowanceId) ?? 0) + purchase.amountCents,

@@ -55,6 +55,15 @@ export const MIGRATIONS: Migrations = {
     bills: data.bills?.map((row) => ({ paymentUrl: '', ...row })),
     debts: data.debts?.map((row) => ({ paymentUrl: '', ...row })),
   }),
+  /**
+   * Bills can be marked as a planned payoff, and money locations can be left out of the bank
+   * check. Purchases may now have no allowance (no change to existing rows).
+   */
+  6: (data) => ({
+    ...data,
+    billOccurrences: data.billOccurrences?.map((row) => ({ plannedPayoff: false, ...row })),
+    moneyLocations: data.moneyLocations?.map((row) => ({ countsTowardBudget: true, ...row })),
+  }),
 };
 
 export function migrateSnapshot(

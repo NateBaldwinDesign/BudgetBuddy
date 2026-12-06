@@ -35,8 +35,10 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
     .filter((purchase) => !purchase.deleted && purchase.periodId === periodId)
     .sort((a, b) => b.date.localeCompare(a.date));
   const total = purchases.reduce((sum, purchase) => sum + purchase.amountCents, 0);
-  const nameOf = (allowanceId: string) =>
-    allowances.find((allowance) => allowance.id === allowanceId)?.name ?? 'Other';
+  const nameOf = (allowanceId: string | null) =>
+    allowanceId === null
+      ? 'Unassigned expense'
+      : (allowances.find((allowance) => allowance.id === allowanceId)?.name ?? 'Other');
   const editing = purchases.find((purchase) => purchase.id === editingId) ?? null;
 
   return (

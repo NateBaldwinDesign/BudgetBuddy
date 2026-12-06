@@ -105,6 +105,8 @@ export const BillOccurrenceSchema = EntityBaseSchema.extend({
   /** Set when a balancing suggestion is accepted, so it isn't moved again unasked. */
   locked: z.boolean().default(false),
   notes: NotesSchema,
+  /** We plan to pay this off, so it leaves money out for this paycheck only (still listed). */
+  plannedPayoff: z.boolean().default(false),
 });
 
 /** One expected or one-off income payment. */
@@ -124,7 +126,8 @@ export const IncomeEntrySchema = EntityBaseSchema.extend({
 export const PurchaseSchema = EntityBaseSchema.extend({
   date: PlainDateSchema,
   amountCents: PositiveCentsSchema,
-  allowanceId: IdSchema,
+  /** null = an unassigned expense (not part of any allowance). */
+  allowanceId: IdSchema.nullable().default(null),
   periodId: IdSchema,
   note: z.string().default(''),
   /** Email of who logged it (updatedBy changes on later edits). */
@@ -159,6 +162,8 @@ export const MoneyLocationSchema = EntityBaseSchema.extend({
   balanceCents: CentsSchema,
   /** null = where our money is now; a pay period id = what it was in that past paycheck. */
   periodId: IdSchema.nullable().default(null),
+  /** Counted in the "extra or behind" bank check on the Paycheck page. */
+  countsTowardBudget: z.boolean().default(true),
 });
 
 /** Key/value app settings shared by both of us (id is the setting name). */

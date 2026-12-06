@@ -31,7 +31,9 @@ function useUsedAllowanceIds(): Set<string> {
   return useMemo(
     () =>
       new Set(
-        [...purchases, ...limits].filter((row) => !row.deleted).map((row) => row.allowanceId),
+        [...purchases, ...limits]
+          .filter((row) => !row.deleted)
+          .flatMap((row) => (row.allowanceId ? [row.allowanceId] : [])),
       ),
     [purchases, limits],
   );

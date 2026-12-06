@@ -29,6 +29,7 @@ const occurrence = (id: string, itemId: string, plannedAmountCents: number, peri
   paidDate: null,
   paidBy: null,
   locked: false,
+  plannedPayoff: false,
   notes: '',
 });
 

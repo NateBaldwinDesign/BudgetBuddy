@@ -35,6 +35,7 @@ const occurrence = (dueDate: string, extra: Partial<BillOccurrence> = {}): BillO
   paidDate: null,
   paidBy: null,
   locked: false,
+  plannedPayoff: false,
   notes: '',
   deleted: false,
   updatedAt: '2026-12-01T00:00:00.000Z',

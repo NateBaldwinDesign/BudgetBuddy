@@ -82,6 +82,7 @@ describe('DebtsSection', () => {
           paidDate: '2026-12-10',
           paidBy: 'nate@example.com',
           locked: false,
+          plannedPayoff: false,
           notes: '',
         },
       },

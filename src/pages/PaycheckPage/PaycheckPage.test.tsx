@@ -89,13 +89,21 @@ describe('PaycheckPage', () => {
   it('shows where our money was for a past paycheck with saved balances', async () => {
     useMoneyLocationsStore.setState({
       byId: {
-        now: { ...meta, id: 'now', nickname: 'Checking', balanceCents: 100, periodId: null },
+        now: {
+          ...meta,
+          id: 'now',
+          nickname: 'Checking',
+          balanceCents: 100,
+          periodId: null,
+          countsTowardBudget: true,
+        },
         old: {
           ...meta,
           id: 'old',
           nickname: 'Savings',
           balanceCents: 30025,
           periodId: 'pay-2026-12-04',
+          countsTowardBudget: true,
         },
       },
     });

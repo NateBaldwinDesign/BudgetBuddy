@@ -44,6 +44,7 @@ const occurrence = (id: string, extra: Partial<BillOccurrence>): BillOccurrence 
   paidDate: null,
   paidBy: null,
   locked: false,
+  plannedPayoff: false,
   notes: '',
   ...extra,
 });

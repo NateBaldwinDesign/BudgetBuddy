@@ -52,6 +52,7 @@ const occurrence = (id: string, dueDate: string, extra: Partial<BillOccurrence> 
   paidDate: null,
   paidBy: null,
   locked: false,
+  plannedPayoff: false,
   notes: '',
   ...extra,
 });
@@ -116,8 +117,16 @@ function seedBudget() {
         nickname: 'Checking',
         balanceCents: 150000,
         periodId: null,
+        countsTowardBudget: true,
       },
-      savings: { ...meta, id: 'savings', nickname: 'Savings', balanceCents: 50025, periodId: null },
+      savings: {
+        ...meta,
+        id: 'savings',
+        nickname: 'Savings',
+        balanceCents: 50025,
+        periodId: null,
+        countsTowardBudget: true,
+      },
     },
   });
 }

@@ -19,6 +19,7 @@ const occurrence: BillOccurrence = {
   paidDate: null,
   paidBy: null,
   locked: false,
+  plannedPayoff: false,
   notes: '',
   updatedAt: '2026-12-01T00:00:00.000Z',
   updatedBy: 'nate@example.com',

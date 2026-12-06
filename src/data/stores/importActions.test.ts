@@ -59,7 +59,14 @@ beforeEach(async () => {
   });
   useMoneyLocationsStore.setState({
     byId: {
-      loc1: { ...meta, id: 'loc1', nickname: 'Checking', balanceCents: 100, periodId: null },
+      loc1: {
+        ...meta,
+        id: 'loc1',
+        nickname: 'Checking',
+        balanceCents: 100,
+        periodId: null,
+        countsTowardBudget: true,
+      },
     },
   });
   useSettingsStore.setState({
