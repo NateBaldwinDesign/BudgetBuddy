@@ -71,6 +71,11 @@ export function PeriodSummary({ totals, showStatus = true }: PeriodSummaryProps)
           >
             <dt>{label}</dt>
             <dd>{formatMoney(cents)}</dd>
+            {label === 'Money in' && totals.incomeNotReceived > 0 && (
+              <p className="period-summary__note">
+                Includes {formatMoney(totals.incomeNotReceived)} not received yet
+              </p>
+            )}
           </div>
         ))}
       </dl>

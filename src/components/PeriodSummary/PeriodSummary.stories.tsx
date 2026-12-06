@@ -3,6 +3,7 @@ import { PeriodSummary } from './PeriodSummary';
 
 const healthy = {
   incomeIn: 320000,
+  incomeNotReceived: 0,
   billsPlanned: 142500,
   billsPaid: 60000,
   plannedExpenses: 0,
@@ -32,5 +33,8 @@ export const Negative: Story = {
   args: {
     totals: { ...healthy, billsPlanned: 340000, leftAfterBills: -20000, freeToSpend: -20000 },
   },
+};
+export const MoneyNotReceivedYet: Story = {
+  args: { totals: { ...healthy, incomeNotReceived: 160000 } },
 };
 export const WithoutStatus: Story = { args: { showStatus: false } };

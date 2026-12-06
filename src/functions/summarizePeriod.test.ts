@@ -15,8 +15,8 @@ describe('summarizePeriod', () => {
   it('adds up income, bills, planned expenses, and limits', () => {
     const summary = summarizePeriod({
       income: [
-        { expectedCents: 320000, actualCents: null },
-        { expectedCents: 0, actualCents: 5000 },
+        { expectedCents: 320000, actualCents: null, isReceived: true },
+        { expectedCents: 0, actualCents: 5000, isReceived: true },
       ],
       occurrences: [bill(7500), bill(20000, { itemId: 'gift' })],
       plannedExpenseItemIds: new Set(['gift']),
@@ -24,6 +24,7 @@ describe('summarizePeriod', () => {
     });
     expect(summary).toEqual({
       incomeIn: 325000,
+      incomeNotReceived: 0,
       billsPlanned: 7500,
       billsPaid: 0,
       plannedExpenses: 20000,
@@ -35,7 +36,7 @@ describe('summarizePeriod', () => {
 
   it('uses the actual amount instead of the planned one once it is known', () => {
     const summary = summarizePeriod({
-      income: [{ expectedCents: 10000, actualCents: null }],
+      income: [{ expectedCents: 10000, actualCents: null, isReceived: true }],
       occurrences: [bill(7500, { actual: 8200, isPaid: true }), bill(1000)],
       plannedExpenseItemIds: new Set(),
       limitsTotalCents: 0,
@@ -54,5 +55,20 @@ describe('summarizePeriod', () => {
     });
     expect(summary.leftAfterBills).toBe(-5000);
     expect(summary.freeToSpend).toBe(-6000);
+  });
+
+  it('adds up money that is expected but not received yet (ignoring shortfalls)', () => {
+    const summary = summarizePeriod({
+      income: [
+        { expectedCents: 320000, actualCents: null, isReceived: false },
+        { expectedCents: 5000, actualCents: 5200, isReceived: true },
+        { expectedCents: 10000, actualCents: null, isReceived: false },
+        { expectedCents: -3000, actualCents: null, isReceived: false },
+      ],
+      occurrences: [],
+      plannedExpenseItemIds: new Set(),
+      limitsTotalCents: 0,
+    });
+    expect(summary.incomeNotReceived).toBe(330000);
   });
 });

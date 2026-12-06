@@ -1,7 +1,7 @@
 import type { BillOccurrence, IncomeEntry } from '../data/schemas';
 
 export interface SummarizePeriodInput {
-  income: readonly Pick<IncomeEntry, 'expectedCents' | 'actualCents'>[];
+  income: readonly Pick<IncomeEntry, 'expectedCents' | 'actualCents' | 'isReceived'>[];
   occurrences: readonly Pick<
     BillOccurrence,
     'itemId' | 'plannedAmountCents' | 'actualAmountCents' | 'isPaid'
@@ -13,6 +13,8 @@ export interface SummarizePeriodInput {
 
 export interface PeriodTotals {
   incomeIn: number;
+  /** Part of money in that hasn't arrived yet (expected, not marked received). */
+  incomeNotReceived: number;
   billsPlanned: number;
   billsPaid: number;
   plannedExpenses: number;
@@ -32,6 +34,10 @@ export function summarizePeriod({
     (sum, entry) => sum + (entry.actualCents ?? entry.expectedCents),
     0,
   );
+  const incomeNotReceived = income.reduce((sum, entry) => {
+    const amount = entry.actualCents ?? entry.expectedCents;
+    return entry.isReceived || amount <= 0 ? sum : sum + amount;
+  }, 0);
   let billsPlanned = 0;
   let billsPaid = 0;
   let plannedExpenses = 0;
@@ -44,6 +50,7 @@ export function summarizePeriod({
   const leftAfterBills = incomeIn - billsPlanned - plannedExpenses;
   return {
     incomeIn,
+    incomeNotReceived,
     billsPlanned,
     billsPaid,
     plannedExpenses,

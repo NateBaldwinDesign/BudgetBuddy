@@ -76,6 +76,21 @@ describe('PaycheckPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('On track');
   });
 
+  it('marks each payment as received or expected, and notes money not received yet', () => {
+    useIncomeEntriesStore.setState({
+      byId: {
+        [paycheck.id]: paycheck,
+        bonus: { ...paycheck, id: 'bonus', name: 'Bonus', expectedCents: 5000, isReceived: true },
+      },
+    });
+    renderMoneyIn();
+    const moneyIn = screen.getByRole('region', { name: 'Money in' });
+    const [first, second] = within(moneyIn).getAllByRole('listitem');
+    expect(first).toHaveTextContent(/Nate paycheck.*Expected/);
+    expect(second).toHaveTextContent(/Bonus.*Received/);
+    expect(screen.getByText('Includes $3,200.00 not received yet')).toBeInTheDocument();
+  });
+
   it('opens on a pay period another page asked for, once', () => {
     requestPeriod('pay-2026-12-04');
     const { unmount } = renderMoneyIn();

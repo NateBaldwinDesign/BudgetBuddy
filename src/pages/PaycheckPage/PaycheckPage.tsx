@@ -5,6 +5,7 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { ListRow } from '../../components/ListRow';
+import { Badge } from '../../components/Badge';
 import { PeriodSummary } from '../../components/PeriodSummary';
 import { PeriodSwitcher } from '../../components/PeriodSwitcher';
 import { Tabs } from '../../components/Tabs';
@@ -127,7 +128,14 @@ export function PaycheckPage() {
                       <ListRow
                         key={entry.id}
                         title={entry.name}
-                        subtitle={`${formatShortDate(entry.date)} · ${INCOME_SOURCE_LABELS[entry.source]}${entry.isReceived ? ' · Received' : ''}`}
+                        subtitle={
+                          <>
+                            {`${formatShortDate(entry.date)} · ${INCOME_SOURCE_LABELS[entry.source]} `}
+                            <Badge tone={entry.isReceived ? 'success' : 'neutral'}>
+                              {entry.isReceived ? 'Received' : 'Expected'}
+                            </Badge>
+                          </>
+                        }
                         end={formatMoney(amountOf(entry))}
                         onPress={() => setEditingId(entry.id)}
                       />

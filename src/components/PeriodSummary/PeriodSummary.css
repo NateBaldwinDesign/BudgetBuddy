@@ -60,12 +60,20 @@
 
 .period-summary__row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-16);
 }
 
 .period-summary__row dt {
   color: var(--color-text-muted);
+}
+
+.period-summary__note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .period-summary__row dd {

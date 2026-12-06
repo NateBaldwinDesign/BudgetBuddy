@@ -5,6 +5,7 @@ import { PeriodSummary } from './PeriodSummary';
 
 const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
   incomeIn: 320000,
+  incomeNotReceived: 0,
   billsPlanned: 120000,
   billsPaid: 0,
   plannedExpenses: 0,
@@ -55,5 +56,12 @@ describe('PeriodSummary', () => {
   it('can hide the status line', () => {
     render(<PeriodSummary totals={totals({})} showStatus={false} />);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('says how much money in has not arrived yet', () => {
+    const { rerender } = render(<PeriodSummary totals={totals()} />);
+    expect(screen.queryByText(/not received yet/)).not.toBeInTheDocument();
+    rerender(<PeriodSummary totals={totals({ incomeNotReceived: 160000 })} />);
+    expect(screen.getByText('Includes $1,600.00 not received yet')).toBeInTheDocument();
   });
 });
