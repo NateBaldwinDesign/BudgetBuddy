@@ -16,7 +16,7 @@ describe('BillForm', () => {
     const onSubmit = vi.fn();
     renderForm({ onSubmit });
     await userEvent.type(screen.getByLabelText('Name'), 'Internet');
-    await userEvent.type(screen.getByLabelText('Amount'), '75');
+    await userEvent.type(screen.getByLabelText('Amount'), '7500');
     await userEvent.click(screen.getByRole('switch', { name: 'Auto-pay' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSubmit).toHaveBeenCalledWith({
@@ -102,10 +102,10 @@ describe('BillForm', () => {
       expect(screen.queryByRole('radio', { name: 'Bill' })).not.toBeInTheDocument();
       expect(screen.queryByRole('switch', { name: /amount changes/ })).not.toBeInTheDocument();
       await userEvent.type(screen.getByLabelText('Name'), 'Car loan');
-      await userEvent.type(screen.getByLabelText('Balance owed'), '10000');
+      await userEvent.type(screen.getByLabelText('Balance owed'), '1000000');
       await userEvent.type(screen.getByLabelText('Interest rate (APR %)'), '6.5');
-      await userEvent.type(screen.getByLabelText('Minimum payment'), '300');
-      await userEvent.type(screen.getByLabelText('Planned payment'), '400');
+      await userEvent.type(screen.getByLabelText('Minimum payment'), '30000');
+      await userEvent.type(screen.getByLabelText('Planned payment'), '40000');
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
       expect(onSubmit).toHaveBeenCalledWith({
         name: 'Car loan',
@@ -127,10 +127,10 @@ describe('BillForm', () => {
       const onSubmit = vi.fn();
       renderDebt(onSubmit);
       await userEvent.type(screen.getByLabelText('Name'), 'Card');
-      await userEvent.type(screen.getByLabelText('Balance owed'), '2000');
+      await userEvent.type(screen.getByLabelText('Balance owed'), '200000');
       await userEvent.type(screen.getByLabelText('Interest rate (APR %)'), '24');
-      await userEvent.type(screen.getByLabelText('Minimum payment'), '50');
-      await userEvent.type(screen.getByLabelText('Planned payment'), '25');
+      await userEvent.type(screen.getByLabelText('Minimum payment'), '5000');
+      await userEvent.type(screen.getByLabelText('Planned payment'), '2500');
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
       expect(
         screen.getByText('Planned payment is less than the minimum ($50.00)'),

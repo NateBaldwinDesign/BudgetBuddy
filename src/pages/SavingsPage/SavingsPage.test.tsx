@@ -38,7 +38,7 @@ describe('SavingsPage', () => {
     render(<SavingsPage />);
     await user.click(screen.getAllByRole('button', { name: 'Add a goal' })[0] as HTMLElement);
     await user.type(screen.getByRole('textbox', { name: /Name/ }), 'Rainy day');
-    await user.type(screen.getByRole('textbox', { name: /Saved so far/ }), '50');
+    await user.type(screen.getByRole('textbox', { name: /Saved so far/ }), '5000');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(actions.saveSavingsGoal).toHaveBeenCalledWith({
       name: 'Rainy day',
@@ -54,7 +54,7 @@ describe('SavingsPage', () => {
     render(<SavingsPage />);
     await user.click(screen.getByRole('button', { name: 'Add or take out money for Beach trip' }));
     await user.click(screen.getByRole('radio', { name: 'Take out' }));
-    await user.type(screen.getByRole('textbox', { name: /Amount/ }), '20');
+    await user.type(screen.getByRole('textbox', { name: /Amount/ }), '2000');
     await user.type(screen.getByRole('textbox', { name: /Note/ }), 'Snacks');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(actions.addSavingsActivity).toHaveBeenCalledWith(

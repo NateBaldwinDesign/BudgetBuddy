@@ -22,3 +22,4 @@ export const Filled: Story = { args: { start: 8999 } };
 export const WithHelp: Story = { args: { description: 'Best guess is fine for estimated bills' } };
 export const Error: Story = { args: { errorMessage: 'Please add an amount' } };
 export const Disabled: Story = { args: { start: 8999, isDisabled: true } };
+export const AllowNegative: Story = { args: { start: -2500, allowNegative: true } };

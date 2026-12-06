@@ -29,7 +29,7 @@ describe('SetupWizard', () => {
 
     await heading('Your paycheck');
     expect(screen.getByLabelText(/Next payday/)).toHaveValue('2026-12-04');
-    await userEvent.type(screen.getByRole('textbox', { name: /Paycheck amount/ }), '3,200');
+    await userEvent.type(screen.getByRole('textbox', { name: /Paycheck amount/ }), '3,20000');
     await userEvent.click(screen.getByRole('button', { name: 'Create our budget' }));
     expect(props.onStartNew).toHaveBeenCalledWith({
       nextPayday: '2026-12-04',

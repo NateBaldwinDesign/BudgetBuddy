@@ -100,10 +100,10 @@ describe('DebtsSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add debt' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Student loan');
-    await userEvent.type(within(dialog).getByLabelText('Balance owed'), '5000');
+    await userEvent.type(within(dialog).getByLabelText('Balance owed'), '500000');
     await userEvent.type(within(dialog).getByLabelText('Interest rate (APR %)'), '4');
-    await userEvent.type(within(dialog).getByLabelText('Minimum payment'), '100');
-    await userEvent.type(within(dialog).getByLabelText('Planned payment'), '150');
+    await userEvent.type(within(dialog).getByLabelText('Minimum payment'), '10000');
+    await userEvent.type(within(dialog).getByLabelText('Planned payment'), '15000');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add debt' }));
     expect(actions.saveDebt).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -123,7 +123,7 @@ describe('DebtsSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit Car loan' }));
     const planned = within(screen.getByRole('dialog')).getByLabelText('Planned payment');
     await userEvent.clear(planned);
-    await userEvent.type(planned, '600');
+    await userEvent.type(planned, '60000');
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(actions.saveDebt).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole('button', { name: 'Update future payments' }));

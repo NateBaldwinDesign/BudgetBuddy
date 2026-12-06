@@ -50,7 +50,7 @@ describe('IncomePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add income' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Bakery');
-    await userEvent.type(within(dialog).getByLabelText('Usual amount'), '50');
+    await userEvent.type(within(dialog).getByLabelText('Usual amount'), '5000');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add income' }));
     expect(actions.saveIncomeSource).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Bakery', amountCents: 5000, active: true }),

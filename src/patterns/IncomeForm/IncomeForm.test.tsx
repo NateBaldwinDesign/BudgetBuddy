@@ -8,7 +8,7 @@ describe('IncomeForm', () => {
     const onSubmit = vi.fn();
     render(<IncomeForm mode="recurring" today="2026-12-04" onSubmit={onSubmit} />);
     await userEvent.type(screen.getByLabelText('Name'), 'Nate paycheck');
-    await userEvent.type(screen.getByLabelText('Usual amount'), '3200');
+    await userEvent.type(screen.getByLabelText('Usual amount'), '320000');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({

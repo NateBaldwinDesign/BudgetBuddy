@@ -1,0 +1,9 @@
+.money-field {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.money-field > :first-child {
+  justify-self: stretch;
+}

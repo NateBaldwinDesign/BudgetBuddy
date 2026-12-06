@@ -50,7 +50,7 @@ describe('DebtPayoffPlanner', () => {
     renderPlanner();
     const field = screen.getByLabelText('Try a payment');
     await userEvent.clear(field);
-    await userEvent.type(field, '1000');
+    await userEvent.type(field, '100000');
     await userEvent.tab();
 
     expect(screen.getByRole('status')).toHaveTextContent(/Paid off by Jul 2027 · 8 payments/);

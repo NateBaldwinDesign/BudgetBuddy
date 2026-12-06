@@ -80,7 +80,7 @@ describe('BillsSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add bill' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Trash');
-    await userEvent.type(within(dialog).getByLabelText('Amount'), '30');
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '3000');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add bill' }));
     expect(actions.saveBill).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Trash', amountCents: 3000, categoryId: 'cat-internet' }),
@@ -94,7 +94,7 @@ describe('BillsSection', () => {
     await userEvent.click(screen.getByRole('button', { name: /Internet/ }));
     const amount = within(screen.getByRole('dialog')).getByLabelText('Amount');
     await userEvent.clear(amount);
-    await userEvent.type(amount, '80');
+    await userEvent.type(amount, '8000');
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(actions.saveBill).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole('button', { name: 'Keep them as they are' }));

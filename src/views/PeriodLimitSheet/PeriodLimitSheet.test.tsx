@@ -47,7 +47,7 @@ describe('PeriodLimitSheet', () => {
     expect(screen.getByText(/Only changes the Dec 18 paycheck/)).toBeInTheDocument();
     expect(amountField()).toHaveValue('400.00');
     await userEvent.clear(amountField());
-    await userEvent.type(amountField(), '450');
+    await userEvent.type(amountField(), '45000');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(actions.saveSpendingLimit).toHaveBeenCalledWith('food', PERIOD, 45000);
     expect(onClose).toHaveBeenCalled();
@@ -66,7 +66,7 @@ describe('PeriodLimitSheet', () => {
     setLimits(limit(null, 40000), limit(PERIOD, 30000));
     renderSheet();
     await userEvent.clear(amountField());
-    await userEvent.type(amountField(), '400');
+    await userEvent.type(amountField(), '40000');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(actions.saveSpendingLimit).toHaveBeenCalledWith('food', PERIOD, null);
   });

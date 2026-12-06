@@ -54,7 +54,7 @@ describe('PurchaseSheet', () => {
     // Gas has been used before, so it comes first; "Unassigned" is always last.
     const chips = screen.getAllByRole('radio');
     expect(chips.map((chip) => chip.textContent)).toEqual(['Gas', 'Groceries', 'Unassigned']);
-    await userEvent.type(screen.getByLabelText('Amount'), '12');
+    await userEvent.type(screen.getByLabelText('Amount'), '1200');
     await userEvent.click(screen.getByRole('radio', { name: 'Groceries' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
     expect(actions.savePurchase).toHaveBeenCalledWith({

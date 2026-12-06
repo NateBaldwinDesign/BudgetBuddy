@@ -51,7 +51,7 @@ export function CarryoverSheet({
         </p>
         <MoneyField
           label="Amount from last paycheck"
-          description="Use a minus sign if you were short."
+          description="Tap “Make negative” if you were short."
           valueCents={cents}
           onChange={setCents}
           allowNegative

@@ -27,33 +27,56 @@ function Harness({
 
 describe('MoneyField', () => {
   it.each([
-    ['$1,000', 100000, '1,000.00'],
-    ['1000.5', 100050, '1,000.50'],
-    ['12', 1200, '12.00'],
-  ])('reads "%s" as %i cents and tidies it to "%s"', async (typed, cents, tidy) => {
+    ['1', 1, '0.01'],
+    ['452', 452, '4.52'],
+    ['100000', 100000, '1,000.00'],
+    ['$12.50', 1250, '12.50'],
+  ])('fills in from the cents: "%s" is %i cents, shown as "%s"', async (typed, cents, shown) => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const input = screen.getByRole('textbox', { name: 'Amount' });
     await userEvent.type(input, typed);
     expect(onChange).toHaveBeenLastCalledWith(cents);
-    await userEvent.tab();
-    expect(input).toHaveValue(tidy);
+    expect(input).toHaveValue(shown);
   });
 
-  it('explains when the text is not an amount', async () => {
+  it('opens the number pad on phones', () => {
     render(<Harness onChange={vi.fn()} />);
-    await userEvent.type(screen.getByRole('textbox', { name: 'Amount' }), '12.3.4');
-    await userEvent.tab();
-    expect(screen.getByText('Enter an amount like 12.50')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveAttribute('inputmode', 'numeric');
   });
 
-  it('refuses negative amounts unless allowed', async () => {
+  it('backs out one digit at a time, then empties', async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const input = screen.getByRole('textbox', { name: 'Amount' });
+    await userEvent.type(input, '452{Backspace}');
+    expect(input).toHaveValue('0.45');
+    await userEvent.type(input, '{Backspace}{Backspace}');
+    expect(input).toHaveValue('');
+    expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('ignores a minus sign unless negatives are allowed', async () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     await userEvent.type(screen.getByRole('textbox', { name: 'Amount' }), '-5');
-    await userEvent.tab();
-    expect(onChange).not.toHaveBeenCalledWith(-500);
-    expect(screen.getByText('Enter an amount of zero or more')).toBeInTheDocument();
+    expect(onChange).toHaveBeenLastCalledWith(5);
+    expect(screen.queryByRole('button', { name: 'Make negative' })).not.toBeInTheDocument();
+  });
+
+  it('can be made negative with a button or a minus sign', async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} allowNegative />);
+    const input = screen.getByRole('textbox', { name: 'Amount' });
+    await userEvent.type(input, '2000');
+    await userEvent.click(screen.getByRole('button', { name: 'Make negative' }));
+    expect(onChange).toHaveBeenLastCalledWith(-2000);
+    expect(input).toHaveValue('-20.00');
+    await userEvent.click(screen.getByRole('button', { name: 'Make positive' }));
+    expect(onChange).toHaveBeenLastCalledWith(2000);
+    await userEvent.clear(input);
+    await userEvent.type(input, '-5');
+    expect(onChange).toHaveBeenLastCalledWith(-5);
   });
 
   it('reports empty as null', async () => {

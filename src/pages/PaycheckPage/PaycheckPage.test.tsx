@@ -191,7 +191,7 @@ describe('PaycheckPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Fix amount' }));
     const field = screen.getByRole('textbox', { name: /Amount from last paycheck/ });
     await userEvent.clear(field);
-    await userEvent.type(field, '-20');
+    await userEvent.type(field, '-2000');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() =>
       expect(usePayPeriodsStore.getState().byId[current.id]?.carryoverCents).toBe(-2000),
@@ -227,7 +227,7 @@ describe('PaycheckPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add one-off income' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Venmo from Mom');
-    await userEvent.type(within(dialog).getByLabelText('Amount'), '25');
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '2500');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add income' }));
     expect(actions.addOneOffIncome).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Venmo from Mom', date: '2026-12-20', amountCents: 2500 }),

@@ -78,7 +78,7 @@ describe('AllowanceManager', () => {
     await userEvent.click(screen.getByRole('option', { name: 'Credit cards' }));
     await userEvent.type(
       within(dialog).getByRole('textbox', { name: 'Usual amount each paycheck' }),
-      '50',
+      '5000',
     );
     await userEvent.click(within(dialog).getByRole('switch', { name: 'Flexible' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { formatMoney } from '../../functions/formatMoney';
-import { parseMoneyInput } from '../../functions/parseMoneyInput';
+import { Button } from '../Button';
 import { TextField } from '../TextField';
+import './MoneyField.css';
 
 export interface MoneyFieldProps {
   label: string;
@@ -12,57 +13,82 @@ export interface MoneyFieldProps {
   errorMessage?: string;
   isRequired?: boolean;
   isDisabled?: boolean;
-  /** Allow amounts below zero (refunds, adjustments). */
+  /** Allow amounts below zero (refunds, adjustments). Adds a "Make negative" button. */
   allowNegative?: boolean;
 }
 
-const toText = (cents: number | null) =>
-  cents === null ? '' : formatMoney(cents).replace('$', '');
+/** Up to $999,999,999.99. */
+const MAX_DIGITS = 11;
 
-/** A dollar amount input. Accepts "$1,000", "1000.5", etc. and tidies the text when you leave the field. */
+const toText = (cents: number | null, isNegative = false) => {
+  if (cents === null) return isNegative ? '-' : '';
+  const text = formatMoney(Math.abs(cents)).replace('$', '');
+  return cents < 0 || isNegative ? `-${text}` : text;
+};
+
+/**
+ * A dollar amount input that fills in from the cents, like a banking app:
+ * typing "452" shows 4.52 and "1" shows 0.01. No decimal point needed.
+ */
 export function MoneyField({
   valueCents,
   onChange,
-  errorMessage,
   allowNegative = false,
+  isDisabled,
   ...props
 }: MoneyFieldProps) {
   const [text, setText] = useState(() => toText(valueCents));
-  const [typingError, setTypingError] = useState<string | null>(null);
   const [lastValue, setLastValue] = useState(valueCents);
   if (valueCents !== lastValue) {
     setLastValue(valueCents);
     setText(toText(valueCents));
   }
+  const isNegative = text.startsWith('-');
 
-  const handleChange = (next: string) => {
-    setText(next);
-    setTypingError(null);
-    const cents = next.trim() === '' ? null : parseMoneyInput(next);
-    if (cents === null && next.trim() !== '') return;
-    if (cents !== null && cents < 0 && !allowNegative) return;
+  const report = (cents: number | null, negative: boolean) => {
+    setText(toText(cents, negative));
     setLastValue(cents);
     onChange(cents);
   };
 
-  const handleBlur = () => {
-    if (text.trim() === '') return;
-    const cents = parseMoneyInput(text);
-    if (cents === null) setTypingError('Enter an amount like 12.50');
-    else if (cents < 0 && !allowNegative) setTypingError('Enter an amount of zero or more');
-    else setText(toText(cents));
+  const handleChange = (next: string) => {
+    const digits = next.replace(/\D/g, '').replace(/^0+/, '');
+    if (digits.length > MAX_DIGITS) return;
+    const negative = allowNegative && next.includes('-');
+    const isDeleting = next.length < text.length;
+    if (digits === '' && (isDeleting || !/\d/.test(next))) {
+      report(null, negative && !isDeleting);
+      return;
+    }
+    const cents = Number(digits);
+    report(negative && cents > 0 ? -cents : cents, negative);
   };
 
-  return (
+  const flipSign = () => {
+    if (valueCents === null || valueCents === 0) setText(isNegative ? '' : '-');
+    else report(-valueCents, !isNegative);
+  };
+
+  const field = (
     <TextField
       {...props}
+      isDisabled={isDisabled}
       prefix="$"
-      inputMode="decimal"
+      placeholder="0.00"
+      inputMode="numeric"
       autoComplete="off"
       value={text}
       onChange={handleChange}
-      onBlur={handleBlur}
-      errorMessage={typingError ?? errorMessage}
     />
+  );
+
+  if (!allowNegative) return field;
+  return (
+    <div className="money-field">
+      {field}
+      <Button variant="quiet" isDisabled={isDisabled} onPress={flipSign}>
+        {isNegative ? 'Make positive' : 'Make negative'}
+      </Button>
+    </div>
   );
 }

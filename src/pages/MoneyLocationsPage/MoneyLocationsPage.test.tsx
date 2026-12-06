@@ -39,7 +39,7 @@ describe('MoneyLocationsPage', () => {
     render(<MoneyLocationsPage />);
     await user.click(screen.getByRole('button', { name: 'Add a place' }));
     await user.type(screen.getByRole('textbox', { name: /Nickname/ }), 'Cash jar');
-    await user.type(screen.getByRole('textbox', { name: /Balance/ }), '40');
+    await user.type(screen.getByRole('textbox', { name: /Balance/ }), '4000');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(actions.saveMoneyLocation).toHaveBeenCalledWith({
       nickname: 'Cash jar',
@@ -53,7 +53,7 @@ describe('MoneyLocationsPage', () => {
     await user.click(screen.getByRole('button', { name: /Joint checking/ }));
     const balance = screen.getByRole('textbox', { name: /Balance/ });
     await user.clear(balance);
-    await user.type(balance, '1200');
+    await user.type(balance, '120000');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(actions.saveMoneyLocation).toHaveBeenCalledWith({
       id: 'checking',

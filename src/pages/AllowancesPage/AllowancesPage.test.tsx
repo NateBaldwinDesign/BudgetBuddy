@@ -78,7 +78,7 @@ describe('AllowancesPage', () => {
     await user.click(screen.getByRole('button', { name: /Gas/ }));
     const field = screen.getByRole('textbox', { name: 'Usual amount each paycheck' });
     await user.clear(field);
-    await user.type(field, '150');
+    await user.type(field, '15000');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(actions.saveDefaultLimit).toHaveBeenCalledWith('a1', 15000, '2026-12-20');
     expect(save).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe('AllowancesPage', () => {
     render(<AllowancesPage />);
     await user.click(screen.getByRole('button', { name: 'Add an allowance' }));
     await user.type(screen.getByRole('textbox', { name: /Name/ }), 'Pets');
-    await user.type(screen.getByRole('textbox', { name: 'Usual amount each paycheck' }), '50');
+    await user.type(screen.getByRole('textbox', { name: 'Usual amount each paycheck' }), '5000');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Pets', categoryId: null, flexible: false }),
