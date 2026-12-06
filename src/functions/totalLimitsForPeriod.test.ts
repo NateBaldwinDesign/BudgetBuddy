@@ -45,4 +45,12 @@ describe('monthly allowances', () => {
     expect(totalLimitsForPeriod(limits, 'jan2', plan)).toBe(10000);
     expect(totalLimitsForPeriod(limits, 'feb1', plan)).toBe(60000);
   });
+
+  it('puts the whole amount on the chosen paycheck of the month', () => {
+    const limits = [limit('food', 60000)];
+    const onSecond = { ...plan, paycheckById: new Map([['food', 'second' as const]]) };
+    expect(totalLimitsForPeriod(limits, 'jan1', onSecond)).toBe(0);
+    expect(totalLimitsForPeriod(limits, 'jan2', onSecond)).toBe(60000);
+    expect(totalLimitsForPeriod(limits, 'jan3', onSecond)).toBe(0);
+  });
 });

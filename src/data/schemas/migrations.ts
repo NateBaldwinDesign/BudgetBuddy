@@ -74,6 +74,11 @@ export const MIGRATIONS: Migrations = {
     ...data,
     allowances: data.allowances?.map((row) => ({ frequency: 'paycheck', ...row })),
   }),
+  /** Monthly allowances can go on one paycheck of the month; existing ones stay split. */
+  9: (data) => ({
+    ...data,
+    allowances: data.allowances?.map((row) => ({ monthPaycheck: 'split', ...row })),
+  }),
 };
 
 export function migrateSnapshot(

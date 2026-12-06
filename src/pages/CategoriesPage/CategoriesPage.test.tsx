@@ -39,6 +39,7 @@ describe('CategoriesPage', () => {
           categoryId: 'cards',
           flexible: false,
           frequency: 'paycheck',
+          monthPaycheck: 'split',
           archived: false,
         },
       },

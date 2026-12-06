@@ -1,5 +1,5 @@
 import type { SpendingLimit } from '../data/schemas';
-import { listMonthPeriodIds, splitEvenly, type MonthlyPlan } from './monthlyAllowances';
+import { listMonthPeriodIds, shareForPaycheck, type MonthlyPlan } from './monthlyAllowances';
 
 export type LimitFields = Pick<
   SpendingLimit,
@@ -38,7 +38,7 @@ export function listMonthLimits(
 
 /**
  * Each allowance's limit for a pay period: its own limit if set, otherwise the default.
- * Monthly allowances get their share of the month's amount, split evenly across its paychecks.
+ * Monthly allowances get their share of the month's amount (see shareForPaycheck).
  */
 export function listLimitsForPeriod(
   limits: readonly LimitFields[],
@@ -51,7 +51,8 @@ export function listLimitsForPeriod(
   const monthIds = listMonthPeriodIds(plan.periods, periodId);
   const index = Math.max(0, monthIds.indexOf(periodId));
   for (const [allowanceId, monthCents] of listMonthLimits(limits, periodId, plan)) {
-    byAllowance.set(allowanceId, splitEvenly(monthCents, monthIds.length)[index] ?? 0);
+    const paycheck = plan.paycheckById?.get(allowanceId) ?? 'split';
+    byAllowance.set(allowanceId, shareForPaycheck(monthCents, monthIds.length, index, paycheck));
   }
   return byAllowance;
 }

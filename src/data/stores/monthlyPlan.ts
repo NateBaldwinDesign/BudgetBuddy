@@ -15,6 +15,9 @@ function buildPlan(
         .map((allowance) => allowance.id),
     ),
     periods: listVisible(periodsById),
+    paycheckById: new Map(
+      listVisible(allowancesById).map((allowance) => [allowance.id, allowance.monthPaycheck]),
+    ),
   };
 }
 

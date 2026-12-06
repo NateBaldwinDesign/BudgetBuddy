@@ -225,6 +225,12 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
         type: 'choice',
         choices: { paycheck: 'Paycheck', month: 'Month' },
       },
+      {
+        header: 'Month Paycheck',
+        field: 'monthPaycheck',
+        type: 'choice',
+        choices: { split: 'Split', first: '1st', second: '2nd' },
+      },
     ]),
     createIfMissing: true,
   },

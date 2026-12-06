@@ -6,10 +6,15 @@ export interface PeriodStart {
   startDate: PlainDate;
 }
 
+/** Which paycheck of the month a monthly allowance goes on, or split across all of them. */
+export type MonthPaycheck = 'split' | 'first' | 'second';
+
 /** Which allowances are set per month, and the paychecks used to group them into months. */
 export interface MonthlyPlan {
   monthlyIds: ReadonlySet<string>;
   periods: readonly PeriodStart[];
+  /** Missing allowances are split evenly. */
+  paycheckById?: ReadonlyMap<string, MonthPaycheck>;
 }
 
 /** The paychecks that start in the same month as this one, oldest first. */
@@ -36,4 +41,19 @@ export function splitEvenly(totalCents: number, parts: number): number[] {
   const base = Math.floor(absolute / parts);
   const extra = absolute - base * parts;
   return Array.from({ length: parts }, (_, index) => sign * (base + (index < extra ? 1 : 0)) || 0);
+}
+
+/**
+ * A paycheck's part of a monthly amount. "first"/"second" put it all on that paycheck (the last
+ * one, if the month has no second yet); a third paycheck in the month gets nothing.
+ */
+export function shareForPaycheck(
+  monthCents: number,
+  paycheckCount: number,
+  index: number,
+  paycheck: MonthPaycheck,
+): number {
+  if (paycheck === 'split') return splitEvenly(monthCents, paycheckCount)[index] ?? 0;
+  const chosen = Math.min(paycheck === 'first' ? 0 : 1, paycheckCount - 1);
+  return index === chosen ? monthCents : 0;
 }

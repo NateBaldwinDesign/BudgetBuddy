@@ -20,11 +20,36 @@ const FREQUENCY_OPTIONS = [
   { value: 'month', label: 'Each month' },
 ] as const;
 
+type MonthPaycheck = Allowance['monthPaycheck'];
+
+const MONTH_PAYCHECK_OPTIONS = [
+  { value: 'first', label: '1st paycheck' },
+  { value: 'second', label: '2nd paycheck' },
+  { value: 'split', label: 'Split evenly' },
+] as const;
+
+const MONTH_PAYCHECK_HINTS: Record<MonthPaycheck, string> = {
+  first:
+    'The whole amount comes out of the first paycheck each month. In months with three paychecks, the others set none aside.',
+  second:
+    'The whole amount comes out of the second paycheck each month. In months with three paychecks, the others set none aside.',
+  split:
+    'Split evenly across the paychecks that start in each month. In months with three paychecks, each one sets aside a little less.',
+};
+
+const MONTH_PAYCHECK_LABELS: Record<MonthPaycheck, string> = {
+  first: 'Monthly, 1st paycheck',
+  second: 'Monthly, 2nd paycheck',
+  split: 'Monthly',
+};
+
 export interface AllowanceValues {
   name: string;
   categoryId: string | null;
   flexible: boolean;
   frequency: AllowanceFrequency;
+  /** For monthly allowances: which paycheck of the month it comes out of. */
+  monthPaycheck: MonthPaycheck;
   /** Usual amount to spend each paycheck (or each month), or null for none. */
   usualAmountCents: number | null;
 }
@@ -70,6 +95,7 @@ export function AllowanceManager({
   const [usual, setUsual] = useState<number | null>(null);
   const [flexible, setFlexible] = useState(false);
   const [frequency, setFrequency] = useState<AllowanceFrequency>('paycheck');
+  const [monthPaycheck, setMonthPaycheck] = useState<MonthPaycheck>('first');
   const [error, setError] = useState<string | null>(null);
 
   const shown = visibleIds
@@ -94,6 +120,7 @@ export function AllowanceManager({
     setUsual(allowance ? (usualAmounts.get(allowance.id) ?? null) : null);
     setFlexible(allowance?.flexible ?? false);
     setFrequency(allowance?.frequency ?? 'paycheck');
+    setMonthPaycheck(allowance?.monthPaycheck ?? 'first');
     setError(null);
   };
   const close = () => open(null);
@@ -102,7 +129,7 @@ export function AllowanceManager({
     const parts = [
       allowance.categoryId ? categoryName.get(allowance.categoryId) : null,
       allowance.flexible ? 'Flexible' : null,
-      allowance.frequency === 'month' ? 'Monthly' : null,
+      allowance.frequency === 'month' ? MONTH_PAYCHECK_LABELS[allowance.monthPaycheck] : null,
       usedAllowanceIds.has(allowance.id) ? 'In use' : null,
     ].filter(Boolean);
     return parts.length > 0 ? parts.join(' · ') : undefined;
@@ -119,7 +146,14 @@ export function AllowanceManager({
       setError(problem);
       return;
     }
-    const values = { name: name.trim(), categoryId, flexible, frequency, usualAmountCents: usual };
+    const values = {
+      name: name.trim(),
+      categoryId,
+      flexible,
+      frequency,
+      monthPaycheck,
+      usualAmountCents: usual,
+    };
     if (current) onSave(current, values);
     else onAdd(values);
     close();
@@ -179,10 +213,15 @@ export function AllowanceManager({
           onChange={setFrequency}
         />
         {frequency === 'month' && (
-          <p className="allowance-manager__hint">
-            Split evenly across the paychecks that start in each month. In months with three
-            paychecks, each one sets aside a little less.
-          </p>
+          <>
+            <ChoiceGroup
+              label="Which paycheck"
+              options={MONTH_PAYCHECK_OPTIONS}
+              value={monthPaycheck}
+              onChange={setMonthPaycheck}
+            />
+            <p className="allowance-manager__hint">{MONTH_PAYCHECK_HINTS[monthPaycheck]}</p>
+          </>
         )}
         <MoneyField
           label={frequency === 'month' ? 'Usual amount each month' : 'Usual amount each paycheck'}

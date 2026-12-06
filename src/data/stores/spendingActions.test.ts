@@ -148,6 +148,7 @@ describe('saveDefaultLimit', () => {
           categoryId: null,
           flexible: false,
           frequency: 'month',
+          monthPaycheck: 'split',
           archived: false,
         },
       },
@@ -210,6 +211,7 @@ describe('moveToAllowance', () => {
     categoryId: 'fun',
     flexible: true,
     frequency: 'paycheck' as const,
+    monthPaycheck: 'split' as const,
     archived: false,
   };
 

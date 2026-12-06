@@ -16,6 +16,7 @@ const allowance = (id: string, name: string, extra: Partial<Allowance> = {}): Al
   categoryId: null,
   flexible: false,
   frequency: 'paycheck',
+  monthPaycheck: 'split',
   archived: false,
   ...extra,
 });
@@ -88,6 +89,7 @@ describe('AllowanceManager', () => {
       categoryId: 'cards',
       flexible: true,
       frequency: 'paycheck',
+      monthPaycheck: 'first',
       usualAmountCents: 5000,
     });
   });
@@ -102,23 +104,25 @@ describe('AllowanceManager', () => {
       within(dialog).getByRole('textbox', { name: 'Usual amount each month' }),
       '60000',
     );
+    await userEvent.click(within(dialog).getByRole('radio', { name: '2nd paycheck' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(props.onAdd).toHaveBeenCalledWith({
       name: 'Groceries',
       categoryId: null,
       flexible: false,
       frequency: 'month',
+      monthPaycheck: 'second',
       usualAmountCents: 60000,
     });
   });
 
   it('shows a monthly allowance’s usual amount as per month', () => {
     setup({
-      allowances: [allowance('food', 'Groceries', { frequency: 'month' })],
+      allowances: [allowance('food', 'Groceries', { frequency: 'month', monthPaycheck: 'first' })],
       usualAmounts: new Map([['food', 60000]]),
     });
     expect(screen.getByRole('button', { name: /Groceries/ })).toHaveTextContent(
-      'GroceriesMonthly$600.00 a month',
+      'GroceriesMonthly, 1st paycheck$600.00 a month',
     );
   });
 
@@ -140,6 +144,7 @@ describe('AllowanceManager', () => {
       categoryId: null,
       flexible: false,
       frequency: 'paycheck',
+      monthPaycheck: 'first',
       usualAmountCents: null,
     });
   });
@@ -159,6 +164,7 @@ describe('AllowanceManager', () => {
       categoryId: null,
       flexible: false,
       frequency: 'paycheck',
+      monthPaycheck: 'split',
       usualAmountCents: 12000,
     });
   });

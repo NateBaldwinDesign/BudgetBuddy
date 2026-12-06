@@ -146,3 +146,12 @@ describe('version 8', () => {
     expect(v8.allowances).toEqual([{ id: 'food', name: 'Groceries', frequency: 'paycheck' }]);
   });
 });
+
+describe('version 9', () => {
+  it('keeps existing monthly allowances split across the month', () => {
+    const v9 = migrateSnapshot({ allowances: [{ id: 'food', frequency: 'month' }] }, 8, {
+      toVersion: 9,
+    });
+    expect(v9.allowances).toEqual([{ id: 'food', frequency: 'month', monthPaycheck: 'split' }]);
+  });
+});

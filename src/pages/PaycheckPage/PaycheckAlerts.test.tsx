@@ -113,6 +113,7 @@ function seedBudget() {
         categoryId: null,
         flexible: false,
         frequency: 'paycheck',
+        monthPaycheck: 'split',
         archived: false,
       },
     },

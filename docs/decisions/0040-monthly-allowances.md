@@ -15,3 +15,12 @@
 **Data:** Schema version 8 adds `frequency` (`paycheck` | `month`) to allowances, shown in the Allowances sheet tab as a **Per** column (Paycheck / Month).
 
 **Rejected alternative:** Giving the whole monthly amount to the month's first paycheck — simpler, but it makes that paycheck look short and the others look rich.
+
+## Update: choosing the paycheck
+
+A monthly allowance can go entirely on the **1st** or **2nd** paycheck of the month (stored as
+`monthPaycheck`, sheet column "Month Paycheck": 1st / 2nd / Split). In effect this makes it an
+"every other paycheck" allowance that stays anchored to the month. In the 1–2 months a year with
+three paychecks, the extra paycheck sets nothing aside. If a month only has one paycheck so far,
+"2nd" falls back to that one. "Split evenly" is kept as an option. Existing allowances migrate
+to "Split" (schema 9); new monthly allowances start on "1st paycheck".

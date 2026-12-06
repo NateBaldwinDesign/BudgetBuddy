@@ -81,7 +81,8 @@ export function AllowancesPage() {
       fields.name !== allowance.name ||
       fields.categoryId !== allowance.categoryId ||
       fields.flexible !== allowance.flexible ||
-      fields.frequency !== allowance.frequency
+      fields.frequency !== allowance.frequency ||
+      fields.monthPaycheck !== allowance.monthPaycheck
     ) {
       await save({ ...allowance, ...fields });
     }

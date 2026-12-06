@@ -15,6 +15,7 @@ const allowance = (id: string, name: string, extra: Partial<Allowance> = {}): Al
   categoryId: null,
   flexible: false,
   frequency: 'paycheck',
+  monthPaycheck: 'split',
   archived: false,
   ...extra,
 });
@@ -30,7 +31,7 @@ const storyMeta = {
     allowances: [
       allowance('gas', 'Gas', { categoryId: 'car' }),
       allowance('fun', 'Fun money', { flexible: true }),
-      allowance('food', 'Groceries', { frequency: 'month' }),
+      allowance('food', 'Groceries', { frequency: 'month', monthPaycheck: 'first' }),
       allowance('paydown', 'Card paydown', { categoryId: 'cards' }),
       allowance('old', 'Old stuff', { archived: true }),
     ],

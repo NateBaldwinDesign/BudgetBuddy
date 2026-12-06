@@ -27,6 +27,8 @@ export const AllowanceSchema = EntityBaseSchema.extend({
   flexible: z.boolean().default(false),
   /** "month" amounts are split evenly across the paychecks that start in each month. */
   frequency: z.enum(['paycheck', 'month']).default('paycheck'),
+  /** For monthly allowances: the paycheck of the month it goes on, or split across them all. */
+  monthPaycheck: z.enum(['split', 'first', 'second']).default('split'),
   archived: z.boolean().default(false),
 });
 

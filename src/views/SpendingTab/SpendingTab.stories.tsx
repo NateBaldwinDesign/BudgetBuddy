@@ -63,6 +63,7 @@ const setUp = (withData: boolean, incomeCents = 200000) => {
         categoryId: null,
         flexible: false,
         frequency: 'paycheck',
+        monthPaycheck: 'split',
         archived: false,
       },
       fun: {
@@ -72,6 +73,7 @@ const setUp = (withData: boolean, incomeCents = 200000) => {
         categoryId: null,
         flexible: true,
         frequency: 'paycheck',
+        monthPaycheck: 'split',
         archived: false,
       },
     },
