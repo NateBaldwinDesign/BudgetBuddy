@@ -53,4 +53,29 @@ describe('SchedulePicker', () => {
     await userEvent.type(field, '3');
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ every: 3 }));
   });
+
+  it('changes how many months apart, up to 12', async () => {
+    const onChange = vi.fn();
+    render(
+      <Harness
+        start={{ kind: 'everyFewMonths', months: 3, startDate: '2027-01-15' }}
+        onChange={onChange}
+      />,
+    );
+    const field = screen.getByLabelText('Every how many months');
+    await userEvent.clear(field);
+    await userEvent.type(field, '2');
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ months: 2 }));
+    expect(screen.getByText('Every 2 months from Jan 15, 2027')).toBeInTheDocument();
+    await userEvent.type(field, '0');
+    expect(screen.getByText('Enter a number from 1 to 12')).toBeInTheDocument();
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ months: 2 }));
+  });
+
+  it('updates the months box when picking Yearly', async () => {
+    render(<Harness start={{ kind: 'everyFewMonths', months: 2, startDate: '2027-01-15' }} />);
+    await userEvent.click(screen.getByRole('button', { name: /Repeats/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Yearly' }));
+    expect(screen.getByLabelText('Every how many months')).toHaveValue(12);
+  });
 });

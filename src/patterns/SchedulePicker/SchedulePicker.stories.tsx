@@ -24,6 +24,9 @@ export const MonthlyOnDate: Story = { args: { start: { kind: 'monthlyOnDay', day
 export const MonthlyOnWeekday: Story = {
   args: { start: { kind: 'monthlyOnWeekday', weekday: 5, week: 1 } },
 };
+export const EveryFewMonths: Story = {
+  args: { start: { kind: 'everyFewMonths', months: 2, startDate: '2027-01-15' } },
+};
 export const Quarterly: Story = {
   args: { start: { kind: 'everyFewMonths', months: 3, startDate: '2027-01-15' } },
 };

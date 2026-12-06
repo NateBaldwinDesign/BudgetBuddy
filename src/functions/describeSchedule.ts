@@ -42,7 +42,10 @@ export function describeSchedule(schedule: Schedule): string {
     case 'everyFewMonths':
       if (schedule.months === 12)
         return `Yearly on ${format(fromPlainDate(schedule.startDate), 'MMM d')}`;
-      return `${schedule.months === 3 ? 'Quarterly' : 'Twice a year'} from ${longDate(schedule.startDate)}`;
+      if (schedule.months === 3) return `Quarterly from ${longDate(schedule.startDate)}`;
+      if (schedule.months === 6) return `Twice a year from ${longDate(schedule.startDate)}`;
+      if (schedule.months === 1) return `Every month from ${longDate(schedule.startDate)}`;
+      return `Every ${schedule.months} months from ${longDate(schedule.startDate)}`;
     case 'once':
       return `One time on ${longDate(schedule.date)}`;
   }

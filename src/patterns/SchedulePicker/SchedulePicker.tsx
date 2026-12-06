@@ -42,29 +42,44 @@ const WEEKDAY_OPTIONS = [
 
 const toWeek = (value: string) => Number(value) as 1 | 2 | 3 | 4 | -1;
 
-/** A count box that can be cleared while typing; only whole numbers of 1 or more are passed on. */
+/** A count box that can be cleared while typing; only whole numbers in range are passed on. */
 function EveryField({
   label,
   every,
+  max,
   onChange,
 }: {
   label: string;
   every: number;
+  max?: number;
   onChange: (every: number) => void;
 }) {
   const [text, setText] = useState(String(every));
+  const [lastEvery, setLastEvery] = useState(every);
   const parsed = Number.parseInt(text, 10);
+  // Picking "Quarterly" or "Yearly" from the list changes the count from outside.
+  if (every !== lastEvery) {
+    setLastEvery(every);
+    if (parsed !== every) setText(String(every));
+  }
+  const isValid = (count: number) => count >= 1 && (max === undefined || count <= max);
   return (
     <TextField
       label={label}
       type="number"
       inputMode="numeric"
       value={text}
-      errorMessage={parsed >= 1 || text === '' ? undefined : 'Enter 1 or more'}
+      errorMessage={
+        isValid(parsed) || text === ''
+          ? undefined
+          : max === undefined
+            ? 'Enter 1 or more'
+            : `Enter a number from 1 to ${max}`
+      }
       onChange={(next) => {
         setText(next);
         const count = Number.parseInt(next, 10);
-        if (count >= 1) onChange(count);
+        if (isValid(count)) onChange(count);
       }}
     />
   );
@@ -126,11 +141,19 @@ export function SchedulePicker({
         </div>
       )}
       {value.kind === 'everyFewMonths' && (
-        <DateField
-          label="First date"
-          value={value.startDate}
-          onChange={(startDate) => startDate && onChange({ ...value, startDate })}
-        />
+        <>
+          <EveryField
+            label="Every how many months"
+            every={value.months}
+            max={12}
+            onChange={(months) => onChange({ ...value, months })}
+          />
+          <DateField
+            label="First date"
+            value={value.startDate}
+            onChange={(startDate) => startDate && onChange({ ...value, startDate })}
+          />
+        </>
       )}
       {value.kind === 'once' && (
         <DateField

@@ -18,6 +18,14 @@ describe('describeSchedule', () => {
       'Twice a year from Jan 15, 2027',
     ],
     [{ kind: 'everyFewMonths', months: 12, startDate: '2027-11-26' }, 'Yearly on Nov 26'],
+    [
+      { kind: 'everyFewMonths', months: 2, startDate: '2027-01-15' },
+      'Every 2 months from Jan 15, 2027',
+    ],
+    [
+      { kind: 'everyFewMonths', months: 1, startDate: '2027-01-15' },
+      'Every month from Jan 15, 2027',
+    ],
     [{ kind: 'once', date: '2027-03-01' }, 'One time on Mar 1, 2027'],
   ])('describes %o as %j', (schedule, expected) => {
     expect(describeSchedule(schedule)).toBe(expected);

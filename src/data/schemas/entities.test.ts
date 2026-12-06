@@ -24,6 +24,8 @@ describe('ScheduleSchema', () => {
     { kind: 'monthlyOnWeekday', weekday: 5, week: 1 },
     { kind: 'monthlyOnWeekday', weekday: 1, week: -1 },
     { kind: 'everyFewMonths', months: 3, startDate: '2027-01-15' },
+    { kind: 'everyFewMonths', months: 2, startDate: '2027-01-15' },
+    { kind: 'everyFewMonths', months: 5, startDate: '2027-01-15' },
     { kind: 'once', date: '2027-03-01' },
   ])('accepts %o', (schedule) => {
     expect(ScheduleSchema.safeParse(schedule).success).toBe(true);
@@ -33,7 +35,9 @@ describe('ScheduleSchema', () => {
     { kind: 'interval', every: 0, unit: 'week', startDate: '2026-12-04' },
     { kind: 'monthlyOnDay', day: 32 },
     { kind: 'monthlyOnWeekday', weekday: 7, week: 1 },
-    { kind: 'everyFewMonths', months: 5, startDate: '2027-01-15' },
+    { kind: 'everyFewMonths', months: 0, startDate: '2027-01-15' },
+    { kind: 'everyFewMonths', months: 13, startDate: '2027-01-15' },
+    { kind: 'everyFewMonths', months: 1.5, startDate: '2027-01-15' },
     { kind: 'once', date: '2027-02-30' },
     { kind: 'sometimes' },
   ])('rejects %o', (schedule) => {

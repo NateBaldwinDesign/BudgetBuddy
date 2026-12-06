@@ -68,6 +68,20 @@ describe('listScheduleDates', () => {
       ['2027-02-15', '2027-05-15', '2027-08-15', '2027-11-15'],
     ],
     [
+      'every 2 months from the 31st',
+      { kind: 'everyFewMonths', months: 2, startDate: '2026-10-31' },
+      '2026-11-01',
+      '2027-05-31',
+      ['2026-12-31', '2027-02-28', '2027-04-30'],
+    ],
+    [
+      'every 5 months',
+      { kind: 'everyFewMonths', months: 5, startDate: '2026-01-10' },
+      '2026-01-01',
+      '2027-12-31',
+      ['2026-01-10', '2026-06-10', '2026-11-10', '2027-04-10', '2027-09-10'],
+    ],
+    [
       'twice a year from the 31st',
       { kind: 'everyFewMonths', months: 6, startDate: '2026-08-31' },
       '2026-08-01',

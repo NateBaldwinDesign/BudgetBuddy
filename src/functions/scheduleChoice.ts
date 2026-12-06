@@ -6,6 +6,7 @@ export const SCHEDULE_CHOICES = [
   { value: 'days', label: 'Every few days' },
   { value: 'monthlyOnDay', label: 'Monthly on a date' },
   { value: 'monthlyOnWeekday', label: 'Monthly on a weekday' },
+  { value: 'months', label: 'Every few months' },
   { value: 'quarterly', label: 'Quarterly' },
   { value: 'twiceAYear', label: 'Twice a year' },
   { value: 'yearly', label: 'Yearly' },
@@ -13,7 +14,7 @@ export const SCHEDULE_CHOICES = [
 ] as const;
 export type ScheduleChoice = (typeof SCHEDULE_CHOICES)[number]['value'];
 
-const MONTHS_BY_CHOICE = { quarterly: 3, twiceAYear: 6, yearly: 12 } as const;
+const MONTHS_BY_CHOICE = { months: 2, quarterly: 3, twiceAYear: 6, yearly: 12 } as const;
 
 /** Which picker option a saved schedule belongs to. */
 export function getScheduleChoice(schedule: Schedule): ScheduleChoice {
@@ -21,7 +22,10 @@ export function getScheduleChoice(schedule: Schedule): ScheduleChoice {
     case 'interval':
       return schedule.unit === 'week' ? 'weeks' : 'days';
     case 'everyFewMonths':
-      return schedule.months === 3 ? 'quarterly' : schedule.months === 6 ? 'twiceAYear' : 'yearly';
+      if (schedule.months === 3) return 'quarterly';
+      if (schedule.months === 6) return 'twiceAYear';
+      if (schedule.months === 12) return 'yearly';
+      return 'months';
     default:
       return schedule.kind;
   }

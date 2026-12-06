@@ -25,8 +25,8 @@ export const ScheduleSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('everyFewMonths'),
-    /** 3 = quarterly, 6 = twice a year, 12 = yearly. The start date sets the day and month. */
-    months: z.union([z.literal(3), z.literal(6), z.literal(12)]),
+    /** 1–12 months apart (3 = quarterly, 6 = twice a year, 12 = yearly). The start date sets the day and month. */
+    months: z.int().min(1).max(12),
     startDate: PlainDateSchema,
   }),
   z.object({

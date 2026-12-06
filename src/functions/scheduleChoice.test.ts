@@ -12,6 +12,7 @@ describe('getScheduleChoice', () => {
     [{ kind: 'everyFewMonths', months: 3, startDate: '2027-01-15' }, 'quarterly'],
     [{ kind: 'everyFewMonths', months: 6, startDate: '2027-01-15' }, 'twiceAYear'],
     [{ kind: 'everyFewMonths', months: 12, startDate: '2027-01-15' }, 'yearly'],
+    [{ kind: 'everyFewMonths', months: 2, startDate: '2027-01-15' }, 'months'],
     [{ kind: 'once', date: '2027-01-15' }, 'once'],
   ] as const)('maps %o to %s', (schedule, choice) => {
     expect(getScheduleChoice(schedule)).toBe(choice);
@@ -28,6 +29,14 @@ describe('createScheduleForChoice', () => {
     expect(createScheduleForChoice('once', biweekly, '2026-01-01')).toEqual({
       kind: 'once',
       date: '2026-12-04',
+    });
+  });
+
+  it('starts every few months at every 2 months', () => {
+    expect(createScheduleForChoice('months', biweekly, '2026-01-01')).toEqual({
+      kind: 'everyFewMonths',
+      months: 2,
+      startDate: '2026-12-04',
     });
   });
 
