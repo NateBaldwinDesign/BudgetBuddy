@@ -94,6 +94,16 @@ describe('suggestBillBalance', () => {
     expect(earlyMoves).toEqual([]);
   });
 
+  it('leaves out bills planned to be paid off', async () => {
+    const id = 'Mortgage_2027-01-01';
+    const row = occurrence(id);
+    if (!row) throw new Error('missing');
+    await useBillOccurrencesStore.getState().save({ ...row, plannedPayoff: true });
+    const { moves, before } = suggestBillBalance(TODAY);
+    expect(moves.map((move) => move.itemId)).not.toContain(id);
+    expect(before.reduce((sum, total) => sum + total.totalCents, 0)).toBe(150000 + 7500 * 3);
+  });
+
   it('leaves out planned expenses and paid bills', async () => {
     await saveBill(
       bill('Trip', 90000, 5, { type: 'plannedExpense', endDate: '2027-01-05' }),

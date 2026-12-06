@@ -134,6 +134,14 @@ describe('moveOccurrenceToPeriod', () => {
     });
   });
 
+  it('drops a planned payoff, since that was only for the old paycheck', async () => {
+    const row = occurrence('net_2027-01-10');
+    if (!row) throw new Error('missing');
+    await useBillOccurrencesStore.getState().save({ ...row, plannedPayoff: true });
+    await moveOccurrenceToPeriod('net_2027-01-10', 'pay-2026-12-18');
+    expect(occurrence('net_2027-01-10')?.plannedPayoff).toBe(false);
+  });
+
   it('refuses to move a paid bill', async () => {
     await markOccurrencePaid('net_2027-01-10', {}, TODAY);
     const before = occurrence('net_2027-01-10')?.periodId;
@@ -187,6 +195,7 @@ describe('saveOccurrenceDetails', () => {
         paidDate: '2027-01-02',
         dueDate: '2027-01-03',
         notes: 'Company moved it',
+        plannedPayoff: false,
       },
       TODAY,
     );
@@ -200,5 +209,21 @@ describe('saveOccurrenceDetails', () => {
       locked: true,
       notes: 'Company moved it',
     });
+  });
+
+  it('saves a planned payoff for this paycheck', async () => {
+    await saveOccurrenceDetails(
+      'net_2027-01-10',
+      {
+        isPaid: false,
+        actualAmountCents: null,
+        paidDate: null,
+        dueDate: '2027-01-10',
+        notes: '',
+        plannedPayoff: true,
+      },
+      TODAY,
+    );
+    expect(occurrence('net_2027-01-10')?.plannedPayoff).toBe(true);
   });
 });

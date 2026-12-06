@@ -45,7 +45,10 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
   const occurrences = useOccurrencesForPeriod(periodId);
   const autoPayItemIds = useAutoPayItemIds();
   const [filter, setFilter] = useState<OccurrenceFilter>('all');
-  const total = occurrences.reduce((sum, occurrence) => sum + amountOf(occurrence), 0);
+  const total = occurrences.reduce(
+    (sum, occurrence) => (occurrence.plannedPayoff ? sum : sum + amountOf(occurrence)),
+    0,
+  );
   const counts = countOccurrencesByFilter(occurrences, autoPayItemIds);
   const shown = filterOccurrences(occurrences, filter, autoPayItemIds);
   // Bills in a paycheck that has ended stay put, so the history matches what happened.

@@ -76,6 +76,7 @@ function OccurrenceDetailForm({
   const [paidDate, setPaidDate] = useState(occurrence.paidDate ?? today);
   const [dueDate, setDueDate] = useState(occurrence.dueDate);
   const [notes, setNotes] = useState(occurrence.notes);
+  const [plannedPayoff, setPlannedPayoff] = useState(occurrence.plannedPayoff);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -102,6 +103,7 @@ function OccurrenceDetailForm({
       paidDate: isPaid ? paidDate : null,
       dueDate,
       notes,
+      plannedPayoff,
     });
     setIsSaving(false);
     if (problem) setError(problem);
@@ -141,6 +143,16 @@ function OccurrenceDetailForm({
         description={dueDescription}
         errorMessage={dueError}
       />
+      <div>
+        <Switch
+          label="Planning to pay this off"
+          isSelected={plannedPayoff}
+          onChange={setPlannedPayoff}
+        />
+        <p className="occurrence-detail-sheet__hint">
+          Keeps it on the list but leaves it out of this paycheck’s money out.
+        </p>
+      </div>
       <TextField label="Notes (optional)" value={notes} onChange={setNotes} isMultiline />
       {error && (
         <p className="occurrence-detail-sheet__error" role="alert">

@@ -28,6 +28,11 @@ describe('listOverdue', () => {
     ]);
   });
 
+  it('leaves out bills planned to be paid off', () => {
+    const planned = { ...row('card', 'phone', '2026-12-01'), plannedPayoff: true };
+    expect(listOverdue([planned], '2026-12-10', graceDays)).toEqual([]);
+  });
+
   it('counts the last grace day as still safe', () => {
     const [item] = listOverdue([row('w', 'water', '2026-12-05')], '2026-12-10', graceDays);
     expect(item?.isPastGrace).toBe(false);

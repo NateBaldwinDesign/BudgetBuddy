@@ -2,10 +2,11 @@ import type { BillOccurrence, IncomeEntry } from '../data/schemas';
 
 export interface SummarizePeriodInput {
   income: readonly Pick<IncomeEntry, 'expectedCents' | 'actualCents' | 'isReceived'>[];
-  occurrences: readonly Pick<
+  occurrences: readonly (Pick<
     BillOccurrence,
     'itemId' | 'plannedAmountCents' | 'actualAmountCents' | 'isPaid'
-  >[];
+  > &
+    Partial<Pick<BillOccurrence, 'plannedPayoff'>>)[];
   /** Bills that are one-off planned expenses rather than regular bills. */
   plannedExpenseItemIds: ReadonlySet<string>;
   limitsTotalCents: number;
@@ -46,6 +47,8 @@ export function summarizePeriod({
   let billsPaid = 0;
   let plannedExpenses = 0;
   for (const occurrence of occurrences) {
+    // Planned payoffs stay on the list but come from other money, not this paycheck.
+    if (occurrence.plannedPayoff) continue;
     const amount = occurrence.actualAmountCents ?? occurrence.plannedAmountCents;
     if (plannedExpenseItemIds.has(occurrence.itemId)) plannedExpenses += amount;
     else billsPlanned += amount;

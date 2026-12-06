@@ -200,6 +200,7 @@ export function OccurrenceList({
             isOverdue={!occurrence.isPaid && occurrence.dueDate < today}
             isLocked={occurrence.locked}
             isMoved={occurrence.dueDate !== occurrence.originalDueDate}
+            isPayoffPlanned={occurrence.plannedPayoff}
             onPress={() => openDetails(occurrence.id)}
             onTogglePaid={(isPaid) => togglePaid(occurrence, isPaid)}
             actions={rowActions(occurrence)}

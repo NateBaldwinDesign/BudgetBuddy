@@ -67,3 +67,6 @@ export const Moved: Story = {
     },
   },
 };
+export const PayoffPlanned: Story = {
+  args: { occurrence: { ...base, plannedPayoff: true } },
+};

@@ -73,7 +73,9 @@ export async function moveOccurrenceToPeriod(id: string, periodId: string): Prom
   if (!listPeriods().some((period) => period.id === periodId))
     return 'That paycheck no longer exists.';
   if (occurrence.periodId === periodId) return null;
-  await useBillOccurrencesStore.getState().save({ ...occurrence, periodId, locked: true });
+  await useBillOccurrencesStore
+    .getState()
+    .save({ ...occurrence, periodId, locked: true, plannedPayoff: false });
   return null;
 }
 
@@ -112,6 +114,8 @@ export interface OccurrenceDetails {
   paidDate: PlainDate | null;
   dueDate: PlainDate;
   notes: string;
+  /** Paying it off from other money, so it's left out of this paycheck's money out. */
+  plannedPayoff: boolean;
 }
 
 /** Saves everything from the bill details sheet at once. Returns a problem message, or null. */
@@ -138,6 +142,8 @@ export async function saveOccurrenceDetails(
     paidDate: details.isPaid ? (details.paidDate ?? today) : null,
     paidBy,
     notes: details.notes,
+    // A payoff plan is for one paycheck only, so it ends if the bill changes paycheck.
+    plannedPayoff: placed.periodId === occurrence.periodId && details.plannedPayoff,
   });
   return null;
 }

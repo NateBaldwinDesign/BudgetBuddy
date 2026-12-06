@@ -89,4 +89,16 @@ describe('summarizePeriod', () => {
     expect(summary.leftAfterBills).toBe(80000);
     expect(summary.freeToSpend).toBe(45500);
   });
+
+  it('leaves out bills planned to be paid off this paycheck', () => {
+    const summary = summarizePeriod({
+      income: [],
+      occurrences: [bill(5000), { ...bill(90000, { isPaid: true }), plannedPayoff: true }],
+      plannedExpenseItemIds: new Set(),
+      limitsTotalCents: 0,
+      unassignedSpentCents: 0,
+    });
+    expect(summary.billsPlanned).toBe(5000);
+    expect(summary.billsPaid).toBe(0);
+  });
 });

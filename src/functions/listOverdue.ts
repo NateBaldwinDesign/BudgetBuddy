@@ -10,13 +10,15 @@ export interface OverdueItem<Row> {
 }
 
 /** Unpaid bills past their due date, oldest first, with how late they are. */
-export function listOverdue<Row extends { itemId: string; dueDate: PlainDate; isPaid: boolean }>(
+export function listOverdue<
+  Row extends { itemId: string; dueDate: PlainDate; isPaid: boolean; plannedPayoff?: boolean },
+>(
   occurrences: readonly Row[],
   today: PlainDate,
   graceDaysByItemId: Readonly<Record<string, number>>,
 ): OverdueItem<Row>[] {
   return occurrences
-    .filter((row) => !row.isPaid && row.dueDate < today)
+    .filter((row) => !row.isPaid && !row.plannedPayoff && row.dueDate < today)
     .sort((first, second) => first.dueDate.localeCompare(second.dueDate))
     .map((occurrence) => {
       const payBy = latestSafePayDate(

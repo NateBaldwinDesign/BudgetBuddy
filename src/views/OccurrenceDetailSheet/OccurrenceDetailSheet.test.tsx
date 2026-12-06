@@ -73,6 +73,7 @@ describe('OccurrenceDetailSheet', () => {
       paidDate: '2026-12-12',
       dueDate: '2026-12-10',
       notes: '',
+      plannedPayoff: false,
     });
     expect(onClose).toHaveBeenCalled();
   });
@@ -84,6 +85,18 @@ describe('OccurrenceDetailSheet', () => {
     expect(onSave).toHaveBeenCalledWith(
       'power_2026-12-10',
       expect.objectContaining({ isPaid: false, actualAmountCents: null, paidDate: null }),
+    );
+  });
+
+  it('can plan to pay a bill off, taking it out of this paycheck’s money out', async () => {
+    const { onSave } = renderSheet();
+    const toggle = screen.getByRole('switch', { name: 'Planning to pay this off' });
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith(
+      'power_2026-12-10',
+      expect.objectContaining({ plannedPayoff: true }),
     );
   });
 

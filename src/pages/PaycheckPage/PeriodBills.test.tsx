@@ -92,6 +92,19 @@ describe('PeriodBills', () => {
     expect(screen.queryByText('Phone')).not.toBeInTheDocument();
   });
 
+  it('leaves bills planned to be paid off out of the total, but still lists them', () => {
+    const trash = occurrence('b', {
+      name: 'Trash',
+      dueDate: '2026-12-15',
+      plannedAmountCents: 3000,
+      plannedPayoff: true,
+    });
+    useBillOccurrencesStore.setState((state) => ({ byId: { ...state.byId, b: trash } }));
+    renderBills();
+    expect(screen.getByText('$195.00')).toBeInTheDocument();
+    expect(screen.getByText('Payoff planned')).toBeInTheDocument();
+  });
+
   it('flags unpaid bills past their due date as overdue', () => {
     renderBills();
     expect(screen.getAllByText('Overdue')).toHaveLength(1);
