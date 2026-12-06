@@ -9,6 +9,8 @@ const healthy = {
   overagesCents: 0,
   nonBudgetSpendingCents: 0,
   leftInPaycheckCents: 87500,
+  payoffCents: 0,
+  leftIfPaidOffCents: 87500,
 };
 
 const meta = {
@@ -38,6 +40,9 @@ export const WithOveragesAndNonBudgetSpending: Story = {
       leftInPaycheckCents: 66700,
     },
   },
+};
+export const DebtsBeingPaidOff: Story = {
+  args: { totals: { ...healthy, payoffCents: 45000, leftIfPaidOffCents: 132500 } },
 };
 export const WithoutStatus: Story = { args: { showStatus: false } };
 export const BankExtra: Story = {

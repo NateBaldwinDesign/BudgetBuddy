@@ -19,7 +19,7 @@ export interface BillRowProps {
   isLocked?: boolean;
   /** Moved to a different date than its schedule gave it. */
   isMoved?: boolean;
-  /** Marked as being paid off. Only a label; it still counts as a bill. */
+  /** Marked as being paid off. It still counts as a bill. */
   isPayoffPlanned?: boolean;
   onPress?: () => void;
   /** Shows a round "paid" checkbox at the start of the row. */

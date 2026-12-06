@@ -40,6 +40,8 @@ describe('summarizePeriod', () => {
       overagesCents: 16300,
       nonBudgetSpendingCents: 4500,
       leftInPaycheckCents: 129200,
+      payoffCents: 0,
+      leftIfPaidOffCents: 129200,
     });
   });
 
@@ -69,6 +71,17 @@ describe('summarizePeriod', () => {
     const payoff = { ...bill(90000), plannedPayoff: true };
     const totals = summarizePeriod(input({ occurrences: [bill(5000), payoff] }));
     expect(totals.billsCents).toBe(95000);
+  });
+
+  it('adds unpaid payoff bills back for "if debts are paid off"', () => {
+    const payoff = { ...bill(90000, { actual: 80000 }), plannedPayoff: true };
+    const paidPayoff = { ...bill(3000, { isPaid: true }), plannedPayoff: true };
+    const totals = summarizePeriod(
+      input({ income: [paycheck(100000)], occurrences: [bill(5000), payoff, paidPayoff] }),
+    );
+    expect(totals.leftInPaycheckCents).toBe(12000);
+    expect(totals.payoffCents).toBe(80000);
+    expect(totals.leftIfPaidOffCents).toBe(92000);
   });
 
   it('goes below $0 when more goes out than comes in', () => {

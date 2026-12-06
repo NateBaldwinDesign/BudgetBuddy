@@ -94,6 +94,12 @@ export function PeriodSummary({ totals, showStatus = true, bankCheck = null }: P
           >
             <dt>{label}</dt>
             <dd>{formatMoney(cents)}</dd>
+            {isTotal && totals.payoffCents > 0 && (
+              <p className="period-summary__note">
+                If debts are paid off: {formatMoney(totals.leftIfPaidOffCents)} (+
+                {formatMoney(totals.payoffCents)} back)
+              </p>
+            )}
             {label === 'Money in' && totals.incomeNotReceivedCents > 0 && (
               <p className="period-summary__note">
                 Includes {formatMoney(totals.incomeNotReceivedCents)} not received yet

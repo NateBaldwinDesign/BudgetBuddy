@@ -91,7 +91,9 @@ describe('OccurrenceDetailSheet', () => {
   it('can label a bill as being paid off, while it still counts as a bill', async () => {
     const { onSave } = renderSheet();
     expect(
-      screen.getByText('Only a label. It still counts as a bill in this paycheck.'),
+      screen.getByText(
+        'Still counts as a bill. The summary also shows what’s left if it’s paid off.',
+      ),
     ).toBeInTheDocument();
     const toggle = screen.getByRole('switch', { name: 'Planning to pay this off' });
     expect(toggle).not.toBeChecked();

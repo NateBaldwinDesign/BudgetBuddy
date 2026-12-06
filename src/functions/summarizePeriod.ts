@@ -2,7 +2,11 @@ import type { BillOccurrence, IncomeEntry } from '../data/schemas';
 
 export interface SummarizePeriodInput {
   income: readonly Pick<IncomeEntry, 'expectedCents' | 'actualCents' | 'isReceived'>[];
-  occurrences: readonly Pick<BillOccurrence, 'plannedAmountCents' | 'actualAmountCents'>[];
+  occurrences: readonly (Pick<
+    BillOccurrence,
+    'plannedAmountCents' | 'actualAmountCents' | 'isPaid'
+  > &
+    Partial<Pick<BillOccurrence, 'plannedPayoff'>>)[];
   /** Every allowance's amount for this pay period, added up. */
   allowancesCents: number;
   /** Spending beyond each allowance's amount, added up. */
@@ -21,6 +25,10 @@ export interface PeriodTotals {
   overagesCents: number;
   nonBudgetSpendingCents: number;
   leftInPaycheckCents: number;
+  /** Unpaid bills marked "planning to pay this off". */
+  payoffCents: number;
+  /** Left in paycheck if those payoffs happen and the payments aren't needed. */
+  leftIfPaidOffCents: number;
 }
 
 /**
@@ -46,6 +54,15 @@ export function summarizePeriod({
     (sum, occurrence) => sum + (occurrence.actualAmountCents ?? occurrence.plannedAmountCents),
     0,
   );
+  const payoffCents = occurrences.reduce(
+    (sum, occurrence) =>
+      occurrence.plannedPayoff && !occurrence.isPaid
+        ? sum + (occurrence.actualAmountCents ?? occurrence.plannedAmountCents)
+        : sum,
+    0,
+  );
+  const leftInPaycheckCents =
+    incomeInCents - billsCents - allowancesCents - overagesCents - nonBudgetSpendingCents;
   return {
     incomeInCents,
     incomeNotReceivedCents,
@@ -53,7 +70,8 @@ export function summarizePeriod({
     allowancesCents,
     overagesCents,
     nonBudgetSpendingCents,
-    leftInPaycheckCents:
-      incomeInCents - billsCents - allowancesCents - overagesCents - nonBudgetSpendingCents,
+    leftInPaycheckCents,
+    payoffCents,
+    leftIfPaidOffCents: leftInPaycheckCents + payoffCents,
   };
 }

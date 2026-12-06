@@ -11,6 +11,8 @@ const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
   overagesCents: 0,
   nonBudgetSpendingCents: 0,
   leftInPaycheckCents: 150000,
+  payoffCents: 0,
+  leftIfPaidOffCents: 150000,
   ...extra,
 });
 
@@ -51,6 +53,15 @@ describe('PeriodSummary', () => {
     ]);
     expect(screen.getByText('-$163.00')).toBeInTheDocument();
     expect(screen.getByText('-$45.00')).toBeInTheDocument();
+  });
+
+  it('shows what would be left if planned payoffs happen', () => {
+    const { rerender } = render(<PeriodSummary totals={totals()} />);
+    expect(screen.queryByText(/If debts are paid off/)).not.toBeInTheDocument();
+    rerender(<PeriodSummary totals={totals({ payoffCents: 90000, leftIfPaidOffCents: 240000 })} />);
+    expect(
+      screen.getByText('If debts are paid off: $2,400.00 (+$900.00 back)'),
+    ).toBeInTheDocument();
   });
 
   it('warns when more goes out than comes in', () => {
