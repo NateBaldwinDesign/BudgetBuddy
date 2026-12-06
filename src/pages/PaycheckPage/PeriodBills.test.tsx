@@ -105,6 +105,18 @@ describe('PeriodBills', () => {
     expect(screen.getByText('Payoff planned')).toBeInTheDocument();
   });
 
+  it('offers moving an unpaid bill from an ended paycheck to the current one', async () => {
+    render(
+      <PeriodBills
+        periodId="p1"
+        periods={[...periods, { id: 'p2', startDate: '2026-12-18', endDate: '2026-12-31' }]}
+        today="2026-12-20"
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'More for Trash' }));
+    expect(screen.getByRole('menuitem', { name: /Move to current paycheck/ })).toBeInTheDocument();
+  });
+
   it('flags unpaid bills past their due date as overdue', () => {
     renderBills();
     expect(screen.getAllByText('Overdue')).toHaveLength(1);
@@ -179,7 +191,7 @@ describe('PeriodBills', () => {
     expect(screen.getByRole('menuitem', { name: /Move to next paycheck/ })).toBeInTheDocument();
   });
 
-  it('doesn’t offer moving bills in a paycheck that has ended', async () => {
+  it('only offers moving bills in an ended paycheck forward to the current one', async () => {
     useBillOccurrencesStore.setState({ byId: { a: occurrence('a', {}) } });
     render(
       <PeriodBills
@@ -188,7 +200,10 @@ describe('PeriodBills', () => {
         today="2026-12-20"
       />,
     );
-    expect(screen.queryByRole('button', { name: 'More for Internet' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'More for Internet' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^Move to current paycheck/),
+    ]);
   });
 
   it('points to bringing in old tabs when a past paycheck has no bills', () => {

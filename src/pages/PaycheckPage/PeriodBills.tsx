@@ -53,6 +53,9 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
   const shown = filterOccurrences(occurrences, filter, autoPayItemIds);
   // Bills in a paycheck that has ended stay put, so the history matches what happened.
   const hasEnded = (periods.find((period) => period.id === periodId)?.endDate ?? today) < today;
+  const currentPeriod = hasEnded
+    ? (periods.find((period) => period.startDate <= today && today <= period.endDate) ?? null)
+    : null;
 
   return (
     <section className="paycheck-page__section" aria-labelledby="bills-heading">
@@ -87,7 +90,13 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
           }
         />
       ) : (
-        <OccurrenceList occurrences={shown} periods={periods} today={today} canMove={!hasEnded} />
+        <OccurrenceList
+          occurrences={shown}
+          periods={periods}
+          today={today}
+          canMove={!hasEnded}
+          currentPeriod={currentPeriod}
+        />
       )}
     </section>
   );

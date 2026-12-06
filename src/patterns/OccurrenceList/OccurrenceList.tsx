@@ -39,6 +39,11 @@ export interface OccurrenceListProps {
    * previous paycheck has ended, it offers "Paid by previous paycheck" instead.
    */
   canMove?: boolean;
+  /**
+   * The paycheck we're in now. Pass it when showing a paycheck that has ended, so unpaid
+   * bills can be moved forward into it.
+   */
+  currentPeriod?: PeriodRange | null;
 }
 
 const MOVE_TOAST_TIMEOUT_MS = 5000;
@@ -50,6 +55,17 @@ async function moveToPeriod(occurrence: BillOccurrence, target: MoveTarget) {
       message:
         problem ??
         `Moved ${occurrence.name} to the ${formatShortDate(target.period.startDate)} paycheck`,
+    },
+    { timeout: MOVE_TOAST_TIMEOUT_MS },
+  );
+}
+
+async function moveToCurrent(occurrence: BillOccurrence, period: PeriodRange) {
+  const problem = await moveOccurrenceToPeriod(occurrence.id, period.id);
+  toastQueue.add(
+    {
+      message:
+        problem ?? `Moved ${occurrence.name} to the ${formatShortDate(period.startDate)} paycheck`,
     },
     { timeout: MOVE_TOAST_TIMEOUT_MS },
   );
@@ -149,6 +165,7 @@ export function OccurrenceList({
   periods,
   today,
   canMove = false,
+  currentPeriod = null,
 }: OccurrenceListProps) {
   const billsById = useBillsStore((state) => state.byId);
   const debtsById = useDebtsStore((state) => state.byId);
@@ -179,6 +196,13 @@ export function OccurrenceList({
     const actions = canMove
       ? moveActions(occurrence, graceDaysByItemId[occurrence.itemId] ?? 0, periods, today)
       : [];
+    if (currentPeriod && !occurrence.isPaid && occurrence.periodId !== currentPeriod.id)
+      actions.push({
+        id: 'move-to-current',
+        label: 'Move to current paycheck',
+        description: `${formatShortDate(currentPeriod.startDate)} · Still needs paying`,
+        onAction: () => void moveToCurrent(occurrence, currentPeriod),
+      });
     if (billsById[occurrence.itemId]?.type === 'plannedExpense')
       actions.push(allowanceAction(occurrence, periods));
     return actions.length > 0 ? actions : undefined;

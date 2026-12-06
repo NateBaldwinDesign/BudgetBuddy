@@ -74,3 +74,13 @@ export const PlannedExpense: Story = {
     return () => useBillsStore.setState({ byId: {} });
   },
 };
+export const EndedPaycheck: Story = {
+  args: {
+    occurrences: [occurrence('Gym', { periodId: 'p0', dueDate: '2026-11-25' })],
+    periods: [
+      { id: 'p0', startDate: '2026-11-20', endDate: '2026-12-03' },
+      { id: 'p1', startDate: '2026-12-04', endDate: '2026-12-17' },
+    ],
+    currentPeriod: { id: 'p1', startDate: '2026-12-04', endDate: '2026-12-17' },
+  },
+};

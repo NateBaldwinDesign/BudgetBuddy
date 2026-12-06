@@ -266,4 +266,42 @@ describe('OccurrenceList', () => {
       ).not.toBeInTheDocument();
     });
   });
+  describe('in a paycheck that has ended', () => {
+    const renderPast = (extra: Partial<BillOccurrence>) =>
+      render(
+        <OccurrenceList
+          occurrences={[occurrence('Gym', { periodId: 'p0', dueDate: '2026-11-25', ...extra })]}
+          periods={periods}
+          today="2026-12-12"
+          currentPeriod={periods[1]}
+        />,
+      );
+
+    it('moves an unpaid bill to the current paycheck and says so', async () => {
+      const add = vi.spyOn(toastQueue, 'add');
+      renderPast({});
+      await userEvent.click(screen.getByRole('button', { name: 'More for Gym' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: /Move to current paycheck/ }));
+      expect(actions.moveOccurrenceToPeriod).toHaveBeenCalledWith('Gym', 'p1');
+      await vi.waitFor(() =>
+        expect(add).toHaveBeenCalledWith(
+          { message: 'Moved Gym to the Dec 4 paycheck' },
+          expect.anything(),
+        ),
+      );
+    });
+
+    it('works for bills brought in from the old sheet', async () => {
+      renderPast({ itemId: 'hist-gym' });
+      await userEvent.click(screen.getByRole('button', { name: 'More for Gym' }));
+      expect(
+        screen.getByRole('menuitem', { name: /Move to current paycheck/ }),
+      ).toBeInTheDocument();
+    });
+
+    it('isn’t offered for a paid bill', () => {
+      renderPast({ isPaid: true, paidDate: '2026-11-25' });
+      expect(screen.queryByRole('button', { name: 'More for Gym' })).not.toBeInTheDocument();
+    });
+  });
 });
