@@ -13,7 +13,7 @@ import { ToastRegion, toastQueue } from '../components/Toast';
 import { AppShell } from '../patterns/AppShell';
 import { describeAutoPay } from './describeAutoPay';
 import { LeftoverPromptContainer } from './LeftoverPromptContainer';
-import { UpdatePromptContainer } from './UpdatePromptContainer';
+import { AutoUpdateContainer } from './AutoUpdateContainer';
 
 const SavingsPage = lazy(() => import('../pages/SavingsPage/SavingsPage'));
 const MoneyLocationsPage = lazy(() => import('../pages/MoneyLocationsPage/MoneyLocationsPage'));
@@ -97,7 +97,7 @@ export function App() {
         onRetrySync={() => void retrySync()}
         notice={
           <>
-            <UpdatePromptContainer />
+            <AutoUpdateContainer />
             <LeftoverPromptContainer />
             <ToastRegion />
           </>

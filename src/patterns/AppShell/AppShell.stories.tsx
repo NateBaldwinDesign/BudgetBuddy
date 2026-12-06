@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
-import { UpdatePrompt } from '../../components/UpdatePrompt';
 import { AppShell } from './AppShell';
 
 const meta = {
@@ -27,8 +26,3 @@ type Story = StoryObj<typeof meta>;
 export const Online: Story = {};
 export const Offline: Story = { args: { isOnline: false, syncStatus: 'offline' } };
 export const SaveFailed: Story = { args: { syncStatus: 'error', onRetrySync: () => undefined } };
-export const WithUpdatePrompt: Story = {
-  args: {
-    notice: <UpdatePrompt isUpdateReady onReload={() => undefined} onDismiss={() => undefined} />,
-  },
-};
