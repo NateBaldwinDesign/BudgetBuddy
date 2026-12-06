@@ -101,6 +101,11 @@ export function MorePage() {
           onPress={() => navigate('/more/past-paychecks')}
         />
         <ListRow
+          title="Check against our sheet"
+          subtitle="Paste bill rows to spot differences"
+          onPress={() => navigate('/more/sheet-check')}
+        />
+        <ListRow
           title="Import from old sheets"
           subtitle="Bring in bills and limits from your old pay-period tabs"
           onPress={() => navigate('/more/import')}

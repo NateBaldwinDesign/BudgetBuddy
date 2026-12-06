@@ -16,4 +16,10 @@ describe('parseCsvRows', () => {
   it('drops a trailing empty line', () => {
     expect(parseCsvRows('a,b\n')).toEqual([['a', 'b']]);
   });
+
+  it('splits on tabs when asked, for rows pasted from a spreadsheet', () => {
+    expect(parseCsvRows('12/10\tTRUE\t$1,200.00\tRent\n', '\t')).toEqual([
+      ['12/10', 'TRUE', '$1,200.00', 'Rent'],
+    ]);
+  });
 });

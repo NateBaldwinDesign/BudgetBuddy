@@ -38,7 +38,8 @@ type Mode = 'none' | 'bills' | 'limit' | 'planned' | 'locations';
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const PAID_MARKS = new Set(['true', 'yes', 'y', '✔️', '✔', '☑️', '☑', '✅', 'x']);
-const isPaidCell = (text: string) => PAID_MARKS.has(text.trim().toLowerCase());
+/** True for a ticked cell: TRUE, yes, x, or a checkmark. */
+export const isPaidCell = (text: string) => PAID_MARKS.has(text.trim().toLowerCase());
 
 const toSentenceCase = (text: string) => text.charAt(0) + text.slice(1).toLowerCase();
 
@@ -57,7 +58,8 @@ function closestDate(month: number, day: number, today: PlainDate): PlainDate {
     );
 }
 
-function readMonthDay(text: string, today: PlainDate): PlainDate | null {
+/** "12/10" or "12/10/2026" → the closest such date to today. */
+export function readMonthDay(text: string, today: PlainDate): PlainDate | null {
   const match = /^(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?$/.exec(text);
   if (!match) return null;
   const month = Number(match[1]);

@@ -27,6 +27,7 @@ const SetupPage = lazy(() => import('../pages/SetupPage/SetupPage'));
 const AllowancesPage = lazy(() => import('../pages/AllowancesPage/AllowancesPage'));
 const CategoriesPage = lazy(() => import('../pages/CategoriesPage/CategoriesPage'));
 const PayCalendarPage = lazy(() => import('../pages/PayCalendarPage/PayCalendarPage'));
+const SheetCheckPage = lazy(() => import('../pages/SheetCheckPage/SheetCheckPage'));
 const BalancePage = lazy(() => import('../pages/BalancePage/BalancePage'));
 const ImportPage = lazy(() => import('../pages/ImportPage/ImportPage'));
 const PastPaychecksPage = lazy(() => import('../pages/PastPaychecksPage/PastPaychecksPage'));
@@ -123,6 +124,7 @@ export function App() {
             <Route path="/more" component={MorePage} />
             <Route path="/more/categories" component={CategoriesPage} />
             <Route path="/more/pay-calendar" component={PayCalendarPage} />
+            <Route path="/more/sheet-check" component={SheetCheckPage} />
             <Route path="/more/import" component={ImportPage} />
             <Route path="/more/past-paychecks" component={PastPaychecksPage} />
             <Route path="/more/past-paychecks/import" component={PastPaychecksImportPage} />

@@ -1,0 +1,33 @@
+.sheet-check-page__input,
+.sheet-check-page__results {
+  display: grid;
+  gap: var(--space-region);
+  margin-block-start: var(--space-region);
+}
+
+.sheet-check-page__group {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.sheet-check-page__group h2 {
+  margin: 0;
+}
+
+.sheet-check-page__list {
+  margin: 0;
+  padding: 0;
+}
+
+.sheet-check-page__differences {
+  display: grid;
+}
+
+.sheet-check-page__note {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.sheet-check-page__note p {
+  margin: 0;
+}

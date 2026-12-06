@@ -1,5 +1,5 @@
-/** Splits CSV text into rows of trimmed cells, handling quoted cells with commas, quotes, or line breaks. */
-export function parseCsvRows(text: string): string[][] {
+/** Splits CSV (or tab-separated) text into rows of trimmed cells, handling quoted cells with delimiters, quotes, or line breaks. */
+export function parseCsvRows(text: string, delimiter = ','): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
@@ -26,7 +26,7 @@ export function parseCsvRows(text: string): string[][] {
       }
     } else if (character === '"') {
       isQuoted = true;
-    } else if (character === ',') {
+    } else if (character === delimiter) {
       endCell();
     } else if (character === '\n' || character === '\r') {
       if (character === '\r' && text[index + 1] === '\n') index += 1;
