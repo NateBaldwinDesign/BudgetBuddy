@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { summarizePeriod, type PeriodTotals } from '../../functions/summarizePeriod';
 import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
+import { useCarryover } from './carryoverActions';
 import {
   useIncomeEntriesStore,
   useOccurrencesForPeriod,
@@ -20,6 +21,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
   const occurrences = useOccurrencesForPeriod(periodId);
   const limitsById = useSpendingLimitsStore((state) => state.byId);
   const purchasesById = usePurchasesStore((state) => state.byId);
+  const { cents: carryoverCents } = useCarryover(periodId);
   return useMemo(() => {
     const limits = Object.values(limitsById);
     const purchases = Object.values(purchasesById);
@@ -36,6 +38,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
       allowancesCents: totalLimitsForPeriod(limits, periodId),
       overagesCents: totalOverspentForPeriod(limits, purchases, periodId),
       nonBudgetSpendingCents,
+      carryoverCents,
     });
-  }, [income, occurrences, limitsById, purchasesById, periodId]);
+  }, [income, occurrences, limitsById, purchasesById, periodId, carryoverCents]);
 }

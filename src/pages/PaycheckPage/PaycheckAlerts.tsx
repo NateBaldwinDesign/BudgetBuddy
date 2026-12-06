@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
+import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { ListRow } from '../../components/ListRow';
 import { StatusBanner } from '../../components/StatusBanner';
@@ -11,6 +13,7 @@ import {
 import { useGraceDaysByItemId } from '../../data/stores/useGraceDaysByItemId';
 import { useNeedsBalancing } from '../../data/stores/useNeedsBalancing';
 import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
+import { usePreferencesStore } from '../../data/stores/preferencesStore';
 import { listOverdue } from '../../functions/listOverdue';
 import type { PlainDate } from '../../functions/plainDate';
 import { OccurrenceList } from '../../patterns/OccurrenceList';
@@ -52,12 +55,60 @@ function GettingStarted() {
   );
 }
 
+/** A one-line "uneven paychecks" reminder that can be hidden until the next paycheck. */
+function BalanceReminder({ currentId }: { currentId: string }) {
+  const [, navigate] = useLocation();
+  const hiddenFor = usePreferencesStore((state) => state.balanceReminderHiddenForPeriodId);
+  const hide = usePreferencesStore((state) => state.hideBalanceReminder);
+  const [isAsking, setIsAsking] = useState(false);
+  if (hiddenFor === currentId) return null;
+  return (
+    <>
+      <StatusBanner
+        level="watch"
+        reasons={[]}
+        title="Some paychecks are uneven"
+        isCompact
+        action={
+          <Button variant="quiet" onPress={() => navigate('/bills/balance')}>
+            Review
+          </Button>
+        }
+        onDismiss={() => setIsAsking(true)}
+      />
+      <BottomSheet
+        title="Hide until your next paycheck?"
+        isOpen={isAsking}
+        onOpenChange={setIsAsking}
+        footer={
+          <>
+            <Button onPress={() => setIsAsking(false)}>Cancel</Button>
+            <Button
+              variant="primary"
+              onPress={() => {
+                hide(currentId);
+                setIsAsking(false);
+              }}
+            >
+              Hide
+            </Button>
+          </>
+        }
+      >
+        <p>
+          We won’t show this again until your next paycheck starts. You can balance paychecks any
+          time from More › Balance my bills.
+        </p>
+      </BottomSheet>
+    </>
+  );
+}
+
 /** Things that need attention above this paycheck: first steps, uneven paychecks, and bills left unpaid from earlier paychecks. */
 export function PaycheckAlerts({ periodId, isCurrent, today }: PaycheckAlertsProps) {
-  const [, navigate] = useLocation();
   const hasBills = useBillsStore((state) => hasVisibleRows(state.byId));
   const hasDebts = useDebtsStore((state) => hasVisibleRows(state.byId));
-  const { periods } = usePeriodChoice(today);
+  const { periods, currentId } = usePeriodChoice(today);
   const occurrences = useBillOccurrencesStore(
     useShallow((state) =>
       Object.values(state.byId).filter((row) => !row.deleted && row.periodId !== periodId),
@@ -74,19 +125,7 @@ export function PaycheckAlerts({ periodId, isCurrent, today }: PaycheckAlertsPro
 
   return (
     <>
-      {needsBalancing && (
-        <StatusBanner
-          level="watch"
-          reasons={[]}
-          title="Some paychecks are uneven"
-          message="One of your next few paychecks has a lot more bills than the others. Moving a few now gives you time to plan."
-          action={
-            <Button onPress={() => navigate('/bills/balance')}>
-              Review and balance paychecks now
-            </Button>
-          }
-        />
-      )}
+      {needsBalancing && currentId && <BalanceReminder currentId={currentId} />}
       {earlierOverdue.length > 0 && (
         <section className="paycheck-page__section" aria-labelledby="earlier-overdue-heading">
           <h2 id="earlier-overdue-heading">Still unpaid from earlier paychecks</h2>

@@ -13,6 +13,11 @@ describe('MorePage', () => {
     expect(screen.getByRole('button', { name: /Past paychecks/ })).toBeInTheDocument();
   });
 
+  it('links to balancing bills', () => {
+    render(<MorePage />);
+    expect(screen.getByRole('button', { name: /Balance my bills/ })).toBeInTheDocument();
+  });
+
   it('saves the chosen theme and contrast', async () => {
     const user = userEvent.setup();
     render(<MorePage />);

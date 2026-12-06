@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { getCarryovers, saveCarryoverCorrection } from './carryoverActions';
 import { calculateLeftover, decideLeftover, listPeriodsNeedingDecision } from './leftoverActions';
 import {
   useBillOccurrencesStore,
@@ -77,6 +78,48 @@ describe('calculateLeftover', () => {
   it('is money in minus bills and what we spent', () => {
     expect(calculateLeftover(FIRST)).toBe(300000 - 200000 - 40000);
   });
+
+  it('adds what the paycheck carried in', async () => {
+    await saveCarryoverCorrection(FIRST, 2500);
+    expect(calculateLeftover(FIRST)).toBe(300000 - 200000 - 40000 + 2500);
+  });
+});
+
+describe('carryovers', () => {
+  it('estimates the next paycheck from this one until we decide', () => {
+    expect(getCarryovers('2026-12-18')[SECOND]?.calculatedCents).toBe(60000);
+  });
+
+  it('uses a corrected amount, and goes back to the estimate when cleared', async () => {
+    await saveCarryoverCorrection(SECOND, 12345);
+    expect(getCarryovers('2026-12-18')[SECOND]).toEqual({
+      cents: 12345,
+      calculatedCents: 60000,
+      isCorrected: true,
+    });
+    await saveCarryoverCorrection(SECOND, null);
+    expect(getCarryovers('2026-12-18')[SECOND]?.cents).toBe(60000);
+  });
+
+  it('replaces an old "Left over" income entry so it is not counted twice', async () => {
+    await useIncomeEntriesStore.getState().save({
+      id: `rollover_${FIRST}`,
+      sourceId: null,
+      source: 'other',
+      name: 'Left over from Dec 4 paycheck',
+      date: '2026-12-18',
+      periodId: SECOND,
+      expectedCents: 60000,
+      actualCents: 60000,
+      isReceived: true,
+      notes: '',
+      deleted: false,
+    });
+    expect(getCarryovers('2026-12-18')[SECOND]?.cents).toBe(0);
+    await saveCarryoverCorrection(SECOND, 50000);
+    expect(income().filter((entry) => entry.periodId === SECOND)).toEqual([]);
+    expect(getCarryovers('2026-12-18')[SECOND]?.cents).toBe(50000);
+  });
 });
 
 describe('listPeriodsNeedingDecision', () => {
@@ -87,21 +130,15 @@ describe('listPeriodsNeedingDecision', () => {
 });
 
 describe('decideLeftover', () => {
-  it('rolls the leftover into the next paycheck as money in', async () => {
+  it('rolls the leftover into the next paycheck as "From last paycheck"', async () => {
     await decideLeftover(FIRST, { choice: 'rolled' });
     expect(usePayPeriodsStore.getState().byId[FIRST]).toMatchObject({
       leftoverChoice: 'rolled',
       leftoverAmountCents: 60000,
       status: 'closed',
     });
-    expect(income().filter((entry) => entry.periodId === SECOND)).toEqual([
-      expect.objectContaining({
-        name: 'Left over from Dec 4 paycheck',
-        expectedCents: 60000,
-        actualCents: 60000,
-        isReceived: true,
-      }),
-    ]);
+    expect(getCarryovers('2026-12-18')[SECOND]?.cents).toBe(60000);
+    expect(income().filter((entry) => entry.periodId === SECOND)).toEqual([]);
     expect(listPeriodsNeedingDecision('2026-12-18')).toEqual([]);
   });
 
@@ -113,16 +150,13 @@ describe('decideLeftover', () => {
       note: '',
     });
     await decideLeftover(FIRST, { choice: 'rolled' });
-    expect(income().find((entry) => entry.periodId === SECOND)).toMatchObject({
-      name: 'Short from Dec 4 paycheck',
-      expectedCents: -40000,
-    });
+    expect(getCarryovers('2026-12-18')[SECOND]?.cents).toBe(-40000);
   });
 
-  it('does not add the rollover twice if both of us choose it', async () => {
+  it('counts the rollover once if both of us choose it', async () => {
     await decideLeftover(FIRST, { choice: 'rolled' });
     await decideLeftover(FIRST, { choice: 'rolled' });
-    expect(income().filter((entry) => entry.periodId === SECOND)).toHaveLength(1);
+    expect(getCarryovers('2026-12-18')[SECOND]?.cents).toBe(60000);
   });
 
   it('moves the leftover into a savings goal', async () => {
@@ -150,6 +184,6 @@ describe('decideLeftover', () => {
   it('leaves the money where it is', async () => {
     await decideLeftover(FIRST, { choice: 'left' });
     expect(usePayPeriodsStore.getState().byId[FIRST]?.leftoverChoice).toBe('left');
-    expect(income().filter((entry) => entry.periodId === SECOND)).toEqual([]);
+    expect(getCarryovers('2026-12-18')[SECOND]?.cents).toBe(0);
   });
 });

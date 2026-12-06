@@ -64,6 +64,11 @@ export const MIGRATIONS: Migrations = {
     billOccurrences: data.billOccurrences?.map((row) => ({ plannedPayoff: false, ...row })),
     moneyLocations: data.moneyLocations?.map((row) => ({ countsTowardBudget: true, ...row })),
   }),
+  /** Paychecks can have a corrected "From last paycheck" amount; existing ones use our estimate. */
+  7: (data) => ({
+    ...data,
+    payPeriods: data.payPeriods?.map((row) => ({ carryoverCents: null, ...row })),
+  }),
 };
 
 export function migrateSnapshot(

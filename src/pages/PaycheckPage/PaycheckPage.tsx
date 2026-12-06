@@ -14,7 +14,7 @@ import { useIncomeEntriesStore, useMoneyLocationsStore } from '../../data/stores
 import { addOneOffIncome } from '../../data/stores/payPeriodActions';
 import { clearRequestedPeriod, peekRequestedPeriod } from '../../data/stores/requestedPeriod';
 import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
-import { useBankCheck } from '../../data/stores/useBankCheck';
+import { useCarryover } from '../../data/stores/carryoverActions';
 import { usePeriodTotals } from '../../data/stores/usePeriodTotals';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
@@ -24,6 +24,7 @@ import { IncomeForm, type IncomeFormValues } from '../../patterns/IncomeForm';
 import { AddPurchaseButton } from '../../views/PurchaseSheet';
 import { SpendingTab } from '../../views/SpendingTab';
 import { IncomePaymentSheet } from './IncomePaymentSheet';
+import { CarryoverSheet } from './CarryoverSheet';
 import { PaycheckAlerts } from './PaycheckAlerts';
 import { PeriodBills } from './PeriodBills';
 import './PaycheckPage.css';
@@ -59,7 +60,8 @@ export function PaycheckPage() {
   const pastBalances = usePastBalances(periodId);
   const income = useIncomeForPeriod(periodId);
   const totals = usePeriodTotals(periodId);
-  const bankCheck = useBankCheck(periodId);
+  const carryover = useCarryover(periodId);
+  const [isFixingCarryover, setIsFixingCarryover] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = income.find((entry) => entry.id === editingId) ?? null;
   const [isAdding, setIsAdding] = useState(false);
@@ -105,7 +107,18 @@ export function PaycheckPage() {
         onChange={setChosenId}
       />
       <PaycheckAlerts periodId={periodId} isCurrent={periodId === currentId} today={today} />
-      <PeriodSummary totals={totals} bankCheck={periodId === currentId ? bankCheck : null} />
+      <PeriodSummary
+        totals={totals}
+        carryover={carryover}
+        onFixCarryover={() => setIsFixingCarryover(true)}
+      />
+      {isFixingCarryover && (
+        <CarryoverSheet
+          periodId={periodId}
+          carryover={carryover}
+          onClose={() => setIsFixingCarryover(false)}
+        />
+      )}
       <Tabs
         label="Paycheck views"
         selectedId={tab}

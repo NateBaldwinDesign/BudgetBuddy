@@ -160,6 +160,7 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
       type: 'choice',
       choices: { open: 'Open', closed: 'Closed' },
     },
+    { header: 'From Last Paycheck (Corrected)', field: 'carryoverCents', type: 'money' },
   ]),
   billOccurrences: tab('billOccurrences', 'Scheduled Bills', [
     { header: 'Item ID', field: 'itemId', type: 'text' },

@@ -1,17 +1,13 @@
 import { findPeriodsNeedingDecision } from '../../functions/findPeriodsNeedingDecision';
 import { formatShortDate } from '../../functions/formatShortDate';
 import type { PlainDate } from '../../functions/plainDate';
-import { summarizePeriod } from '../../functions/summarizePeriod';
 import type { PayPeriod } from '../schemas';
-import {
-  useBillOccurrencesStore,
-  useIncomeEntriesStore,
-  usePayPeriodsStore,
-  usePurchasesStore,
-  useSavingsGoalsStore,
-} from './entityStores';
-import { listPeriods, listVisible } from './listPeriods';
+import { calculateLeftover } from './carryoverActions';
+import { usePayPeriodsStore, useSavingsGoalsStore } from './entityStores';
+import { listVisible } from './listPeriods';
 import { addSavingsActivity, saveSavingsGoal } from './savingsActions';
+
+export { calculateLeftover };
 
 export type LeftoverDecision =
   | { choice: 'rolled' }
@@ -19,46 +15,8 @@ export type LeftoverDecision =
   | { choice: 'saved'; goalId: string | null }
   | { choice: 'left' };
 
-/** What's left at the end of a pay period: money in, minus bills, minus everything we actually spent. */
-export function calculateLeftover(periodId: string): number {
-  const inPeriod = <Row extends { periodId: string | null; deleted: boolean }>(
-    byId: Record<string, Row>,
-  ) => listVisible(byId).filter((row) => row.periodId === periodId);
-  const spent = inPeriod(usePurchasesStore.getState().byId).reduce(
-    (sum, purchase) => sum + purchase.amountCents,
-    0,
-  );
-  // Once a paycheck is over, real spending replaces the allowance amounts.
-  return summarizePeriod({
-    income: inPeriod(useIncomeEntriesStore.getState().byId),
-    occurrences: inPeriod(useBillOccurrencesStore.getState().byId),
-    allowancesCents: 0,
-    overagesCents: 0,
-    nonBudgetSpendingCents: spent,
-  }).leftInPaycheckCents;
-}
-
 export function listPeriodsNeedingDecision(today: PlainDate): PayPeriod[] {
   return findPeriodsNeedingDecision(listVisible(usePayPeriodsStore.getState().byId), today);
-}
-
-async function rollIntoNextPeriod(period: PayPeriod, amountCents: number): Promise<void> {
-  const next = listPeriods().find((candidate) => candidate.startDate > period.startDate);
-  if (!next || amountCents === 0) return;
-  const label = amountCents > 0 ? 'Left over' : 'Short';
-  await useIncomeEntriesStore.getState().save({
-    id: `rollover_${period.id}`,
-    sourceId: null,
-    source: 'other',
-    name: `${label} from ${formatShortDate(period.startDate)} paycheck`,
-    date: next.startDate,
-    periodId: next.id,
-    expectedCents: amountCents,
-    actualCents: amountCents,
-    isReceived: true,
-    notes: '',
-    deleted: false,
-  });
 }
 
 async function findOrCreateSavingsGoal(goalId: string | null): Promise<string> {
@@ -78,13 +36,13 @@ async function findOrCreateSavingsGoal(goalId: string | null): Promise<string> {
 
 /**
  * Saves what we chose to do with a finished pay period's leftover money and closes it.
+ * "Roll over" shows up as "From last paycheck" on the next paycheck; "save" and "leave" carry nothing.
  * Uses fixed ids, so the same choice made on both phones doesn't count the money twice.
  */
 export async function decideLeftover(periodId: string, decision: LeftoverDecision): Promise<void> {
   const period = usePayPeriodsStore.getState().byId[periodId];
   if (!period || period.deleted) return;
   const amountCents = calculateLeftover(periodId);
-  if (decision.choice === 'rolled') await rollIntoNextPeriod(period, amountCents);
   if (decision.choice === 'saved' && amountCents > 0) {
     await addSavingsActivity({
       id: `leftover_${period.id}`,

@@ -1,0 +1,122 @@
+import { useMemo } from 'react';
+import { calculateCarryovers, type Carryover } from '../../functions/calculateCarryovers';
+import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
+import { summarizePeriod } from '../../functions/summarizePeriod';
+import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
+import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
+import {
+  useBillOccurrencesStore,
+  useIncomeEntriesStore,
+  usePayPeriodsStore,
+  usePurchasesStore,
+  useSpendingLimitsStore,
+} from './entityStores';
+import { listPeriods, listVisible } from './listPeriods';
+
+/** Old "Roll over" choices added the leftover as an income entry with this id prefix. */
+const OLD_ROLLOVER_PREFIX = 'rollover_';
+
+const NO_CARRYOVER: Carryover = { cents: 0, calculatedCents: 0, isCorrected: false };
+
+function groupByPeriod<Row extends { periodId: string | null }>(
+  rows: readonly Row[],
+): Map<string, Row[]> {
+  const groups = new Map<string, Row[]>();
+  for (const row of rows) {
+    if (row.periodId === null) continue;
+    const group = groups.get(row.periodId) ?? [];
+    group.push(row);
+    groups.set(row.periodId, group);
+  }
+  return groups;
+}
+
+function readData() {
+  const income = listVisible(useIncomeEntriesStore.getState().byId);
+  const purchases = listVisible(usePurchasesStore.getState().byId);
+  return {
+    income,
+    incomeByPeriod: groupByPeriod(income),
+    occurrencesByPeriod: groupByPeriod(listVisible(useBillOccurrencesStore.getState().byId)),
+    purchases,
+    purchasesByPeriod: groupByPeriod(purchases),
+    limits: Object.values(useSpendingLimitsStore.getState().byId),
+  };
+}
+
+type Data = ReturnType<typeof readData>;
+
+/**
+ * What a paycheck leaves before adding what it carried in. Once it's over, real spending
+ * replaces the allowance amounts; until then it's the "Left in paycheck" formula.
+ */
+function leftBeforeCarryover(data: Data, periodId: string, hasEnded: boolean): number {
+  const purchases = data.purchasesByPeriod.get(periodId) ?? [];
+  const nonBudgetCents = (rows: typeof purchases) =>
+    rows.reduce((sum, purchase) => sum + purchase.amountCents, 0);
+  return summarizePeriod({
+    income: data.incomeByPeriod.get(periodId) ?? [],
+    occurrences: data.occurrencesByPeriod.get(periodId) ?? [],
+    allowancesCents: hasEnded ? 0 : totalLimitsForPeriod(data.limits, periodId),
+    overagesCents: hasEnded ? 0 : totalOverspentForPeriod(data.limits, data.purchases, periodId),
+    nonBudgetSpendingCents: nonBudgetCents(
+      hasEnded ? purchases : purchases.filter((purchase) => purchase.allowanceId === null),
+    ),
+  }).leftInPaycheckCents;
+}
+
+/** "From last paycheck" for every paycheck, by id. */
+export function getCarryovers(today: PlainDate = todayPlainDate()): Record<string, Carryover> {
+  const data = readData();
+  const periods = listPeriods();
+  const endDates = new Map(periods.map((period) => [period.id, period.endDate]));
+  const withOldRollover = new Set(
+    data.income
+      .filter((entry) => entry.id.startsWith(OLD_ROLLOVER_PREFIX) && entry.periodId !== null)
+      .map((entry) => entry.periodId as string),
+  );
+  return calculateCarryovers(
+    periods,
+    (period) => leftBeforeCarryover(data, period.id, (endDates.get(period.id) ?? '') < today),
+    withOldRollover,
+  );
+}
+
+/** "From last paycheck" for one paycheck. Updates as data changes. */
+export function useCarryover(periodId: string): Carryover {
+  const periodsById = usePayPeriodsStore((state) => state.byId);
+  const incomeById = useIncomeEntriesStore((state) => state.byId);
+  const occurrencesById = useBillOccurrencesStore((state) => state.byId);
+  const purchasesById = usePurchasesStore((state) => state.byId);
+  const limitsById = useSpendingLimitsStore((state) => state.byId);
+  return useMemo(
+    () => getCarryovers()[periodId] ?? NO_CARRYOVER,
+    // getCarryovers reads these stores directly; listing them recomputes when they change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [periodId, periodsById, incomeById, occurrencesById, purchasesById, limitsById],
+  );
+}
+
+/** A finished paycheck's leftover: money in plus what it carried in, minus bills and real spending. */
+export function calculateLeftover(periodId: string): number {
+  const carryover = getCarryovers()[periodId] ?? NO_CARRYOVER;
+  return leftBeforeCarryover(readData(), periodId, true) + carryover.cents;
+}
+
+/**
+ * Saves the real "From last paycheck" amount (null goes back to our estimate). A corrected
+ * amount replaces an old "Left over" income entry in that paycheck, so it isn't counted twice.
+ */
+export async function saveCarryoverCorrection(
+  periodId: string,
+  cents: number | null,
+): Promise<void> {
+  const period = usePayPeriodsStore.getState().byId[periodId];
+  if (!period || period.deleted) return;
+  await usePayPeriodsStore.getState().save({ ...period, carryoverCents: cents });
+  if (cents === null) return;
+  const oldRollovers = listVisible(useIncomeEntriesStore.getState().byId).filter(
+    (entry) => entry.periodId === periodId && entry.id.startsWith(OLD_ROLLOVER_PREFIX),
+  );
+  for (const entry of oldRollovers) await useIncomeEntriesStore.getState().remove(entry.id);
+}

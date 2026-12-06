@@ -13,6 +13,8 @@ export interface SummarizePeriodInput {
   overagesCents: number;
   /** Purchases this pay period that aren't in any allowance. */
   nonBudgetSpendingCents: number;
+  /** "From last paycheck" (below zero when it was short). */
+  carryoverCents?: number;
 }
 
 /** The lines at the top of a pay period, in cents. */
@@ -20,6 +22,7 @@ export interface PeriodTotals {
   incomeInCents: number;
   /** Part of money in that hasn't arrived yet (expected, not marked received). */
   incomeNotReceivedCents: number;
+  carryoverCents: number;
   billsCents: number;
   allowancesCents: number;
   overagesCents: number;
@@ -32,7 +35,7 @@ export interface PeriodTotals {
 }
 
 /**
- * Money in − bills − allowances − overages − non-budget spending = left in paycheck.
+ * Money in + from last paycheck − bills − allowances − overages − non-budget spending = left in paycheck.
  * Everything counts whether or not it's been received or paid. Actual amounts replace
  * expected/planned ones once known.
  */
@@ -42,6 +45,7 @@ export function summarizePeriod({
   allowancesCents,
   overagesCents,
   nonBudgetSpendingCents,
+  carryoverCents = 0,
 }: SummarizePeriodInput): PeriodTotals {
   let incomeInCents = 0;
   let incomeNotReceivedCents = 0;
@@ -62,10 +66,16 @@ export function summarizePeriod({
     0,
   );
   const leftInPaycheckCents =
-    incomeInCents - billsCents - allowancesCents - overagesCents - nonBudgetSpendingCents;
+    incomeInCents +
+    carryoverCents -
+    billsCents -
+    allowancesCents -
+    overagesCents -
+    nonBudgetSpendingCents;
   return {
     incomeInCents,
     incomeNotReceivedCents,
+    carryoverCents,
     billsCents,
     allowancesCents,
     overagesCents,

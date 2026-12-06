@@ -13,6 +13,7 @@ const period = (startDate: string, endDate: string, deleted = false): PayPeriod 
   endDate,
   leftoverChoice: null,
   leftoverAmountCents: null,
+  carryoverCents: null,
   status: 'open',
 });
 

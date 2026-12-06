@@ -33,6 +33,7 @@ const period: PayPeriod = {
   endDate: '2026-12-31',
   leftoverChoice: null,
   leftoverAmountCents: null,
+  carryoverCents: null,
   status: 'open',
 };
 const purchase = (id: string, amountCents: number, note: string): Purchase => ({

@@ -4,6 +4,7 @@ import { PeriodSummary } from './PeriodSummary';
 const healthy = {
   incomeInCents: 320000,
   incomeNotReceivedCents: 0,
+  carryoverCents: 0,
   billsCents: 142500,
   allowancesCents: 90000,
   overagesCents: 0,
@@ -45,23 +46,17 @@ export const DebtsBeingPaidOff: Story = {
   args: { totals: { ...healthy, payoffCents: 45000, leftIfPaidOffCents: 132500 } },
 };
 export const WithoutStatus: Story = { args: { showStatus: false } };
-export const BankExtra: Story = {
+export const FromLastPaycheck: Story = {
   args: {
-    bankCheck: {
-      bankCents: 250000,
-      unpaidBillsCents: 120000,
-      allowanceLeftCents: 40000,
-      differenceCents: 90000,
-    },
+    totals: { ...healthy, carryoverCents: 12500, leftInPaycheckCents: 100000 },
+    carryover: { cents: 12500, calculatedCents: 12500, isCorrected: false },
+    onFixCarryover: () => undefined,
   },
 };
-export const BankBehind: Story = {
+export const FromLastPaycheckCorrected: Story = {
   args: {
-    bankCheck: {
-      bankCents: 120000,
-      unpaidBillsCents: 120000,
-      allowanceLeftCents: 40000,
-      differenceCents: -40000,
-    },
+    totals: { ...healthy, carryoverCents: -5000, leftInPaycheckCents: 82500 },
+    carryover: { cents: -5000, calculatedCents: 48000, isCorrected: true },
+    onFixCarryover: () => undefined,
   },
 };

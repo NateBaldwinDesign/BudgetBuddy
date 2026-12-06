@@ -60,7 +60,7 @@ export interface MoneyLocationDetails {
   id?: string | undefined;
   nickname: string;
   balanceCents: number;
-  /** Counted in the bank check on the Paycheck page (yes unless turned off). */
+  /** No longer used (decision 0038); kept so the sheet column still reads. */
   countsTowardBudget?: boolean;
 }
 

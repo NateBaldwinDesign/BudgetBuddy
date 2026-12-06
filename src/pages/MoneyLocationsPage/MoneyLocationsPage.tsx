@@ -47,7 +47,6 @@ export function MoneyLocationsPage() {
               <ListRow
                 key={location.id}
                 title={location.nickname}
-                subtitle={location.countsTowardBudget ? undefined : 'Not in the bank check'}
                 end={formatMoney(location.balanceCents)}
                 onPress={() => setEditing(location)}
               />

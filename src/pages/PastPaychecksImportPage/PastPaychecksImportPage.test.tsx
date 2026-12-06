@@ -39,6 +39,7 @@ describe('PastPaychecksImportPage', () => {
           endDate: '2026-12-17',
           leftoverChoice: null,
           leftoverAmountCents: null,
+          carryoverCents: null,
           status: 'open',
         },
       },

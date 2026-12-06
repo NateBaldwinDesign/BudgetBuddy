@@ -32,3 +32,19 @@ export const WithAction: Story = {
     action: <Button onPress={fn()}>Review and balance paychecks now</Button>,
   },
 };
+export const Compact: Story = {
+  args: {
+    level: 'watch',
+    title: 'Some paychecks are uneven',
+    isCompact: true,
+    action: (
+      <Button variant="quiet" onPress={fn()}>
+        Review
+      </Button>
+    ),
+    onDismiss: fn(),
+  },
+};
+export const Dismissible: Story = {
+  args: { level: 'watch', reasons: ['Gas is getting close to its limit'], onDismiss: fn() },
+};

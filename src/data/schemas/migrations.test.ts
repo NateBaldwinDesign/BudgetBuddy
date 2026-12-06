@@ -128,3 +128,12 @@ describe('version 6', () => {
     expect(v6.purchases).toEqual([{ id: 'p1', allowanceId: 'groceries', amountCents: 500 }]);
   });
 });
+
+describe('version 7', () => {
+  it('gives existing paychecks no corrected "From last paycheck" amount', () => {
+    const v7 = migrateSnapshot({ payPeriods: [{ id: 'pay-1', status: 'open' }] }, 6, {
+      toVersion: 7,
+    });
+    expect(v7.payPeriods).toEqual([{ id: 'pay-1', status: 'open', carryoverCents: null }]);
+  });
+});

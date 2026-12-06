@@ -23,9 +23,9 @@ export interface LeftoverPromptProps {
 }
 
 const HINTS: Record<Choice, string> = {
-  rolled: 'Adds it to the next paycheck’s money in.',
+  rolled: 'Shows up as “From last paycheck” on the next paycheck.',
   saved: 'Adds it to a savings goal.',
-  left: 'Nothing changes. It stays where it is.',
+  left: 'It won’t carry into the next paycheck.',
 };
 
 /** Asks what to do with a finished pay period's leftover money (or shortfall). */

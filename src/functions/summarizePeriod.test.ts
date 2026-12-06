@@ -35,6 +35,7 @@ describe('summarizePeriod', () => {
     ).toEqual({
       incomeInCents: 320000,
       incomeNotReceivedCents: 0,
+      carryoverCents: 0,
       billsCents: 120000,
       allowancesCents: 50000,
       overagesCents: 16300,
@@ -87,5 +88,10 @@ describe('summarizePeriod', () => {
   it('goes below $0 when more goes out than comes in', () => {
     const totals = summarizePeriod(input({ occurrences: [bill(5000)], allowancesCents: 1000 }));
     expect(totals.leftInPaycheckCents).toBe(-6000);
+  });
+
+  it('adds what came over from the last paycheck, even when it was short', () => {
+    expect(summarizePeriod(input({ carryoverCents: 2500 })).leftInPaycheckCents).toBe(2500);
+    expect(summarizePeriod(input({ carryoverCents: -2500 })).leftInPaycheckCents).toBe(-2500);
   });
 });

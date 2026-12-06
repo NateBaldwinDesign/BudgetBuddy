@@ -23,6 +23,7 @@ const period = (id: string, startDate: string, endDate: string) => ({
   endDate,
   leftoverChoice: null,
   leftoverAmountCents: null,
+  carryoverCents: null,
   status: 'open' as const,
 });
 

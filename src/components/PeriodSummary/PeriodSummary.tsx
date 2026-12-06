@@ -1,15 +1,35 @@
-import { AlertTriangle, CheckCircle2, PiggyBank } from 'lucide-react';
-import type { BankCheck } from '../../functions/checkBank';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import type { Carryover } from '../../functions/calculateCarryovers';
 import { formatMoney } from '../../functions/formatMoney';
 import type { PeriodTotals } from '../../functions/summarizePeriod';
+import { Button } from '../Button';
 import './PeriodSummary.css';
 
 export interface PeriodSummaryProps {
   totals: PeriodTotals;
   /** Hide the status line when another part of the page already shows it. */
   showStatus?: boolean;
-  /** Compares what's in the bank with what this paycheck still needs. */
-  bankCheck?: BankCheck | null;
+  /** "From last paycheck", already counted in the totals. Hidden when not given. */
+  carryover?: Carryover;
+  /** Opens a way to type the real "From last paycheck" amount. */
+  onFixCarryover?: () => void;
+}
+
+const CARRYOVER_LABEL = 'From last paycheck';
+
+function CarryoverNote({ carryover, onFix }: { carryover: Carryover; onFix?: () => void }) {
+  return (
+    <p className="period-summary__note period-summary__carryover-note">
+      {carryover.isCorrected
+        ? `You entered this. Our estimate: ${formatMoney(carryover.calculatedCents)}`
+        : 'Our estimate'}
+      {onFix && (
+        <Button variant="quiet" onPress={onFix}>
+          Fix amount
+        </Button>
+      )}
+    </p>
+  );
 }
 
 function describeHealth({ leftInPaycheckCents }: PeriodTotals) {
@@ -23,50 +43,18 @@ function describeHealth({ leftInPaycheckCents }: PeriodTotals) {
   return { health: 'healthy', Icon: CheckCircle2, message: 'On track' };
 }
 
-function describeBank(differenceCents: number) {
-  if (differenceCents > 0)
-    return {
-      tone: 'extra',
-      Icon: PiggyBank,
-      message: `Extra ${formatMoney(differenceCents)} you can budget`,
-    };
-  if (differenceCents < 0)
-    return {
-      tone: 'behind',
-      Icon: AlertTriangle,
-      message: `Behind ${formatMoney(-differenceCents)} — time to catch up`,
-    };
-  return { tone: 'even', Icon: CheckCircle2, message: 'The bank matches what’s still needed' };
-}
-
-function BankCheckResult({ check }: { check: BankCheck }) {
-  const { tone, Icon, message } = describeBank(check.differenceCents);
-  return (
-    <section
-      className={`period-summary__bank period-summary__bank--${tone}`}
-      aria-label="Bank check"
-    >
-      <p className="period-summary__bank-result">
-        <Icon aria-hidden="true" size={20} />
-        {message}
-      </p>
-      <p className="period-summary__note">
-        {formatMoney(check.bankCents)} in the bank − {formatMoney(check.unpaidBillsCents)} unpaid
-        bills − {formatMoney(check.allowanceLeftCents)} allowance money left
-      </p>
-    </section>
-  );
-}
-
 /** The top card on a pay period: money in, money out, and what's left. */
-export function PeriodSummary({ totals, showStatus = true, bankCheck = null }: PeriodSummaryProps) {
+export function PeriodSummary({
+  totals,
+  showStatus = true,
+  carryover,
+  onFixCarryover,
+}: PeriodSummaryProps) {
   const { health, Icon, message } = describeHealth(totals);
   type Row = [label: string, cents: number, isTotal?: boolean];
-  const rows: Row[] = [
-    ['Money in', totals.incomeInCents],
-    ['Bills', -totals.billsCents],
-    ['Allowances', -totals.allowancesCents],
-  ];
+  const rows: Row[] = [['Money in', totals.incomeInCents]];
+  if (carryover) rows.push([CARRYOVER_LABEL, totals.carryoverCents]);
+  rows.push(['Bills', -totals.billsCents], ['Allowances', -totals.allowancesCents]);
   if (totals.overagesCents > 0) rows.push(['Overages', -totals.overagesCents]);
   if (totals.nonBudgetSpendingCents > 0)
     rows.push(['Non-budget spending', -totals.nonBudgetSpendingCents]);
@@ -105,10 +93,12 @@ export function PeriodSummary({ totals, showStatus = true, bankCheck = null }: P
                 Includes {formatMoney(totals.incomeNotReceivedCents)} not received yet
               </p>
             )}
+            {label === CARRYOVER_LABEL && carryover && (
+              <CarryoverNote carryover={carryover} onFix={onFixCarryover} />
+            )}
           </div>
         ))}
       </dl>
-      {bankCheck && <BankCheckResult check={bankCheck} />}
     </section>
   );
 }

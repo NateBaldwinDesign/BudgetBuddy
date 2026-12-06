@@ -12,6 +12,9 @@ export interface DisplayPreferences {
 interface PreferencesState extends DisplayPreferences {
   setTheme: (theme: ThemePreference) => void;
   setContrast: (contrast: ContrastPreference) => void;
+  /** The paycheck the "Some paychecks are uneven" banner was hidden for. */
+  balanceReminderHiddenForPeriodId: string | null;
+  hideBalanceReminder: (periodId: string) => void;
 }
 
 /** App-level UI settings only (no budget data). Kept in localStorage on this device. */
@@ -22,11 +25,17 @@ export const usePreferencesStore = create<PreferencesState>()(
       contrast: 'system',
       setTheme: (theme) => set({ theme }),
       setContrast: (contrast) => set({ contrast }),
+      balanceReminderHiddenForPeriodId: null,
+      hideBalanceReminder: (periodId) => set({ balanceReminderHiddenForPeriodId: periodId }),
     }),
     {
       name: 'budget-buddy.preferences',
       version: 1,
-      partialize: ({ theme, contrast }) => ({ theme, contrast }),
+      partialize: ({ theme, contrast, balanceReminderHiddenForPeriodId }) => ({
+        theme,
+        contrast,
+        balanceReminderHiddenForPeriodId,
+      }),
     },
   ),
 );

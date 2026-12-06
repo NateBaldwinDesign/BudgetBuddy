@@ -1,11 +1,13 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import type { PeriodTotals } from '../../functions/summarizePeriod';
 import { PeriodSummary } from './PeriodSummary';
 
 const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
   incomeInCents: 320000,
   incomeNotReceivedCents: 0,
+  carryoverCents: 0,
   billsCents: 120000,
   allowancesCents: 50000,
   overagesCents: 0,
@@ -83,35 +85,38 @@ describe('PeriodSummary', () => {
     expect(screen.getByText('Includes $1,600.00 not received yet')).toBeInTheDocument();
   });
 
-  describe('bank check', () => {
-    const bank = { bankCents: 100000, unpaidBillsCents: 30000, allowanceLeftCents: 15000 };
-
-    it('shows extra money we can budget, with how it was worked out', () => {
-      render(<PeriodSummary totals={totals()} bankCheck={{ ...bank, differenceCents: 55000 }} />);
-      const check = screen.getByRole('region', { name: 'Bank check' });
-      expect(check).toHaveTextContent('Extra $550.00 you can budget');
-      expect(check).toHaveTextContent(
-        '$1,000.00 in the bank − $300.00 unpaid bills − $150.00 allowance money left',
+  describe('from last paycheck', () => {
+    it('shows the line after money in, with our estimate and a way to fix it', async () => {
+      const onFixCarryover = vi.fn();
+      render(
+        <PeriodSummary
+          totals={totals({ carryoverCents: 2500 })}
+          carryover={{ cents: 2500, calculatedCents: 2500, isCorrected: false }}
+          onFixCarryover={onFixCarryover}
+        />,
       );
+      expect(labels()).toEqual([
+        'Money in',
+        'From last paycheck',
+        'Bills',
+        'Allowances',
+        'Left in paycheck',
+      ]);
+      expect(screen.getByText('$25.00')).toBeInTheDocument();
+      expect(screen.getByText('Our estimate')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Fix amount' }));
+      expect(onFixCarryover).toHaveBeenCalled();
     });
 
-    it('says how far behind we are', () => {
-      render(<PeriodSummary totals={totals()} bankCheck={{ ...bank, differenceCents: -2500 }} />);
-      expect(screen.getByRole('region', { name: 'Bank check' })).toHaveTextContent(
-        'Behind $25.00 — time to catch up',
+    it('says when the amount was entered by hand', () => {
+      render(
+        <PeriodSummary
+          totals={totals({ carryoverCents: -1000 })}
+          carryover={{ cents: -1000, calculatedCents: 99000, isCorrected: true }}
+        />,
       );
-    });
-
-    it('says when the bank matches exactly', () => {
-      render(<PeriodSummary totals={totals()} bankCheck={{ ...bank, differenceCents: 0 }} />);
-      expect(screen.getByRole('region', { name: 'Bank check' })).toHaveTextContent(
-        'The bank matches what’s still needed',
-      );
-    });
-
-    it('is hidden without a bank check', () => {
-      render(<PeriodSummary totals={totals()} />);
-      expect(screen.queryByRole('region', { name: 'Bank check' })).not.toBeInTheDocument();
+      expect(screen.getByText('-$10.00')).toBeInTheDocument();
+      expect(screen.getByText('You entered this. Our estimate: $990.00')).toBeInTheDocument();
     });
   });
 });

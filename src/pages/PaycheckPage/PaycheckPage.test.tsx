@@ -29,6 +29,7 @@ const period = (startDate: string, endDate: string): PayPeriod => ({
   endDate,
   leftoverChoice: null,
   leftoverAmountCents: null,
+  carryoverCents: null,
   status: 'open',
 });
 const paycheck: IncomeEntry = {
@@ -168,25 +169,34 @@ describe('PaycheckPage', () => {
     expect(within(balances).queryByText('Checking')).not.toBeInTheDocument();
   });
 
-  it('checks the bank against this paycheck only', async () => {
-    useMoneyLocationsStore.setState({
+  it('lets us fix the amount from last paycheck', async () => {
+    const current = period('2026-12-18', '2026-12-31');
+    usePayPeriodsStore.setState({
+      byId: { a: period('2026-12-04', '2026-12-17'), [current.id]: current },
+    });
+    useIncomeEntriesStore.setState({
       byId: {
-        now: {
-          ...meta,
-          id: 'now',
-          nickname: 'Checking',
-          balanceCents: 50000,
-          periodId: null,
-          countsTowardBudget: true,
+        old: {
+          ...paycheck,
+          id: 'old',
+          date: '2026-12-04',
+          periodId: 'pay-2026-12-04',
+          expectedCents: 50000,
         },
       },
     });
     renderMoneyIn();
-    expect(screen.getByRole('region', { name: 'Bank check' })).toHaveTextContent(
-      'Extra $500.00 you can budget',
+    const summary = screen.getByText('From last paycheck').closest('div') as HTMLElement;
+    expect(within(summary).getByText('$500.00')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Fix amount' }));
+    const field = screen.getByRole('textbox', { name: /Amount from last paycheck/ });
+    await userEvent.clear(field);
+    await userEvent.type(field, '-20');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() =>
+      expect(usePayPeriodsStore.getState().byId[current.id]?.carryoverCents).toBe(-2000),
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Previous pay period' }));
-    expect(screen.queryByRole('region', { name: 'Bank check' })).not.toBeInTheDocument();
+    expect(await screen.findByText('You entered this. Our estimate: $500.00')).toBeInTheDocument();
   });
 
   it('switches to another pay period', async () => {

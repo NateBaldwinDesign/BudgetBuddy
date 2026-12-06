@@ -37,4 +37,23 @@ describe('StatusBanner', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Review and balance paychecks now' }));
     expect(onPress).toHaveBeenCalled();
   });
+
+  it('can be one line with a hide button', async () => {
+    const onDismiss = vi.fn();
+    render(
+      <StatusBanner
+        level="watch"
+        reasons={['Not shown when compact']}
+        title="Some paychecks are uneven"
+        isCompact
+        action={<Button>Review</Button>}
+        onDismiss={onDismiss}
+      />,
+    );
+    const banner = screen.getByRole('region', { name: 'Some paychecks are uneven' });
+    expect(banner).not.toHaveTextContent('Not shown when compact');
+    expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide' }));
+    expect(onDismiss).toHaveBeenCalled();
+  });
 });

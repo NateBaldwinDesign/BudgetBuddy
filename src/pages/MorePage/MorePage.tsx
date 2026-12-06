@@ -76,6 +76,11 @@ export function MorePage() {
       <SyncIssuesSection />
       <ul className="more-page__links" aria-label="Manage">
         <ListRow
+          title="Balance my bills"
+          subtitle="Even out bills across your next few paychecks"
+          onPress={() => navigate('/bills/balance')}
+        />
+        <ListRow
           title="Categories"
           subtitle="Labels that group bills, debts, and allowances"
           onPress={() => navigate('/more/categories')}

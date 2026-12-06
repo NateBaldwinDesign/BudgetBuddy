@@ -44,7 +44,6 @@ describe('MoneyLocationsPage', () => {
     expect(actions.saveMoneyLocation).toHaveBeenCalledWith({
       nickname: 'Cash jar',
       balanceCents: 4000,
-      countsTowardBudget: true,
     });
   });
 
@@ -60,29 +59,9 @@ describe('MoneyLocationsPage', () => {
       id: 'checking',
       nickname: 'Joint checking',
       balanceCents: 120000,
-      countsTowardBudget: true,
     });
     await user.click(screen.getByRole('button', { name: /Joint checking/ }));
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     expect(actions.removeMoneyLocation).toHaveBeenCalledWith('checking');
-  });
-
-  it('leaves a place out of the bank check', async () => {
-    const user = userEvent.setup();
-    render(<MoneyLocationsPage />);
-    await user.click(screen.getByRole('button', { name: /Joint checking/ }));
-    await user.click(screen.getByRole('switch', { name: 'Count in the bank check' }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(actions.saveMoneyLocation).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'checking', countsTowardBudget: false }),
-    );
-  });
-
-  it('notes places left out of the bank check', () => {
-    useMoneyLocationsStore.setState({
-      byId: { checking: { ...location, countsTowardBudget: false } },
-    });
-    render(<MoneyLocationsPage />);
-    expect(screen.getByText('Not in the bank check')).toBeInTheDocument();
   });
 });

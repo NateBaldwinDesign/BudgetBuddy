@@ -85,6 +85,8 @@ export const PayPeriodSchema = EntityBaseSchema.extend({
   leftoverChoice: z.enum(['rolled', 'saved', 'left']).nullable().default(null),
   leftoverAmountCents: CentsSchema.nullable().default(null),
   status: z.enum(['open', 'closed']).default('open'),
+  /** What we typed in for "From last paycheck"; null uses our estimate. */
+  carryoverCents: CentsSchema.nullable().default(null),
 });
 
 /** One scheduled bill or debt payment in one pay period. */
@@ -162,7 +164,7 @@ export const MoneyLocationSchema = EntityBaseSchema.extend({
   balanceCents: CentsSchema,
   /** null = where our money is now; a pay period id = what it was in that past paycheck. */
   periodId: IdSchema.nullable().default(null),
-  /** Counted in the "extra or behind" bank check on the Paycheck page. */
+  /** No longer used (the bank check was removed, decision 0038). Kept so the sheet column still reads. */
   countsTowardBudget: z.boolean().default(true),
 });
 

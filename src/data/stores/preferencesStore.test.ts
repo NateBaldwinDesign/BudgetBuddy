@@ -41,4 +41,11 @@ describe('display preferences', () => {
       state: { theme: 'dark', contrast: 'more' },
     });
   });
+
+  it('remembers which paycheck the uneven reminder was hidden for', () => {
+    usePreferencesStore.getState().hideBalanceReminder('pay-2026-12-18');
+    expect(
+      JSON.parse(localStorage.getItem('budget-buddy.preferences') ?? '{}').state,
+    ).toMatchObject({ balanceReminderHiddenForPeriodId: 'pay-2026-12-18' });
+  });
 });

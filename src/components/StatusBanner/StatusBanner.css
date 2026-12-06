@@ -42,3 +42,27 @@ p.status-banner__text {
 .status-banner__action {
   justify-self: start;
 }
+
+.status-banner__dismiss {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+}
+
+.status-banner:has(.status-banner__dismiss) {
+  position: relative;
+  padding-inline-end: var(--space-48);
+}
+
+.status-banner--compact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-16);
+}
+
+.status-banner--compact .status-banner__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-base);
+}

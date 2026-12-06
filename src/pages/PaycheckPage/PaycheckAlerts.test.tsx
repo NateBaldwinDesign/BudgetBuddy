@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillOccurrence } from '../../data/schemas';
 import {
@@ -13,6 +14,7 @@ import {
   useSettingsStore,
   useSpendingLimitsStore,
 } from '../../data/stores/entityStores';
+import { usePreferencesStore } from '../../data/stores/preferencesStore';
 import { PaycheckAlerts } from './PaycheckAlerts';
 
 const meta = {
@@ -63,6 +65,7 @@ const period = (id: string, startDate: string, endDate: string) => ({
   endDate,
   leftoverChoice: null,
   leftoverAmountCents: null,
+  carryoverCents: null,
   status: 'open' as const,
 });
 
@@ -146,6 +149,7 @@ describe('PaycheckAlerts', () => {
       () => usePurchasesStore.setState({ byId: {} }),
       () => useMoneyLocationsStore.setState({ byId: {} }),
       () => useSettingsStore.setState({ byId: {} }),
+      () => usePreferencesStore.setState({ balanceReminderHiddenForPeriodId: null }),
     ])
       reset();
   });
@@ -182,7 +186,7 @@ describe('PaycheckAlerts', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('asks us to balance when a paycheck coming up soon is uneven', () => {
+  function seedUneven() {
     seedBudget();
     usePayPeriodsStore.setState((state) => ({
       byId: { ...state.byId, p3: period('p3', '2027-01-01', '2027-01-14') },
@@ -197,11 +201,32 @@ describe('PaycheckAlerts', () => {
         Car: occurrence('Car', '2027-01-06', { periodId: 'p3', plannedAmountCents: 100000 }),
       },
     }));
+  }
+
+  it('asks us to balance when a paycheck coming up soon is uneven', () => {
+    seedUneven();
     render(<PaycheckAlerts periodId="p1" isCurrent today="2026-12-12" />);
     const banner = screen.getByRole('region', { name: 'Some paychecks are uneven' });
+    expect(within(banner).getByRole('button', { name: 'Review' })).toBeInTheDocument();
+  });
+
+  it('hides the uneven reminder for this paycheck only, after saying where to find it', async () => {
+    vi.useRealTimers();
+    seedUneven();
+    const user = userEvent.setup();
+    const { unmount } = render(<PaycheckAlerts periodId="p1" isCurrent today="2026-12-12" />);
+    await user.click(screen.getByRole('button', { name: 'Hide' }));
+    const dialog = screen.getByRole('dialog', { name: 'Hide until your next paycheck?' });
+    expect(dialog).toHaveTextContent('More › Balance my bills');
+    await user.click(within(dialog).getByRole('button', { name: 'Hide' }));
     expect(
-      within(banner).getByRole('button', { name: 'Review and balance paychecks now' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('region', { name: 'Some paychecks are uneven' }),
+    ).not.toBeInTheDocument();
+    expect(usePreferencesStore.getState().balanceReminderHiddenForPeriodId).toBe('p1');
+    unmount();
+    usePreferencesStore.setState({ balanceReminderHiddenForPeriodId: 'p0' });
+    render(<PaycheckAlerts periodId="p1" isCurrent today="2026-12-12" />);
+    expect(screen.getByRole('region', { name: 'Some paychecks are uneven' })).toBeInTheDocument();
   });
 
   it('doesn’t ask us to balance when nothing can be evened out', () => {
