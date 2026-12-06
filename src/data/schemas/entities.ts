@@ -91,6 +91,8 @@ export const PayPeriodSchema = EntityBaseSchema.extend({
   status: z.enum(['open', 'closed']).default('open'),
   /** What we typed in for "From last paycheck"; null uses our estimate. */
   carryoverCents: CentsSchema.nullable().default(null),
+  /** How much more (above zero) or less (below zero) we really have than the app expects. */
+  balanceCorrectionCents: CentsSchema.nullable().default(null),
 });
 
 /** One scheduled bill or debt payment in one pay period. */

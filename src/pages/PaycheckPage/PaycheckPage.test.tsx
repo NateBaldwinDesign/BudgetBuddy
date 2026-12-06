@@ -16,6 +16,8 @@ import { PaycheckPage } from './PaycheckPage';
 
 const actions = vi.hoisted(() => ({ addOneOffIncome: vi.fn(), editIncomePayment: vi.fn() }));
 vi.mock('../../data/stores/payPeriodActions', () => actions);
+const correction = vi.hoisted(() => ({ saveBalanceCorrection: vi.fn() }));
+vi.mock('../../data/stores/balanceCorrectionActions', () => correction);
 
 const meta = {
   updatedAt: '2026-12-01T00:00:00.000Z',
@@ -30,6 +32,7 @@ const period = (startDate: string, endDate: string): PayPeriod => ({
   leftoverChoice: null,
   leftoverAmountCents: null,
   carryoverCents: null,
+  balanceCorrectionCents: null,
   status: 'open',
 });
 const paycheck: IncomeEntry = {
@@ -292,6 +295,47 @@ describe('PaycheckPage', () => {
     it('has the floating button to log a purchase on both tabs', () => {
       renderAt('/paycheck/spending');
       expect(screen.getByRole('button', { name: 'Purchase' })).toBeInTheDocument();
+    });
+  });
+
+  describe('balance correction', () => {
+    it('offers to apply one when there is none', async () => {
+      renderMoneyIn();
+      const row = screen.getByRole('region', { name: 'Balance correction' });
+      expect(row).toHaveTextContent('None');
+      await userEvent.click(within(row).getByRole('button', { name: 'Apply correction' }));
+      const dialog = screen.getByRole('dialog', { name: 'Balance correction' });
+      await userEvent.click(within(dialog).getByRole('radio', { name: 'Less than expected' }));
+      await userEvent.type(within(dialog).getByRole('textbox', { name: 'Amount' }), '5000');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect(correction.saveBalanceCorrection).toHaveBeenCalledWith('pay-2026-12-18', -5000);
+    });
+
+    it('shows the amount, lets us remove it, and carries it into later paychecks', async () => {
+      usePayPeriodsStore.setState({
+        byId: {
+          'pay-2026-12-04': {
+            ...period('2026-12-04', '2026-12-17'),
+            balanceCorrectionCents: 10000,
+          },
+          'pay-2026-12-18': {
+            ...period('2026-12-18', '2026-12-31'),
+            balanceCorrectionCents: -2500,
+          },
+        },
+      });
+      renderMoneyIn();
+      const row = screen.getByRole('region', { name: 'Balance correction' });
+      expect(row).toHaveTextContent('$25.00 less');
+      const summary = screen.getByRole('region', { name: 'Pay period summary' });
+      expect(within(summary).getByText('From last paycheck').nextSibling).toHaveTextContent(
+        '$100.00',
+      );
+      await userEvent.click(within(row).getByRole('button', { name: 'Edit correction' }));
+      const dialog = screen.getByRole('dialog', { name: 'Balance correction' });
+      expect(within(dialog).getByRole('radio', { name: 'Less than expected' })).toBeChecked();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Remove correction' }));
+      expect(correction.saveBalanceCorrection).toHaveBeenCalledWith('pay-2026-12-18', null);
     });
   });
 });

@@ -8,6 +8,7 @@ const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
   incomeInCents: 320000,
   incomeNotReceivedCents: 0,
   carryoverCents: 0,
+  correctionCents: 0,
   billsCents: 120000,
   allowancesCents: 50000,
   overagesCents: 0,
@@ -83,6 +84,20 @@ describe('PeriodSummary', () => {
     expect(screen.queryByText(/not received yet/)).not.toBeInTheDocument();
     rerender(<PeriodSummary totals={totals({ incomeNotReceivedCents: 160000 })} />);
     expect(screen.getByText('Includes $1,600.00 not received yet')).toBeInTheDocument();
+  });
+
+  it('shows a balance correction line only when there is one', () => {
+    const { rerender } = render(<PeriodSummary totals={totals()} />);
+    expect(labels()).not.toContain('Balance correction');
+    rerender(<PeriodSummary totals={totals({ correctionCents: -4000 })} />);
+    expect(labels()).toEqual([
+      'Money in',
+      'Bills',
+      'Allowances',
+      'Balance correction',
+      'Left in paycheck',
+    ]);
+    expect(screen.getByText('-$40.00')).toBeInTheDocument();
   });
 
   describe('from last paycheck', () => {

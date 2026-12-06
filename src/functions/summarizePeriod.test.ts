@@ -36,6 +36,7 @@ describe('summarizePeriod', () => {
       incomeInCents: 320000,
       incomeNotReceivedCents: 0,
       carryoverCents: 0,
+      correctionCents: 0,
       billsCents: 120000,
       allowancesCents: 50000,
       overagesCents: 16300,
@@ -93,5 +94,12 @@ describe('summarizePeriod', () => {
   it('adds what came over from the last paycheck, even when it was short', () => {
     expect(summarizePeriod(input({ carryoverCents: 2500 })).leftInPaycheckCents).toBe(2500);
     expect(summarizePeriod(input({ carryoverCents: -2500 })).leftInPaycheckCents).toBe(-2500);
+  });
+
+  it('adds a balance correction, more or less than expected', () => {
+    expect(summarizePeriod(input({ correctionCents: 4000 })).leftInPaycheckCents).toBe(4000);
+    const less = summarizePeriod(input({ correctionCents: -4000 }));
+    expect(less.leftInPaycheckCents).toBe(-4000);
+    expect(less.correctionCents).toBe(-4000);
   });
 });

@@ -49,6 +49,7 @@ describe('SheetCheckPage', () => {
           leftoverChoice: null,
           leftoverAmountCents: null,
           carryoverCents: null,
+          balanceCorrectionCents: null,
           status: 'open',
         },
       },

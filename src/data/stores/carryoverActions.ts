@@ -43,6 +43,7 @@ function readData() {
     purchases,
     purchasesByPeriod: groupByPeriod(purchases),
     limits: Object.values(useSpendingLimitsStore.getState().byId),
+    periodsById: usePayPeriodsStore.getState().byId,
     plan: getMonthlyPlan(),
   };
 }
@@ -67,6 +68,7 @@ function leftBeforeCarryover(data: Data, periodId: string, hasEnded: boolean): n
     nonBudgetSpendingCents: nonBudgetCents(
       hasEnded ? purchases : purchases.filter((purchase) => purchase.allowanceId === null),
     ),
+    correctionCents: data.periodsById[periodId]?.balanceCorrectionCents ?? 0,
   }).leftInPaycheckCents;
 }
 

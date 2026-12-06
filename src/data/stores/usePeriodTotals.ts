@@ -7,6 +7,7 @@ import { useCarryover } from './carryoverActions';
 import { useMonthlyPlan } from './monthlyPlan';
 import {
   useIncomeEntriesStore,
+  usePayPeriodsStore,
   useOccurrencesForPeriod,
   usePurchasesStore,
   useSpendingLimitsStore,
@@ -24,6 +25,9 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
   const purchasesById = usePurchasesStore((state) => state.byId);
   const { cents: carryoverCents } = useCarryover(periodId);
   const plan = useMonthlyPlan();
+  const correctionCents = usePayPeriodsStore(
+    (state) => state.byId[periodId]?.balanceCorrectionCents ?? 0,
+  );
   return useMemo(() => {
     const limits = Object.values(limitsById);
     const purchases = Object.values(purchasesById);
@@ -41,6 +45,16 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
       overagesCents: totalOverspentForPeriod(limits, purchases, periodId, plan),
       nonBudgetSpendingCents,
       carryoverCents,
+      correctionCents,
     });
-  }, [income, occurrences, limitsById, purchasesById, periodId, carryoverCents, plan]);
+  }, [
+    income,
+    occurrences,
+    limitsById,
+    purchasesById,
+    periodId,
+    carryoverCents,
+    correctionCents,
+    plan,
+  ]);
 }

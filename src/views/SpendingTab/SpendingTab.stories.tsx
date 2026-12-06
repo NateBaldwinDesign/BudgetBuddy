@@ -18,6 +18,7 @@ const period: PayPeriod = {
   leftoverChoice: null,
   leftoverAmountCents: null,
   carryoverCents: null,
+  balanceCorrectionCents: null,
   status: 'open',
 };
 const limit: SpendingLimit = {

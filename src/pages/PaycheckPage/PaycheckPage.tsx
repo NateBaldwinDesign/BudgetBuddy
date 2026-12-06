@@ -24,6 +24,7 @@ import { IncomeForm, type IncomeFormValues } from '../../patterns/IncomeForm';
 import { AddPurchaseButton } from '../../views/PurchaseSheet';
 import { SpendingTab } from '../../views/SpendingTab';
 import { IncomePaymentSheet } from './IncomePaymentSheet';
+import { BalanceCorrection } from './BalanceCorrection';
 import { CarryoverSheet } from './CarryoverSheet';
 import { PaycheckAlerts } from './PaycheckAlerts';
 import { PeriodBills } from './PeriodBills';
@@ -119,6 +120,7 @@ export function PaycheckPage() {
           onClose={() => setIsFixingCarryover(false)}
         />
       )}
+      <BalanceCorrection periodId={periodId} />
       <Tabs
         label="Paycheck views"
         selectedId={tab}

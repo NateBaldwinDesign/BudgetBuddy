@@ -58,6 +58,7 @@ export function PeriodSummary({
   if (totals.overagesCents > 0) rows.push(['Overages', -totals.overagesCents]);
   if (totals.nonBudgetSpendingCents > 0)
     rows.push(['Non-budget spending', -totals.nonBudgetSpendingCents]);
+  if (totals.correctionCents !== 0) rows.push(['Balance correction', totals.correctionCents]);
   rows.push(['Left in paycheck', totals.leftInPaycheckCents, true]);
 
   return (

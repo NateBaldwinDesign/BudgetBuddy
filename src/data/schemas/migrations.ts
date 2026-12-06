@@ -79,6 +79,11 @@ export const MIGRATIONS: Migrations = {
     ...data,
     allowances: data.allowances?.map((row) => ({ monthPaycheck: 'split', ...row })),
   }),
+  /** Paychecks can have a balance correction; existing ones have none. */
+  10: (data) => ({
+    ...data,
+    payPeriods: data.payPeriods?.map((row) => ({ balanceCorrectionCents: null, ...row })),
+  }),
 };
 
 export function migrateSnapshot(

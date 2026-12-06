@@ -155,3 +155,10 @@ describe('version 9', () => {
     expect(v9.allowances).toEqual([{ id: 'food', frequency: 'month', monthPaycheck: 'split' }]);
   });
 });
+
+describe('version 10', () => {
+  it('gives existing paychecks no balance correction', () => {
+    const v10 = migrateSnapshot({ payPeriods: [{ id: 'dec4' }] }, 9, { toVersion: 10 });
+    expect(v10.payPeriods).toEqual([{ id: 'dec4', balanceCorrectionCents: null }]);
+  });
+});

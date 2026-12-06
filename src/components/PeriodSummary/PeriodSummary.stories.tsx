@@ -5,6 +5,7 @@ const healthy = {
   incomeInCents: 320000,
   incomeNotReceivedCents: 0,
   carryoverCents: 0,
+  correctionCents: 0,
   billsCents: 142500,
   allowancesCents: 90000,
   overagesCents: 0,
@@ -59,4 +60,7 @@ export const FromLastPaycheckCorrected: Story = {
     carryover: { cents: -5000, calculatedCents: 48000, isCorrected: true },
     onFixCarryover: () => undefined,
   },
+};
+export const WithBalanceCorrection: Story = {
+  args: { totals: { ...healthy, correctionCents: -4000, leftInPaycheckCents: 83500 } },
 };

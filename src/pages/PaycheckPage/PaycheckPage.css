@@ -48,3 +48,19 @@
 .paycheck-page__form p {
   margin: 0;
 }
+
+.balance-correction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  margin-block-start: var(--space-16);
+  color: var(--color-text-muted);
+}
+
+.balance-correction__amount {
+  flex: 1;
+  color: var(--color-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

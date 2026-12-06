@@ -29,6 +29,7 @@ describe('buildCurrentSummaryRows', () => {
           leftoverChoice: null,
           leftoverAmountCents: null,
           carryoverCents: null,
+          balanceCorrectionCents: null,
           status: 'open',
         },
       },
