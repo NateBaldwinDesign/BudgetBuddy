@@ -11,6 +11,7 @@ const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
   plannedExpenses: 0,
   limitsTotal: 0,
   unassignedSpent: 0,
+  overspent: 0,
   leftAfterBills: 200000,
   freeToSpend: 200000,
   ...extra,
@@ -74,6 +75,26 @@ describe('PeriodSummary', () => {
       'Free to spend',
     );
   });
+
+  it('shows spending over allowances and takes it out of free to spend', () => {
+    render(
+      <PeriodSummary
+        totals={totals({ limitsTotal: 50000, overspent: 16300, freeToSpend: 133700 })}
+      />,
+    );
+    expect(screen.getByText('Over allowances')).toBeInTheDocument();
+    expect(screen.getByText('-$163.00')).toBeInTheDocument();
+    expect(document.querySelector('.period-summary__hero-amount')?.textContent).toBe('$1,337.00');
+  });
+
+  it('shows the free-to-spend breakdown when an allowance with no limit is overspent', () => {
+    render(<PeriodSummary totals={totals({ overspent: 16300, freeToSpend: 183700 })} />);
+    expect(screen.getByText('Over allowances')).toBeInTheDocument();
+    expect(document.querySelector('.period-summary__hero-label')?.textContent).toBe(
+      'Free to spend',
+    );
+  });
+
   describe('bank check', () => {
     const bank = { bankCents: 100000, unpaidBillsCents: 30000, allowanceLeftCents: 15000 };
 

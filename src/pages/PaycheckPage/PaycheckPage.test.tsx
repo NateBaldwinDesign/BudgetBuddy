@@ -6,6 +6,8 @@ import {
   useIncomeEntriesStore,
   useMoneyLocationsStore,
   usePayPeriodsStore,
+  usePurchasesStore,
+  useSpendingLimitsStore,
 } from '../../data/stores/entityStores';
 import { peekRequestedPeriod, requestPeriod } from '../../data/stores/requestedPeriod';
 import { Router } from 'wouter';
@@ -89,6 +91,41 @@ describe('PaycheckPage', () => {
     expect(first).toHaveTextContent(/Nate paycheck.*Expected/);
     expect(second).toHaveTextContent(/Bonus.*Received/);
     expect(screen.getByText('Includes $3,200.00 not received yet')).toBeInTheDocument();
+  });
+
+  it('takes spending over an allowance out of what is free to spend', () => {
+    useSpendingLimitsStore.setState({
+      byId: {
+        business: {
+          ...meta,
+          id: 'business',
+          allowanceId: 'business',
+          amountCents: 0,
+          periodId: null,
+        },
+      },
+    });
+    usePurchasesStore.setState({
+      byId: {
+        lunch: {
+          ...meta,
+          id: 'lunch',
+          date: '2026-12-19',
+          amountCents: 16300,
+          allowanceId: 'business',
+          periodId: 'pay-2026-12-18',
+          note: '',
+          enteredBy: '',
+        },
+      },
+    });
+    renderMoneyIn();
+    const summary = screen.getByRole('region', { name: 'Pay period summary' });
+    expect(within(summary).getByText('Over allowances')).toBeInTheDocument();
+    expect(within(summary).getByText('-$163.00')).toBeInTheDocument();
+    expect(within(summary).getAllByText('$3,037.00').length).toBeGreaterThan(0);
+    useSpendingLimitsStore.setState({ byId: {} });
+    usePurchasesStore.setState({ byId: {} });
   });
 
   it('opens on a pay period another page asked for, once', () => {

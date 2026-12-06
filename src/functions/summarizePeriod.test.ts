@@ -31,6 +31,7 @@ describe('summarizePeriod', () => {
       plannedExpenses: 20000,
       limitsTotal: 50000,
       unassignedSpent: 0,
+      overspent: 0,
       leftAfterBills: 297500,
       freeToSpend: 247500,
     });
@@ -88,6 +89,19 @@ describe('summarizePeriod', () => {
     expect(summary.unassignedSpent).toBe(4500);
     expect(summary.leftAfterBills).toBe(80000);
     expect(summary.freeToSpend).toBe(45500);
+  });
+
+  it('takes spending over an allowance out of what is free to spend', () => {
+    const summary = summarizePeriod({
+      income: [{ expectedCents: 100000, actualCents: null, isReceived: true }],
+      occurrences: [bill(20000)],
+      plannedExpenseItemIds: new Set(),
+      limitsTotalCents: 30000,
+      unassignedSpentCents: 0,
+      overspentCents: 16300,
+    });
+    expect(summary.overspent).toBe(16300);
+    expect(summary.freeToSpend).toBe(33700);
   });
 
   it('leaves out bills planned to be paid off this paycheck', () => {

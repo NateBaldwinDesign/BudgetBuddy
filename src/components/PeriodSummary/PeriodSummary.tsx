@@ -76,10 +76,11 @@ export function PeriodSummary({ totals, showStatus = true, bankCheck = null }: P
     ['Bills', -totals.billsPlanned],
   ];
   if (totals.plannedExpenses > 0) rows.push(['Planned expenses', -totals.plannedExpenses]);
-  const hasLimits = totals.limitsTotal > 0 || totals.unassignedSpent > 0;
+  const hasLimits = totals.limitsTotal > 0 || totals.unassignedSpent > 0 || totals.overspent > 0;
   if (hasLimits) {
     rows.push(['Left after bills', totals.leftAfterBills, 'subtotal']);
     if (totals.limitsTotal > 0) rows.push(['Everyday spending', -totals.limitsTotal]);
+    if (totals.overspent > 0) rows.push(['Over allowances', -totals.overspent]);
     if (totals.unassignedSpent > 0) rows.push(['Unassigned expenses', -totals.unassignedSpent]);
     rows.push(['Free to spend', totals.freeToSpend, 'total']);
   }

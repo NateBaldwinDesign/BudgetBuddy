@@ -12,6 +12,8 @@ export interface SummarizePeriodInput {
   limitsTotalCents: number;
   /** Purchases this pay period that aren't in any allowance. */
   unassignedSpentCents: number;
+  /** Spending beyond allowance limits this pay period. */
+  overspentCents?: number;
 }
 
 export interface PeriodTotals {
@@ -23,6 +25,7 @@ export interface PeriodTotals {
   plannedExpenses: number;
   limitsTotal: number;
   unassignedSpent: number;
+  overspent: number;
   leftAfterBills: number;
   freeToSpend: number;
 }
@@ -34,6 +37,7 @@ export function summarizePeriod({
   plannedExpenseItemIds,
   limitsTotalCents,
   unassignedSpentCents,
+  overspentCents = 0,
 }: SummarizePeriodInput): PeriodTotals {
   const incomeIn = income.reduce(
     (sum, entry) => sum + (entry.actualCents ?? entry.expectedCents),
@@ -63,7 +67,8 @@ export function summarizePeriod({
     plannedExpenses,
     limitsTotal: limitsTotalCents,
     unassignedSpent: unassignedSpentCents,
+    overspent: overspentCents,
     leftAfterBills,
-    freeToSpend: leftAfterBills - limitsTotalCents - unassignedSpentCents,
+    freeToSpend: leftAfterBills - limitsTotalCents - unassignedSpentCents - overspentCents,
   };
 }

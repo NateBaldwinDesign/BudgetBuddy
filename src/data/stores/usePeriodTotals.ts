@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { summarizePeriod, type PeriodTotals } from '../../functions/summarizePeriod';
 import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
+import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
 import {
   useBillsStore,
   useIncomeEntriesStore,
@@ -31,6 +32,13 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
       0,
     ),
   );
+  const limitsById = useSpendingLimitsStore((state) => state.byId);
+  const purchasesById = usePurchasesStore((state) => state.byId);
+  const overspentCents = useMemo(
+    () =>
+      totalOverspentForPeriod(Object.values(limitsById), Object.values(purchasesById), periodId),
+    [limitsById, purchasesById, periodId],
+  );
   return useMemo(() => {
     const plannedExpenseItemIds = new Set(
       Object.values(billsById)
@@ -43,6 +51,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
       plannedExpenseItemIds,
       limitsTotalCents,
       unassignedSpentCents,
+      overspentCents,
     });
-  }, [income, occurrences, billsById, limitsTotalCents, unassignedSpentCents]);
+  }, [income, occurrences, billsById, limitsTotalCents, unassignedSpentCents, overspentCents]);
 }
