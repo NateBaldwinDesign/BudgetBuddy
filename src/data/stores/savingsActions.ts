@@ -60,6 +60,8 @@ export interface MoneyLocationDetails {
   id?: string | undefined;
   nickname: string;
   balanceCents: number;
+  /** Counted in the bank check on the Paycheck page (yes unless turned off). */
+  countsTowardBudget?: boolean;
 }
 
 /** Adds or edits a place our money is kept (a nickname and balance only). Returns its id. */

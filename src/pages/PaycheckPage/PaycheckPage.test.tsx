@@ -131,6 +131,27 @@ describe('PaycheckPage', () => {
     expect(within(balances).queryByText('Checking')).not.toBeInTheDocument();
   });
 
+  it('checks the bank against this paycheck only', async () => {
+    useMoneyLocationsStore.setState({
+      byId: {
+        now: {
+          ...meta,
+          id: 'now',
+          nickname: 'Checking',
+          balanceCents: 50000,
+          periodId: null,
+          countsTowardBudget: true,
+        },
+      },
+    });
+    renderMoneyIn();
+    expect(screen.getByRole('region', { name: 'Bank check' })).toHaveTextContent(
+      'Extra $500.00 you can budget',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Previous pay period' }));
+    expect(screen.queryByRole('region', { name: 'Bank check' })).not.toBeInTheDocument();
+  });
+
   it('switches to another pay period', async () => {
     renderMoneyIn();
     await userEvent.click(screen.getByRole('button', { name: 'Previous pay period' }));

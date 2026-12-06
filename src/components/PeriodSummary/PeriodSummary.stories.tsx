@@ -42,3 +42,23 @@ export const WithUnassignedExpenses: Story = {
   args: { totals: { ...healthy, unassignedSpent: 4500, freeToSpend: 173000 } },
 };
 export const WithoutStatus: Story = { args: { showStatus: false } };
+export const BankExtra: Story = {
+  args: {
+    bankCheck: {
+      bankCents: 250000,
+      unpaidBillsCents: 120000,
+      allowanceLeftCents: 40000,
+      differenceCents: 90000,
+    },
+  },
+};
+export const BankBehind: Story = {
+  args: {
+    bankCheck: {
+      bankCents: 120000,
+      unpaidBillsCents: 120000,
+      allowanceLeftCents: 40000,
+      differenceCents: -40000,
+    },
+  },
+};

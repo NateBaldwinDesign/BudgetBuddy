@@ -92,7 +92,34 @@
   color: var(--color-text);
 }
 
+.period-summary__bank {
+  display: grid;
+  gap: var(--space-4);
+  padding-block-start: var(--space-16);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.period-summary__bank-result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.period-summary__bank--extra .period-summary__bank-result {
+  color: var(--color-success-text);
+}
+
+.period-summary__bank--behind .period-summary__bank-result {
+  color: var(--color-danger-text);
+}
+
 @container (width >= 32rem) {
+  .period-summary__bank {
+    grid-column: 1 / -1;
+  }
+
   .period-summary {
     grid-template-columns: 1fr 1fr;
     align-items: start;

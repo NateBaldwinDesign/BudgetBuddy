@@ -74,4 +74,35 @@ describe('PeriodSummary', () => {
       'Free to spend',
     );
   });
+  describe('bank check', () => {
+    const bank = { bankCents: 100000, unpaidBillsCents: 30000, allowanceLeftCents: 15000 };
+
+    it('shows extra money we can budget, with how it was worked out', () => {
+      render(<PeriodSummary totals={totals()} bankCheck={{ ...bank, differenceCents: 55000 }} />);
+      const check = screen.getByRole('region', { name: 'Bank check' });
+      expect(check).toHaveTextContent('Extra $550.00 you can budget');
+      expect(check).toHaveTextContent(
+        '$1,000.00 in the bank − $300.00 unpaid bills − $150.00 allowance money left',
+      );
+    });
+
+    it('says how far behind we are', () => {
+      render(<PeriodSummary totals={totals()} bankCheck={{ ...bank, differenceCents: -2500 }} />);
+      expect(screen.getByRole('region', { name: 'Bank check' })).toHaveTextContent(
+        'Behind $25.00 — time to catch up',
+      );
+    });
+
+    it('says when the bank matches exactly', () => {
+      render(<PeriodSummary totals={totals()} bankCheck={{ ...bank, differenceCents: 0 }} />);
+      expect(screen.getByRole('region', { name: 'Bank check' })).toHaveTextContent(
+        'The bank matches what’s still needed',
+      );
+    });
+
+    it('is hidden without a bank check', () => {
+      render(<PeriodSummary totals={totals()} />);
+      expect(screen.queryByRole('region', { name: 'Bank check' })).not.toBeInTheDocument();
+    });
+  });
 });

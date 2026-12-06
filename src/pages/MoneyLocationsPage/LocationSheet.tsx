@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { MoneyField } from '../../components/MoneyField';
+import { Switch } from '../../components/Switch';
 import { TextField } from '../../components/TextField';
 import type { MoneyLocation } from '../../data/schemas';
 import { removeMoneyLocation, saveMoneyLocation } from '../../data/stores/savingsActions';
@@ -17,6 +18,9 @@ export function LocationSheet({
 }) {
   const [nickname, setNickname] = useState(location?.nickname ?? '');
   const [balanceCents, setBalanceCents] = useState<number | null>(location?.balanceCents ?? null);
+  const [countsTowardBudget, setCountsTowardBudget] = useState(
+    location?.countsTowardBudget ?? true,
+  );
   const [showErrors, setShowErrors] = useState(false);
 
   const save = () => {
@@ -28,6 +32,7 @@ export function LocationSheet({
       ...(location && { id: location.id }),
       nickname: nickname.trim(),
       balanceCents: balanceCents ?? 0,
+      countsTowardBudget,
     });
     onClose();
   };
@@ -60,6 +65,15 @@ export function LocationSheet({
           onChange={setBalanceCents}
           allowNegative
         />
+        <Switch
+          label="Count in the bank check"
+          isSelected={countsTowardBudget}
+          onChange={setCountsTowardBudget}
+        />
+        <p className="money-locations-page__hint">
+          The Paycheck page compares these places with what this paycheck still needs. Turn off for
+          savings you don’t spend from.
+        </p>
         {location && (
           <Button
             variant="danger"
