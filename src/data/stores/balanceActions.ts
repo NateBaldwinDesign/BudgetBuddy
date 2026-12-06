@@ -43,13 +43,20 @@ function listBalanceItems(): BalanceItem[] {
   });
 }
 
-/** A suggestion for spreading bills evenly across this paycheck and the next 5. */
-export function suggestBillBalance(today: PlainDate = todayPlainDate()): BalanceSuggestion {
+/**
+ * A suggestion for spreading bills evenly across this paycheck and the next 5, or only the
+ * chosen ones among them.
+ */
+export function suggestBillBalance(
+  today: PlainDate = todayPlainDate(),
+  periodIds?: ReadonlySet<string>,
+): BalanceSuggestion {
   return suggestBalance({
     items: listBalanceItems(),
     periods: listPeriods(),
     today,
     windowSize: balancingWindow(),
+    periodIds,
   });
 }
 

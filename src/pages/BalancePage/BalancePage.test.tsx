@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BalanceSuggestion } from '../../functions/suggestBalance';
@@ -54,5 +54,53 @@ describe('BalancePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(navigate).toHaveBeenCalledWith('/bills');
     expect(actions.applyBalanceMoves).not.toHaveBeenCalled();
+  });
+
+  describe('choosing paychecks', () => {
+    const threePaychecks: BalanceSuggestion = {
+      moves: [],
+      before: [
+        { periodId: 'p1', startDate: '2026-12-04', totalCents: 0 },
+        { periodId: 'p2', startDate: '2026-12-18', totalCents: 150000 },
+        { periodId: 'p3', startDate: '2027-01-01', totalCents: 20000 },
+      ],
+      after: [],
+    };
+
+    beforeEach(() => {
+      actions.suggestBillBalance.mockImplementation(
+        (_today: string, periodIds?: ReadonlySet<string>) =>
+          periodIds ? suggestion : threePaychecks,
+      );
+    });
+
+    it('starts with every paycheck chosen, showing its bill total', () => {
+      render(<BalancePage />);
+      const picker = screen.getByRole('group', { name: 'Which paychecks?' });
+      expect(within(picker).getAllByRole('checkbox')).toHaveLength(3);
+      expect(within(picker).getByRole('checkbox', { name: /Dec 18 paycheck/ })).toBeChecked();
+      expect(within(picker).getByText('$1,500.00 in bills')).toBeInTheDocument();
+      expect(actions.suggestBillBalance).toHaveBeenLastCalledWith(
+        expect.any(String),
+        new Set(['p1', 'p2', 'p3']),
+      );
+    });
+
+    it('balances just the paychecks we keep checked', async () => {
+      render(<BalancePage />);
+      await userEvent.click(screen.getByRole('checkbox', { name: /Jan 1 paycheck/ }));
+      expect(actions.suggestBillBalance).toHaveBeenLastCalledWith(
+        expect.any(String),
+        new Set(['p1', 'p2']),
+      );
+    });
+
+    it('asks for at least 2 paychecks', async () => {
+      render(<BalancePage />);
+      await userEvent.click(screen.getByRole('checkbox', { name: /Jan 1 paycheck/ }));
+      await userEvent.click(screen.getByRole('checkbox', { name: /Dec 18 paycheck/ }));
+      expect(screen.getByText('Pick at least 2 paychecks to balance.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Apply/ })).not.toBeInTheDocument();
+    });
   });
 });

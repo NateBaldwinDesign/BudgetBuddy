@@ -172,4 +172,36 @@ describe('suggestBalance', () => {
       }
     }
   });
+
+  it('can balance just the chosen paychecks, leaving the others alone', () => {
+    const { before, after, moves } = suggestBalance({
+      items: SAMPLE,
+      periods,
+      today: TODAY,
+      windowSize: 2,
+      periodIds: new Set(['p2', 'p3']),
+    });
+    expect(before.map((total) => total.periodId)).toEqual(['p2', 'p3']);
+    expect(moves.length).toBeGreaterThan(0);
+    for (const move of moves) {
+      expect(['p2', 'p3']).toContain(move.fromPeriodId);
+      expect(['p2', 'p3']).toContain(move.toPeriodId);
+    }
+    expect(spread(after)).toBeLessThan(spread(before));
+    const total = (list: { totalCents: number }[]) =>
+      list.reduce((sum, entry) => sum + entry.totalCents, 0);
+    expect(total(after)).toBe(total(before));
+  });
+
+  it('still limits how early a bill can move when paychecks in between are left out', () => {
+    const items = [item('Far', 100000, '2027-01-29', 'p5')];
+    const { moves } = suggestBalance({
+      items,
+      periods,
+      today: TODAY,
+      windowSize: 2,
+      periodIds: new Set(['p1', 'p5']),
+    });
+    expect(moves).toEqual([]);
+  });
 });

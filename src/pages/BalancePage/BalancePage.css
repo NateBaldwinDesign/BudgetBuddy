@@ -1,0 +1,17 @@
+.balance-page__paychecks {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-region);
+  padding: 0;
+  border: 0;
+}
+
+.balance-page__legend {
+  margin-block-end: var(--space-8);
+  padding: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.balance-page__hint {
+  color: var(--color-text-muted);
+}

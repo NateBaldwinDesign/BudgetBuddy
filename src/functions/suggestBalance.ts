@@ -27,6 +27,8 @@ export interface BalanceInput {
   periods: readonly PeriodRange[];
   today: PlainDate;
   windowSize: number;
+  /** Only balance these paychecks (from this one and the next 5). Leave out to use all of them. */
+  periodIds?: ReadonlySet<string>;
 }
 
 export interface PeriodTotal {
@@ -188,21 +190,24 @@ export function suggestBalance({
   periods,
   today,
   windowSize,
+  periodIds,
 }: BalanceInput): BalanceSuggestion {
   const window = [...periods]
     .sort((a, b) => a.startDate.localeCompare(b.startDate))
     .filter((period) => period.endDate >= today)
     .slice(0, BALANCE_PERIOD_COUNT);
   const indexOf = new Map(window.map((period, index) => [period.id, index]));
+  const isChosen = (index: number) => !periodIds || periodIds.has(window[index]?.id ?? '');
   const fixedTotals = window.map(() => 0);
   const movables: Movable[] = [];
 
   for (const item of [...items].sort(byLargestFirst)) {
     const original = indexOf.get(item.periodId);
-    if (original === undefined) continue;
+    if (original === undefined || !isChosen(original)) continue;
     const allowed = listAllowedPeriods(item, window, { today, windowSize })
       .map((id) => indexOf.get(id))
-      .filter((index) => index !== undefined);
+      .filter((index) => index !== undefined)
+      .filter(isChosen);
     if (item.isFixed || allowed.length === 0)
       fixedTotals[original] = (fixedTotals[original] ?? 0) + item.amountCents;
     else movables.push({ item, original, allowed });
@@ -225,11 +230,13 @@ export function suggestBalance({
 
   const toTotals = (placement: readonly number[]): PeriodTotal[] => {
     const totals = totalsFor(fixedTotals, movables, placement);
-    return window.map((period, index) => ({
-      periodId: period.id,
-      startDate: period.startDate,
-      totalCents: totals[index] ?? 0,
-    }));
+    return window
+      .map((period, index) => ({
+        periodId: period.id,
+        startDate: period.startDate,
+        totalCents: totals[index] ?? 0,
+      }))
+      .filter((_total, index) => isChosen(index));
   };
   const moves = movables
     .map((movable, index) => ({ movable, to: best[index] ?? movable.original }))
