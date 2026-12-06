@@ -6,6 +6,7 @@ import {
   useBillsStore,
   useIncomeEntriesStore,
   useOccurrencesForPeriod,
+  usePurchasesStore,
   useSpendingLimitsStore,
 } from './entityStores';
 
@@ -21,12 +22,27 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
   const limitsTotalCents = useSpendingLimitsStore((state) =>
     totalLimitsForPeriod(Object.values(state.byId), periodId),
   );
+  const unassignedSpentCents = usePurchasesStore((state) =>
+    Object.values(state.byId).reduce(
+      (sum, purchase) =>
+        !purchase.deleted && purchase.periodId === periodId && purchase.allowanceId === null
+          ? sum + purchase.amountCents
+          : sum,
+      0,
+    ),
+  );
   return useMemo(() => {
     const plannedExpenseItemIds = new Set(
       Object.values(billsById)
         .filter((bill) => bill.type === 'plannedExpense')
         .map((bill) => bill.id),
     );
-    return summarizePeriod({ income, occurrences, plannedExpenseItemIds, limitsTotalCents });
-  }, [income, occurrences, billsById, limitsTotalCents]);
+    return summarizePeriod({
+      income,
+      occurrences,
+      plannedExpenseItemIds,
+      limitsTotalCents,
+      unassignedSpentCents,
+    });
+  }, [income, occurrences, billsById, limitsTotalCents, unassignedSpentCents]);
 }

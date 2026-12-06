@@ -35,6 +35,8 @@ export function calculateLeftover(periodId: string): number {
     occurrences: inPeriod(useBillOccurrencesStore.getState().byId),
     plannedExpenseItemIds,
     limitsTotalCents: 0,
+    // Every purchase is subtracted below, assigned or not.
+    unassignedSpentCents: 0,
   });
   const spent = inPeriod(usePurchasesStore.getState().byId).reduce(
     (sum, purchase) => sum + purchase.amountCents,

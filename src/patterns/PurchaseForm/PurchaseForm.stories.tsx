@@ -26,6 +26,12 @@ export const Editing: Story = {
     onDelete: fn(),
   },
 };
+export const EditingUnassigned: Story = {
+  args: {
+    initialValues: { amountCents: 2500, allowanceId: null, date: '2026-12-19', note: 'Parking' },
+    onDelete: fn(),
+  },
+};
 export const SaveProblem: Story = {
   args: { errorMessage: 'Pick a date inside one of your pay periods.' },
 };

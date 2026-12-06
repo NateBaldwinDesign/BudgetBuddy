@@ -8,6 +8,7 @@ const healthy = {
   billsPaid: 60000,
   plannedExpenses: 0,
   limitsTotal: 0,
+  unassignedSpent: 0,
   leftAfterBills: 177500,
   freeToSpend: 177500,
 };
@@ -36,5 +37,8 @@ export const Negative: Story = {
 };
 export const MoneyNotReceivedYet: Story = {
   args: { totals: { ...healthy, incomeNotReceived: 160000 } },
+};
+export const WithUnassignedExpenses: Story = {
+  args: { totals: { ...healthy, unassignedSpent: 4500, freeToSpend: 173000 } },
 };
 export const WithoutStatus: Story = { args: { showStatus: false } };

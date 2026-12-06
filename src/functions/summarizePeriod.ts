@@ -9,6 +9,8 @@ export interface SummarizePeriodInput {
   /** Bills that are one-off planned expenses rather than regular bills. */
   plannedExpenseItemIds: ReadonlySet<string>;
   limitsTotalCents: number;
+  /** Purchases this pay period that aren't in any allowance. */
+  unassignedSpentCents: number;
 }
 
 export interface PeriodTotals {
@@ -19,6 +21,7 @@ export interface PeriodTotals {
   billsPaid: number;
   plannedExpenses: number;
   limitsTotal: number;
+  unassignedSpent: number;
   leftAfterBills: number;
   freeToSpend: number;
 }
@@ -29,6 +32,7 @@ export function summarizePeriod({
   occurrences,
   plannedExpenseItemIds,
   limitsTotalCents,
+  unassignedSpentCents,
 }: SummarizePeriodInput): PeriodTotals {
   const incomeIn = income.reduce(
     (sum, entry) => sum + (entry.actualCents ?? entry.expectedCents),
@@ -55,7 +59,8 @@ export function summarizePeriod({
     billsPaid,
     plannedExpenses,
     limitsTotal: limitsTotalCents,
+    unassignedSpent: unassignedSpentCents,
     leftAfterBills,
-    freeToSpend: leftAfterBills - limitsTotalCents,
+    freeToSpend: leftAfterBills - limitsTotalCents - unassignedSpentCents,
   };
 }

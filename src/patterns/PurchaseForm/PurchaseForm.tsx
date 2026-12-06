@@ -15,6 +15,9 @@ export interface PurchaseFormValues {
   note: string;
 }
 
+/** Chip id for "no allowance"; never a real allowance id. */
+const UNASSIGNED = '__unassigned';
+
 export interface PurchaseFormProps {
   /** In the order to show them (most-used first). */
   allowances: readonly { id: string; name: string }[];
@@ -38,7 +41,10 @@ export function PurchaseForm({
   onDelete,
 }: PurchaseFormProps) {
   const [amountCents, setAmountCents] = useState<number | null>(initialValues?.amountCents ?? null);
-  const [allowanceId, setAllowanceId] = useState<string | null>(initialValues?.allowanceId ?? null);
+  // null = nothing picked yet; UNASSIGNED = picked "Unassigned".
+  const [allowanceId, setAllowanceId] = useState<string | null>(
+    initialValues ? (initialValues.allowanceId ?? UNASSIGNED) : null,
+  );
   const [note, setNote] = useState(initialValues?.note ?? '');
   const [date, setDate] = useState(initialValues?.date ?? today);
   const [showErrors, setShowErrors] = useState(false);
@@ -53,7 +59,12 @@ export function PurchaseForm({
       setShowErrors(true);
       return;
     }
-    onSubmit({ amountCents, allowanceId, date, note: note.trim() });
+    onSubmit({
+      amountCents,
+      allowanceId: allowanceId === UNASSIGNED ? null : allowanceId,
+      date,
+      note: note.trim(),
+    });
   };
 
   return (
@@ -68,7 +79,10 @@ export function PurchaseForm({
         <FilterChips
           label="Allowance"
           isLabelVisible
-          options={allowances.map((allowance) => ({ id: allowance.id, label: allowance.name }))}
+          options={[
+            ...allowances.map((allowance) => ({ id: allowance.id, label: allowance.name })),
+            { id: UNASSIGNED, label: 'Unassigned' },
+          ]}
           value={allowanceId}
           onChange={setAllowanceId}
         />

@@ -20,6 +20,7 @@ describe('summarizePeriod', () => {
       ],
       occurrences: [bill(7500), bill(20000, { itemId: 'gift' })],
       plannedExpenseItemIds: new Set(['gift']),
+      unassignedSpentCents: 0,
       limitsTotalCents: 50000,
     });
     expect(summary).toEqual({
@@ -29,6 +30,7 @@ describe('summarizePeriod', () => {
       billsPaid: 0,
       plannedExpenses: 20000,
       limitsTotal: 50000,
+      unassignedSpent: 0,
       leftAfterBills: 297500,
       freeToSpend: 247500,
     });
@@ -39,6 +41,7 @@ describe('summarizePeriod', () => {
       income: [{ expectedCents: 10000, actualCents: null, isReceived: true }],
       occurrences: [bill(7500, { actual: 8200, isPaid: true }), bill(1000)],
       plannedExpenseItemIds: new Set(),
+      unassignedSpentCents: 0,
       limitsTotalCents: 0,
     });
     expect(summary.billsPlanned).toBe(9200);
@@ -51,6 +54,7 @@ describe('summarizePeriod', () => {
       income: [],
       occurrences: [bill(5000)],
       plannedExpenseItemIds: new Set(),
+      unassignedSpentCents: 0,
       limitsTotalCents: 1000,
     });
     expect(summary.leftAfterBills).toBe(-5000);
@@ -67,8 +71,22 @@ describe('summarizePeriod', () => {
       ],
       occurrences: [],
       plannedExpenseItemIds: new Set(),
+      unassignedSpentCents: 0,
       limitsTotalCents: 0,
     });
     expect(summary.incomeNotReceived).toBe(330000);
+  });
+
+  it('takes spending with no allowance out of what is free to spend', () => {
+    const summary = summarizePeriod({
+      income: [{ expectedCents: 100000, actualCents: null, isReceived: true }],
+      occurrences: [bill(20000)],
+      plannedExpenseItemIds: new Set(),
+      limitsTotalCents: 30000,
+      unassignedSpentCents: 4500,
+    });
+    expect(summary.unassignedSpent).toBe(4500);
+    expect(summary.leftAfterBills).toBe(80000);
+    expect(summary.freeToSpend).toBe(45500);
   });
 });

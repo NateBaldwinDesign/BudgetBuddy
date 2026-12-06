@@ -61,4 +61,29 @@ describe('PurchaseForm', () => {
     );
     expect(screen.getByRole('alert')).toHaveTextContent('Pick a date inside');
   });
+
+  it('logs a purchase with no allowance as unassigned', async () => {
+    const onSubmit = vi.fn();
+    render(<PurchaseForm allowances={allowances} today="2026-12-20" onSubmit={onSubmit} />);
+    await userEvent.type(screen.getByLabelText('Amount'), '12');
+    await userEvent.click(screen.getByRole('radio', { name: 'Unassigned' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ allowanceId: null }));
+  });
+
+  it('can assign an unassigned purchase to an allowance later', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        today="2026-12-20"
+        initialValues={{ amountCents: 900, allowanceId: null, date: '2026-12-19', note: '' }}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.getByRole('radio', { name: 'Unassigned' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Gas' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ allowanceId: 'gas' }));
+  });
 });

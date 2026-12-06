@@ -4,6 +4,7 @@ import {
   useBillOccurrencesStore,
   useBillsStore,
   useIncomeEntriesStore,
+  usePurchasesStore,
   useSpendingLimitsStore,
 } from './entityStores';
 import { usePeriodTotals } from './usePeriodTotals';
@@ -79,6 +80,7 @@ describe('usePeriodTotals', () => {
         other: occurrence('other', 'net', 9999, 'p2'),
       },
     });
+    usePurchasesStore.setState({ byId: {} });
     useSpendingLimitsStore.setState({
       byId: {
         food: { ...meta, id: 'food', allowanceId: 'food', amountCents: 40000, periodId: null },
@@ -96,5 +98,28 @@ describe('usePeriodTotals', () => {
       leftAfterBills: 87500,
       freeToSpend: 47500,
     });
+  });
+
+  it('takes unassigned purchases in this pay period out of free to spend', () => {
+    const purchase = (id: string, allowanceId: string | null, periodId = 'p1') => ({
+      ...meta,
+      id,
+      date: '2026-12-05',
+      amountCents: 1200,
+      allowanceId,
+      periodId,
+      note: '',
+      enteredBy: 'nate@example.com',
+    });
+    usePurchasesStore.setState({
+      byId: {
+        a: purchase('a', null),
+        b: purchase('b', 'food'),
+        c: purchase('c', null, 'p2'),
+      },
+    });
+    const { result } = renderHook(() => usePeriodTotals('p1'));
+    expect(result.current.unassignedSpent).toBe(1200);
+    expect(result.current.freeToSpend).toBe(46300);
   });
 });

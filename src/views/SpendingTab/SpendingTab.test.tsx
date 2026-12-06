@@ -106,6 +106,16 @@ describe('SpendingTab', () => {
     expect(within(list).getByText('Groceries')).toBeInTheDocument();
   });
 
+  it('labels purchases with no allowance as unassigned expenses', () => {
+    usePurchasesStore.setState({
+      byId: { a: { ...purchase('a', 2500, 'Parking'), allowanceId: null } },
+    });
+    renderTab();
+    const list = screen.getByRole('region', { name: 'Purchases' });
+    expect(within(list).getByText('Parking')).toBeInTheDocument();
+    expect(within(list).getByText(/Unassigned expense/)).toBeInTheDocument();
+  });
+
   it('opens a purchase to edit it', async () => {
     usePurchasesStore.setState({ byId: { a: purchase('a', 3000, 'Costco') } });
     renderTab();

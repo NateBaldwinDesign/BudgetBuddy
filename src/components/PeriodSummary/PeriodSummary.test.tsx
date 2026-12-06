@@ -10,6 +10,7 @@ const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
   billsPaid: 0,
   plannedExpenses: 0,
   limitsTotal: 0,
+  unassignedSpent: 0,
   leftAfterBills: 200000,
   freeToSpend: 200000,
   ...extra,
@@ -63,5 +64,14 @@ describe('PeriodSummary', () => {
     expect(screen.queryByText(/not received yet/)).not.toBeInTheDocument();
     rerender(<PeriodSummary totals={totals({ incomeNotReceived: 160000 })} />);
     expect(screen.getByText('Includes $1,600.00 not received yet')).toBeInTheDocument();
+  });
+
+  it('lists unassigned expenses and leads with free-to-spend when there are some', () => {
+    render(<PeriodSummary totals={totals({ unassignedSpent: 4500, freeToSpend: 195500 })} />);
+    expect(screen.getByText('Unassigned expenses')).toBeInTheDocument();
+    expect(screen.getByText('-$45.00')).toBeInTheDocument();
+    expect(document.querySelector('.period-summary__hero-label')?.textContent).toBe(
+      'Free to spend',
+    );
   });
 });
