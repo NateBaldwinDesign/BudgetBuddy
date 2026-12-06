@@ -1,0 +1,39 @@
+import { format } from 'date-fns';
+import { fromPlainDate, type PlainDate } from './plainDate';
+
+export interface PeriodStart {
+  id: string;
+  startDate: PlainDate;
+}
+
+/** Which allowances are set per month, and the paychecks used to group them into months. */
+export interface MonthlyPlan {
+  monthlyIds: ReadonlySet<string>;
+  periods: readonly PeriodStart[];
+}
+
+/** The paychecks that start in the same month as this one, oldest first. */
+export function listMonthPeriodIds(periods: readonly PeriodStart[], periodId: string): string[] {
+  const period = periods.find((row) => row.id === periodId);
+  if (!period) return [periodId];
+  const month = period.startDate.slice(0, 7);
+  return periods
+    .filter((row) => row.startDate.slice(0, 7) === month)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))
+    .map((row) => row.id);
+}
+
+/** "2026-01-16" → "January". */
+export function formatMonthName(periods: readonly PeriodStart[], periodId: string): string {
+  const period = periods.find((row) => row.id === periodId);
+  return period ? format(fromPlainDate(period.startDate), 'MMMM') : 'This month';
+}
+
+/** Splits cents into equal parts; leftover cents go to the earliest parts so they add up. */
+export function splitEvenly(totalCents: number, parts: number): number[] {
+  const sign = totalCents < 0 ? -1 : 1;
+  const absolute = Math.abs(totalCents);
+  const base = Math.floor(absolute / parts);
+  const extra = absolute - base * parts;
+  return Array.from({ length: parts }, (_, index) => sign * (base + (index < extra ? 1 : 0)) || 0);
+}

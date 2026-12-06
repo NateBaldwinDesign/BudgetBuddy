@@ -33,6 +33,15 @@ describe('LimitCard', () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
+  it('labels a monthly allowance with its month', async () => {
+    const onPress = vi.fn();
+    renderCard({ summary: { ...summary, monthLabel: 'December' }, onPress });
+    expect(screen.getByText('Groceries · December')).toBeInTheDocument();
+    expect(screen.getByText('$325.00 left this month')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Change Groceries for December' }));
+    expect(onPress).toHaveBeenCalled();
+  });
+
   it('says how much it is over', () => {
     renderCard({ summary: { ...summary, usedCents: 41250 }, status: 'danger' });
     expect(screen.getByText('Over by $12.50')).toBeInTheDocument();

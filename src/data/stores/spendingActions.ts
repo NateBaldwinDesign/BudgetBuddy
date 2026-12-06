@@ -2,7 +2,8 @@ import { getCurrentUserEmail } from '../storage/currentUser';
 import { createId } from '../../functions/createId';
 import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import type { PlainDate } from '../../functions/plainDate';
-import { listLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
+import { listMonthPeriodIds } from '../../functions/monthlyAllowances';
+import { listLimitsForPeriod, listMonthLimits } from '../../functions/totalLimitsForPeriod';
 import {
   useAllowancesStore,
   useBillOccurrencesStore,
@@ -12,6 +13,7 @@ import {
   useSpendingLimitsStore,
 } from './entityStores';
 import { listPeriods, listVisible } from './listPeriods';
+import { getMonthlyPlan } from './monthlyPlan';
 
 export interface PurchaseDetails {
   /** Leave out to log a new purchase. */
@@ -68,8 +70,18 @@ export async function saveSpendingLimit(
 }
 
 /**
- * Changes an allowance's usual amount for this and future paychecks.
- * Paychecks that already ended keep the old usual amount, so past budgets don't change.
+ * The paycheck that holds a "this month only" amount for a monthly allowance (the month's
+ * first paycheck), or the paycheck itself for a per-paycheck allowance.
+ */
+export function limitPeriodIdFor(allowanceId: string, periodId: string): string {
+  const plan = getMonthlyPlan();
+  if (!plan.monthlyIds.has(allowanceId)) return periodId;
+  return listMonthPeriodIds(plan.periods, periodId)[0] ?? periodId;
+}
+
+/**
+ * Changes an allowance's usual amount for this and future paychecks (or months).
+ * Paychecks (or months) that already ended keep the old usual amount, so past budgets don't change.
  */
 export async function saveDefaultLimit(
   allowanceId: string,
@@ -80,8 +92,19 @@ export async function saveDefaultLimit(
   const current = limits[limitId(allowanceId, null)];
   const oldAmount = current && !current.deleted ? current.amountCents : null;
   if (oldAmount !== null && oldAmount !== amountCents) {
-    for (const period of listPeriods()) {
+    const periods = listPeriods();
+    const isMonthly = getMonthlyPlan().monthlyIds.has(allowanceId);
+    const monthEnded = (periodId: string) =>
+      listMonthPeriodIds(periods, periodId).every(
+        (id) => (periods.find((period) => period.id === id)?.endDate ?? '') < today,
+      );
+    for (const period of periods) {
       if (period.endDate >= today) continue;
+      if (
+        isMonthly &&
+        (limitPeriodIdFor(allowanceId, period.id) !== period.id || !monthEnded(period.id))
+      )
+        continue;
       const own = limits[limitId(allowanceId, period.id)];
       if (own && !own.deleted) continue;
       await saveSpendingLimit(allowanceId, period.id, oldAmount);
@@ -125,8 +148,15 @@ export async function moveToAllowance(occurrenceId: string): Promise<MovedToAllo
   const allowanceId = await ensureAllowanceForCategory(occurrence.categoryId);
 
   const limits = Object.values(useSpendingLimitsStore.getState().byId);
-  const current = listLimitsForPeriod(limits, periodId).get(allowanceId) ?? 0;
-  await saveSpendingLimit(allowanceId, periodId, current + amountCents);
+  const plan = getMonthlyPlan();
+  const current = plan.monthlyIds.has(allowanceId)
+    ? listMonthLimits(limits, periodId, plan).get(allowanceId)
+    : listLimitsForPeriod(limits, periodId).get(allowanceId);
+  await saveSpendingLimit(
+    allowanceId,
+    limitPeriodIdFor(allowanceId, periodId),
+    (current ?? 0) + amountCents,
+  );
   if (occurrence.isPaid && amountCents > 0) {
     await usePurchasesStore.getState().save({
       id: createId(),

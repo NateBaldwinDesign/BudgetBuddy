@@ -40,4 +40,5 @@ export const ZeroAllowance: Story = {
   args: { summary: { ...summary, limitCents: 0, usedCents: 16300 }, status: 'danger' },
 };
 export const NoLimit: Story = { args: { summary: { ...summary, limitCents: null } } };
+export const Monthly: Story = { args: { summary: { ...summary, monthLabel: 'December' } } };
 export const Tappable: Story = { args: { onPress: () => undefined } };

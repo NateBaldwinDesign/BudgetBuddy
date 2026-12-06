@@ -27,6 +27,7 @@ const allowance = (id: string, name: string, extra: Partial<Allowance> = {}): Al
   name,
   categoryId: null,
   flexible: false,
+  frequency: 'paycheck',
   archived: false,
   ...extra,
 });

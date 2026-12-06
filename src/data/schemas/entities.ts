@@ -18,13 +18,15 @@ export const CategorySchema = EntityBaseSchema.extend({
   archived: z.boolean().default(false),
 });
 
-/** Money set aside each paycheck for everyday spending (groceries, gas, fun money). */
+/** Money set aside each paycheck (or each month) for everyday spending (groceries, gas, fun money). */
 export const AllowanceSchema = EntityBaseSchema.extend({
   name: NameSchema,
   /** Optional label shared with bills and debts, e.g. "Credit cards". */
   categoryId: IdSchema.nullable().default(null),
   /** Fun money we can trim when a paycheck runs short (vs. must-haves like groceries). */
   flexible: z.boolean().default(false),
+  /** "month" amounts are split evenly across the paychecks that start in each month. */
+  frequency: z.enum(['paycheck', 'month']).default('paycheck'),
   archived: z.boolean().default(false),
 });
 

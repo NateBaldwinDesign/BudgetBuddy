@@ -137,3 +137,12 @@ describe('version 7', () => {
     expect(v7.payPeriods).toEqual([{ id: 'pay-1', status: 'open', carryoverCents: null }]);
   });
 });
+
+describe('version 8', () => {
+  it('keeps existing allowances per paycheck', () => {
+    const v8 = migrateSnapshot({ allowances: [{ id: 'food', name: 'Groceries' }] }, 7, {
+      toVersion: 8,
+    });
+    expect(v8.allowances).toEqual([{ id: 'food', name: 'Groceries', frequency: 'paycheck' }]);
+  });
+});

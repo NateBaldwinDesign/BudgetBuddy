@@ -25,6 +25,7 @@ describe('useLimitSummaries', () => {
           name: 'Gas',
           categoryId: null,
           flexible: false,
+          frequency: 'paycheck',
           archived: false,
         },
       },

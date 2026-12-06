@@ -14,6 +14,7 @@ const allowance = (id: string, name: string, extra: Partial<Allowance> = {}): Al
   name,
   categoryId: null,
   flexible: false,
+  frequency: 'paycheck',
   archived: false,
   ...extra,
 });
@@ -29,6 +30,7 @@ const storyMeta = {
     allowances: [
       allowance('gas', 'Gas', { categoryId: 'car' }),
       allowance('fun', 'Fun money', { flexible: true }),
+      allowance('food', 'Groceries', { frequency: 'month' }),
       allowance('paydown', 'Card paydown', { categoryId: 'cards' }),
       allowance('old', 'Old stuff', { archived: true }),
     ],
@@ -36,6 +38,7 @@ const storyMeta = {
     usedAllowanceIds: new Set(['gas']),
     usualAmounts: new Map([
       ['gas', 12000],
+      ['food', 60000],
       ['paydown', 5000],
     ]),
     onAdd: fn(),

@@ -36,7 +36,9 @@ export function ShortfallBanner({ periodId, today }: ShortfallBannerProps) {
 
   const flexibleAmounts = useMemo(() => {
     const flexibleIds = new Set(
-      allowances.filter((allowance) => allowance.flexible).map((allowance) => allowance.id),
+      allowances
+        .filter((allowance) => allowance.flexible && allowance.frequency === 'paycheck')
+        .map((allowance) => allowance.id),
     );
     return new Map(
       [...listLimitsForPeriod(limits, periodId)].filter(

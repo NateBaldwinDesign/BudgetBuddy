@@ -7,16 +7,26 @@ import { saveSpendingLimit } from '../../data/stores/spendingActions';
 import { formatMoney } from '../../functions/formatMoney';
 import './PeriodLimitSheet.css';
 
+export interface LimitSheetAllowance {
+  id: string;
+  name: string;
+  /** Set for monthly allowances: the change applies to this whole month. */
+  month?: { label: string; firstPeriodId: string } | undefined;
+}
+
 export interface PeriodLimitSheetProps {
   /** The allowance to change; null keeps the sheet closed. */
-  allowance: { id: string; name: string } | null;
+  allowance: LimitSheetAllowance | null;
   periodId: string;
   /** Start date of the paycheck, e.g. "Dec 18". */
   periodLabel: string;
   onClose: () => void;
 }
 
-/** Changes how much one allowance gets for one paycheck, without touching the usual amount. */
+/**
+ * Changes how much one allowance gets for one paycheck (or one month, for monthly allowances),
+ * without touching the usual amount.
+ */
 export function PeriodLimitSheet({
   allowance,
   periodId,
@@ -58,26 +68,34 @@ function PeriodLimitForm({
   periodId,
   periodLabel,
   onClose,
-}: Omit<PeriodLimitSheetProps, 'allowance'> & { allowance: { id: string; name: string } }) {
+}: Omit<PeriodLimitSheetProps, 'allowance'> & { allowance: LimitSheetAllowance }) {
+  const { month } = allowance;
+  const targetPeriodId = month?.firstPeriodId ?? periodId;
   const usual = useLimitAmount(allowance.id, null);
-  const own = useLimitAmount(allowance.id, periodId);
+  const own = useLimitAmount(allowance.id, targetPeriodId);
   const [amount, setAmount] = useState<number | null>(own ?? usual);
 
   const save = async (next: number | null) => {
-    await saveSpendingLimit(allowance.id, periodId, next === usual ? null : next);
+    await saveSpendingLimit(allowance.id, targetPeriodId, next === usual ? null : next);
     onClose();
   };
 
   return (
     <div className="period-limit-sheet">
       <p className="period-limit-sheet__hint">
-        Only changes the {periodLabel} paycheck. To change every paycheck, use Allowances.
+        {month
+          ? `Only changes ${month.label}. To change every month, use Allowances.`
+          : `Only changes the ${periodLabel} paycheck. To change every paycheck, use Allowances.`}
       </p>
       <MoneyField
-        label={`${allowance.name} this paycheck`}
+        label={month ? `${allowance.name} in ${month.label}` : `${allowance.name} this paycheck`}
         valueCents={amount}
         onChange={setAmount}
-        description={usual === null ? 'No usual amount set' : `Usually ${formatMoney(usual)}`}
+        description={
+          usual === null
+            ? 'No usual amount set'
+            : `Usually ${formatMoney(usual)}${month ? ' a month' : ''}`
+        }
       />
       <div className="period-limit-sheet__actions">
         <Button variant="primary" isFullWidth onPress={() => void save(amount)}>

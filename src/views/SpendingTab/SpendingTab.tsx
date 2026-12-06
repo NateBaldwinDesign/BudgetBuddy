@@ -10,7 +10,9 @@ import { useLimitSummaries } from '../../data/stores/useLimitSummaries';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
 import type { PlainDate } from '../../functions/plainDate';
-import { PeriodLimitSheet } from '../PeriodLimitSheet';
+import { PeriodLimitSheet, type LimitSheetAllowance } from '../PeriodLimitSheet';
+import { useMonthlyPlan } from '../../data/stores/monthlyPlan';
+import { listMonthPeriodIds } from '../../functions/monthlyAllowances';
 import { PurchaseSheet } from '../PurchaseSheet';
 import { ShortfallBanner } from './ShortfallBanner';
 import './SpendingTab.css';
@@ -29,7 +31,8 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
   const allPurchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
   const summaries = useLimitSummaries(periodId);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [limitAllowance, setLimitAllowance] = useState<{ id: string; name: string } | null>(null);
+  const plan = useMonthlyPlan();
+  const [limitAllowance, setLimitAllowance] = useState<LimitSheetAllowance | null>(null);
 
   const purchases = allPurchases
     .filter((purchase) => !purchase.deleted && purchase.periodId === periodId)
@@ -64,7 +67,16 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
                 summary={summary}
                 status={status}
                 onPress={() =>
-                  setLimitAllowance({ id: summary.allowanceId, name: summary.allowanceName })
+                  setLimitAllowance({
+                    id: summary.allowanceId,
+                    name: summary.allowanceName,
+                    month: summary.monthLabel
+                      ? {
+                          label: summary.monthLabel,
+                          firstPeriodId: listMonthPeriodIds(plan.periods, periodId)[0] ?? periodId,
+                        }
+                      : undefined,
+                  })
                 }
               />
             ))}

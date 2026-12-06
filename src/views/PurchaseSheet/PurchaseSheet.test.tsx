@@ -25,6 +25,7 @@ const allowance = (id: string, name: string): Allowance => ({
   archived: false,
   categoryId: null,
   flexible: false,
+  frequency: 'paycheck',
 });
 const purchase: Purchase = {
   ...meta,

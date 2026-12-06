@@ -106,7 +106,15 @@ function seedBudget() {
   });
   useAllowancesStore.setState({
     byId: {
-      gas: { ...meta, id: 'gas', name: 'Gas', categoryId: null, flexible: false, archived: false },
+      gas: {
+        ...meta,
+        id: 'gas',
+        name: 'Gas',
+        categoryId: null,
+        flexible: false,
+        frequency: 'paycheck',
+        archived: false,
+      },
     },
   });
   useSpendingLimitsStore.setState({

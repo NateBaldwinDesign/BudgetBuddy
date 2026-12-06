@@ -219,6 +219,12 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
       { header: 'Category ID', field: 'categoryId', type: 'text' },
       { header: 'Flexible', field: 'flexible', type: 'boolean' },
       { header: 'Archived', field: 'archived', type: 'boolean' },
+      {
+        header: 'Per',
+        field: 'frequency',
+        type: 'choice',
+        choices: { paycheck: 'Paycheck', month: 'Month' },
+      },
     ]),
     createIfMissing: true,
   },

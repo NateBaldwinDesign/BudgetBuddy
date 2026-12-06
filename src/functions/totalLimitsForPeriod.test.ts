@@ -22,3 +22,27 @@ describe('totalLimitsForPeriod', () => {
     expect(totalLimitsForPeriod([{ ...limit('food', 40000), deleted: true }], 'p1')).toBe(0);
   });
 });
+
+describe('monthly allowances', () => {
+  const plan = {
+    monthlyIds: new Set(['food']),
+    periods: [
+      { id: 'jan1', startDate: '2026-01-02' },
+      { id: 'jan2', startDate: '2026-01-16' },
+      { id: 'jan3', startDate: '2026-01-30' },
+      { id: 'feb1', startDate: '2026-02-13' },
+    ],
+  };
+
+  it('splits the monthly amount across the paychecks in that month', () => {
+    const limits = [limit('food', 60000), limit('gas', 5000)];
+    expect(totalLimitsForPeriod(limits, 'jan1', plan)).toBe(25000);
+    expect(totalLimitsForPeriod(limits, 'feb1', plan)).toBe(65000);
+  });
+
+  it('uses a this-month-only amount stored on the month’s first paycheck', () => {
+    const limits = [limit('food', 60000), limit('food', 30000, 'jan1')];
+    expect(totalLimitsForPeriod(limits, 'jan2', plan)).toBe(10000);
+    expect(totalLimitsForPeriod(limits, 'feb1', plan)).toBe(60000);
+  });
+});

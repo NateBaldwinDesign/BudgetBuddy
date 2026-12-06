@@ -138,6 +138,26 @@ describe('saveDefaultLimit', () => {
     expect(limit(ended)).toMatchObject({ amountCents: 40000 });
   });
 
+  it('keeps the current month’s amount changing for a monthly allowance', async () => {
+    useAllowancesStore.setState({
+      byId: {
+        food: {
+          ...meta,
+          id: 'food',
+          name: 'Groceries',
+          categoryId: null,
+          flexible: false,
+          frequency: 'month',
+          archived: false,
+        },
+      },
+    });
+    await saveSpendingLimit('food', null, 40000);
+    await saveDefaultLimit('food', 45000, today);
+    expect(limit(ended)).toBeUndefined();
+    useAllowancesStore.setState({ byId: {} });
+  });
+
   it('sets a first usual amount without touching ended paychecks', async () => {
     await saveDefaultLimit('food', 40000, today);
     expect(limit('limit_food_all')).toMatchObject({ amountCents: 40000 });
@@ -189,6 +209,7 @@ describe('moveToAllowance', () => {
     name: 'Fun money',
     categoryId: 'fun',
     flexible: true,
+    frequency: 'paycheck' as const,
     archived: false,
   };
 
@@ -210,6 +231,17 @@ describe('moveToAllowance', () => {
     expect(useBillOccurrencesStore.getState().byId['occ-date']?.deleted).toBe(true);
     expect(useBillsStore.getState().byId.date?.deleted).toBe(true);
     expect(purchases()).toEqual([]);
+  });
+
+  it('adds to the whole month for a monthly allowance', async () => {
+    useAllowancesStore.setState({ byId: { fun: { ...funMoney, frequency: 'month' } } });
+    useBillOccurrencesStore.setState({
+      byId: { 'occ-date': planned({ periodId: 'pay-2026-12-18', dueDate: '2026-12-20' }) },
+    });
+    await saveSpendingLimit('fun', null, 5000);
+    await moveToAllowance('occ-date');
+    expect(limit('limit_fun_pay-2026-12-04')?.amountCents).toBe(25000);
+    expect(limit('limit_fun_pay-2026-12-18')).toBeUndefined();
   });
 
   it('logs a paid item as money already spent from the allowance', async () => {

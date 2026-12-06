@@ -62,9 +62,18 @@ const setUp = (withData: boolean, incomeCents = 200000) => {
         name: 'Groceries',
         categoryId: null,
         flexible: false,
+        frequency: 'paycheck',
         archived: false,
       },
-      fun: { ...meta, id: 'fun', name: 'Fun', categoryId: null, flexible: true, archived: false },
+      fun: {
+        ...meta,
+        id: 'fun',
+        name: 'Fun',
+        categoryId: null,
+        flexible: true,
+        frequency: 'paycheck',
+        archived: false,
+      },
     },
   });
   const funLimit = { ...limit, id: 'limit_fun_all', allowanceId: 'fun', amountCents: 20000 };

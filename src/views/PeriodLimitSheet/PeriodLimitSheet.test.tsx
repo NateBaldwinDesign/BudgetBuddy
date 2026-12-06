@@ -71,6 +71,31 @@ describe('PeriodLimitSheet', () => {
     expect(actions.saveSpendingLimit).toHaveBeenCalledWith('food', PERIOD, null);
   });
 
+  it('changes the whole month for a monthly allowance', async () => {
+    const first = 'pay-2026-12-04';
+    setLimits(limit(null, 60000), limit(first, 50000));
+    render(
+      <PeriodLimitSheet
+        allowance={{
+          id: 'food',
+          name: 'Groceries',
+          month: { label: 'December', firstPeriodId: first },
+        }}
+        periodId={PERIOD}
+        periodLabel="Dec 18"
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Only changes December/)).toBeInTheDocument();
+    expect(screen.getByText('Usually $600.00 a month')).toBeInTheDocument();
+    const field = screen.getByRole('textbox', { name: 'Groceries in December' });
+    expect(field).toHaveValue('500.00');
+    await userEvent.clear(field);
+    await userEvent.type(field, '55000');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(actions.saveSpendingLimit).toHaveBeenCalledWith('food', first, 55000);
+  });
+
   it('hides "Use usual amount" when this paycheck already uses it', () => {
     setLimits(limit(null, 40000));
     renderSheet();

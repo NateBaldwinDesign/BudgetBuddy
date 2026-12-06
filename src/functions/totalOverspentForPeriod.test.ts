@@ -52,3 +52,39 @@ describe('totalOverspentForPeriod', () => {
     ).toBe(16300);
   });
 });
+
+describe('monthly allowances', () => {
+  const plan = {
+    monthlyIds: new Set(['food']),
+    periods: [
+      { id: 'jan1', startDate: '2026-01-02' },
+      { id: 'jan2', startDate: '2026-01-16' },
+      { id: 'feb1', startDate: '2026-02-13' },
+    ],
+  };
+  const limits = [limit('food', 60000)];
+
+  it('counts nothing over while the month’s total is under its limit', () => {
+    const purchases = [purchase('food', 50000, { periodId: 'jan1' })];
+    expect(totalOverspentForPeriod(limits, purchases, 'jan1', plan)).toBe(0);
+  });
+
+  it('counts the overage in the paycheck that went past the monthly limit', () => {
+    const purchases = [
+      purchase('food', 50000, { periodId: 'jan1' }),
+      purchase('food', 15000, { periodId: 'jan2' }),
+      purchase('food', 99999, { periodId: 'feb1' }),
+    ];
+    expect(totalOverspentForPeriod(limits, purchases, 'jan1', plan)).toBe(0);
+    expect(totalOverspentForPeriod(limits, purchases, 'jan2', plan)).toBe(5000);
+  });
+
+  it('does not count an earlier paycheck’s overage again', () => {
+    const purchases = [
+      purchase('food', 70000, { periodId: 'jan1' }),
+      purchase('food', 2000, { periodId: 'jan2' }),
+    ];
+    expect(totalOverspentForPeriod(limits, purchases, 'jan1', plan)).toBe(10000);
+    expect(totalOverspentForPeriod(limits, purchases, 'jan2', plan)).toBe(2000);
+  });
+});

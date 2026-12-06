@@ -80,7 +80,8 @@ export function AllowancesPage() {
     if (
       fields.name !== allowance.name ||
       fields.categoryId !== allowance.categoryId ||
-      fields.flexible !== allowance.flexible
+      fields.flexible !== allowance.flexible ||
+      fields.frequency !== allowance.frequency
     ) {
       await save({ ...allowance, ...fields });
     }

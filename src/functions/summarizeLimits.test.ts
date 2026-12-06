@@ -35,3 +35,23 @@ describe('summarizeLimits', () => {
     expect(gas).toMatchObject({ allowanceId: 'gas', limitCents: 15000 });
   });
 });
+
+describe('summarizeLimits for monthly allowances', () => {
+  it('shows the whole month’s limit and spending, with the month name', () => {
+    const plan = {
+      monthlyIds: new Set(['food']),
+      periods: [
+        { id: 'p1', startDate: '2026-01-02' },
+        { id: 'p2', startDate: '2026-01-16' },
+      ],
+    };
+    const result = summarizeLimits({ allowances, limits, purchases, periodId: 'p2', plan });
+    expect(result.find((summary) => summary.allowanceId === 'food')).toEqual({
+      allowanceId: 'food',
+      allowanceName: 'Groceries',
+      limitCents: 40000,
+      usedCents: 17499,
+      monthLabel: 'January',
+    });
+  });
+});

@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { getLimitStatus, type LimitStatus } from '../../functions/getLimitStatus';
 import { summarizeLimits, type LimitSummary } from '../../functions/summarizeLimits';
 import { useAllowances, usePurchasesStore, useSpendingLimitsStore } from './entityStores';
+import { useMonthlyPlan } from './monthlyPlan';
 import { useSetting } from './settings';
 
 export interface LimitSummaryWithStatus {
@@ -27,15 +28,16 @@ export function useLimitSummaries(periodId: string): LimitSummaryWithStatus[] {
   const limits = useSpendingLimitsStore(useShallow((state) => Object.values(state.byId)));
   const purchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
   const levels = useWarningLevels();
+  const plan = useMonthlyPlan();
   return useMemo(
     () =>
-      summarizeLimits({ allowances, limits, purchases, periodId }).map((summary) => ({
+      summarizeLimits({ allowances, limits, purchases, periodId, plan }).map((summary) => ({
         summary,
         status:
           summary.limitCents === null
             ? 'ok'
             : getLimitStatus(summary.usedCents, summary.limitCents, levels),
       })),
-    [allowances, limits, purchases, periodId, levels],
+    [allowances, limits, purchases, periodId, levels, plan],
   );
 }

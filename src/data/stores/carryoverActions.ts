@@ -5,6 +5,7 @@ import { summarizePeriod } from '../../functions/summarizePeriod';
 import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
 import {
+  useAllowancesStore,
   useBillOccurrencesStore,
   useIncomeEntriesStore,
   usePayPeriodsStore,
@@ -12,6 +13,7 @@ import {
   useSpendingLimitsStore,
 } from './entityStores';
 import { listPeriods, listVisible } from './listPeriods';
+import { getMonthlyPlan } from './monthlyPlan';
 
 /** Old "Roll over" choices added the leftover as an income entry with this id prefix. */
 const OLD_ROLLOVER_PREFIX = 'rollover_';
@@ -41,6 +43,7 @@ function readData() {
     purchases,
     purchasesByPeriod: groupByPeriod(purchases),
     limits: Object.values(useSpendingLimitsStore.getState().byId),
+    plan: getMonthlyPlan(),
   };
 }
 
@@ -57,8 +60,10 @@ function leftBeforeCarryover(data: Data, periodId: string, hasEnded: boolean): n
   return summarizePeriod({
     income: data.incomeByPeriod.get(periodId) ?? [],
     occurrences: data.occurrencesByPeriod.get(periodId) ?? [],
-    allowancesCents: hasEnded ? 0 : totalLimitsForPeriod(data.limits, periodId),
-    overagesCents: hasEnded ? 0 : totalOverspentForPeriod(data.limits, data.purchases, periodId),
+    allowancesCents: hasEnded ? 0 : totalLimitsForPeriod(data.limits, periodId, data.plan),
+    overagesCents: hasEnded
+      ? 0
+      : totalOverspentForPeriod(data.limits, data.purchases, periodId, data.plan),
     nonBudgetSpendingCents: nonBudgetCents(
       hasEnded ? purchases : purchases.filter((purchase) => purchase.allowanceId === null),
     ),
@@ -89,11 +94,12 @@ export function useCarryover(periodId: string): Carryover {
   const occurrencesById = useBillOccurrencesStore((state) => state.byId);
   const purchasesById = usePurchasesStore((state) => state.byId);
   const limitsById = useSpendingLimitsStore((state) => state.byId);
+  const allowancesById = useAllowancesStore((state) => state.byId);
   return useMemo(
     () => getCarryovers()[periodId] ?? NO_CARRYOVER,
     // getCarryovers reads these stores directly; listing them recomputes when they change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [periodId, periodsById, incomeById, occurrencesById, purchasesById, limitsById],
+    [periodId, periodsById, incomeById, occurrencesById, purchasesById, limitsById, allowancesById],
   );
 }
 

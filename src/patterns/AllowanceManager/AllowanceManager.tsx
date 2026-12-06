@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ArchivableList } from '../../components/ArchivableList';
 import { BottomSheet } from '../../components/BottomSheet';
+import { ChoiceGroup } from '../../components/ChoiceGroup';
 import { Button } from '../../components/Button';
 import { MoneyField } from '../../components/MoneyField';
 import { Select } from '../../components/Select';
@@ -12,11 +13,19 @@ import { formatMoney } from '../../functions/formatMoney';
 import { validateCategoryName } from '../../functions/validateCategoryName';
 import './AllowanceManager.css';
 
+type AllowanceFrequency = Allowance['frequency'];
+
+const FREQUENCY_OPTIONS = [
+  { value: 'paycheck', label: 'Each paycheck' },
+  { value: 'month', label: 'Each month' },
+] as const;
+
 export interface AllowanceValues {
   name: string;
   categoryId: string | null;
   flexible: boolean;
-  /** Usual amount to spend each paycheck, or null for none. */
+  frequency: AllowanceFrequency;
+  /** Usual amount to spend each paycheck (or each month), or null for none. */
   usualAmountCents: number | null;
 }
 
@@ -26,7 +35,7 @@ export interface AllowanceManagerProps {
   categories: readonly Category[];
   /** Allowances that purchases or limits use. These can be archived but not removed. */
   usedAllowanceIds: ReadonlySet<string>;
-  /** Each allowance's usual amount per paycheck, by allowance id. */
+  /** Each allowance's usual amount (per paycheck or per month), by allowance id. */
   usualAmounts: ReadonlyMap<string, number>;
   onAdd: (values: AllowanceValues) => void;
   onSave: (allowance: Allowance, values: AllowanceValues) => void;
@@ -60,6 +69,7 @@ export function AllowanceManager({
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [usual, setUsual] = useState<number | null>(null);
   const [flexible, setFlexible] = useState(false);
+  const [frequency, setFrequency] = useState<AllowanceFrequency>('paycheck');
   const [error, setError] = useState<string | null>(null);
 
   const shown = visibleIds
@@ -83,6 +93,7 @@ export function AllowanceManager({
     setCategoryId(allowance?.categoryId ?? null);
     setUsual(allowance ? (usualAmounts.get(allowance.id) ?? null) : null);
     setFlexible(allowance?.flexible ?? false);
+    setFrequency(allowance?.frequency ?? 'paycheck');
     setError(null);
   };
   const close = () => open(null);
@@ -91,13 +102,15 @@ export function AllowanceManager({
     const parts = [
       allowance.categoryId ? categoryName.get(allowance.categoryId) : null,
       allowance.flexible ? 'Flexible' : null,
+      allowance.frequency === 'month' ? 'Monthly' : null,
       usedAllowanceIds.has(allowance.id) ? 'In use' : null,
     ].filter(Boolean);
     return parts.length > 0 ? parts.join(' · ') : undefined;
   };
   const usualAmountText = (allowance: Allowance) => {
     const amount = usualAmounts.get(allowance.id);
-    return amount === undefined ? 'Not set' : formatMoney(amount);
+    if (amount === undefined) return 'Not set';
+    return allowance.frequency === 'month' ? `${formatMoney(amount)} a month` : formatMoney(amount);
   };
 
   const handleSave = () => {
@@ -106,7 +119,7 @@ export function AllowanceManager({
       setError(problem);
       return;
     }
-    const values = { name: name.trim(), categoryId, flexible, usualAmountCents: usual };
+    const values = { name: name.trim(), categoryId, flexible, frequency, usualAmountCents: usual };
     if (current) onSave(current, values);
     else onAdd(values);
     close();
@@ -159,11 +172,27 @@ export function AllowanceManager({
           onChange={(next) => setCategoryId(next === NO_CATEGORY ? null : next)}
           description="Optional. Groups this with bills and debts of the same kind."
         />
+        <ChoiceGroup
+          label="How often"
+          options={FREQUENCY_OPTIONS}
+          value={frequency}
+          onChange={setFrequency}
+        />
+        {frequency === 'month' && (
+          <p className="allowance-manager__hint">
+            Split evenly across the paychecks that start in each month. In months with three
+            paychecks, each one sets aside a little less.
+          </p>
+        )}
         <MoneyField
-          label="Usual amount each paycheck"
+          label={frequency === 'month' ? 'Usual amount each month' : 'Usual amount each paycheck'}
           valueCents={usual}
           onChange={setUsual}
-          description="Changes this paycheck and future ones. Leave empty for no set amount."
+          description={
+            frequency === 'month'
+              ? 'Changes this month and future ones. Leave empty for no set amount.'
+              : 'Changes this paycheck and future ones. Leave empty for no set amount.'
+          }
         />
         <div className="allowance-manager__flexible">
           <Switch label="Flexible" isSelected={flexible} onChange={setFlexible} />

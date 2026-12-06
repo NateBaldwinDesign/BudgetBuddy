@@ -4,6 +4,7 @@ import { summarizePeriod, type PeriodTotals } from '../../functions/summarizePer
 import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
 import { useCarryover } from './carryoverActions';
+import { useMonthlyPlan } from './monthlyPlan';
 import {
   useIncomeEntriesStore,
   useOccurrencesForPeriod,
@@ -22,6 +23,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
   const limitsById = useSpendingLimitsStore((state) => state.byId);
   const purchasesById = usePurchasesStore((state) => state.byId);
   const { cents: carryoverCents } = useCarryover(periodId);
+  const plan = useMonthlyPlan();
   return useMemo(() => {
     const limits = Object.values(limitsById);
     const purchases = Object.values(purchasesById);
@@ -35,10 +37,10 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
     return summarizePeriod({
       income,
       occurrences,
-      allowancesCents: totalLimitsForPeriod(limits, periodId),
-      overagesCents: totalOverspentForPeriod(limits, purchases, periodId),
+      allowancesCents: totalLimitsForPeriod(limits, periodId, plan),
+      overagesCents: totalOverspentForPeriod(limits, purchases, periodId, plan),
       nonBudgetSpendingCents,
       carryoverCents,
     });
-  }, [income, occurrences, limitsById, purchasesById, periodId, carryoverCents]);
+  }, [income, occurrences, limitsById, purchasesById, periodId, carryoverCents, plan]);
 }

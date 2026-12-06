@@ -69,6 +69,11 @@ export const MIGRATIONS: Migrations = {
     ...data,
     payPeriods: data.payPeriods?.map((row) => ({ carryoverCents: null, ...row })),
   }),
+  /** Allowances can be set per month; existing ones stay per paycheck. */
+  8: (data) => ({
+    ...data,
+    allowances: data.allowances?.map((row) => ({ frequency: 'paycheck', ...row })),
+  }),
 };
 
 export function migrateSnapshot(

@@ -10,7 +10,15 @@ const seedAllowances = () =>
     byId: Object.fromEntries(
       ['Groceries', 'Gas', 'Household needs', 'Entertainment'].map((name) => [
         name,
-        { ...meta, id: name, name, categoryId: null, flexible: false, archived: false },
+        {
+          ...meta,
+          id: name,
+          name,
+          categoryId: null,
+          flexible: false,
+          frequency: 'paycheck',
+          archived: false,
+        },
       ]),
     ),
   });

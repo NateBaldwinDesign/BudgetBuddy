@@ -38,6 +38,7 @@ describe('CategoriesPage', () => {
           name: 'Card paydown',
           categoryId: 'cards',
           flexible: false,
+          frequency: 'paycheck',
           archived: false,
         },
       },

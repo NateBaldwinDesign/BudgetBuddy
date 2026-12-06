@@ -15,6 +15,7 @@ const allowance = (id: string, name: string, extra: Partial<Allowance> = {}): Al
   name,
   categoryId: null,
   flexible: false,
+  frequency: 'paycheck',
   archived: false,
   ...extra,
 });
@@ -86,8 +87,39 @@ describe('AllowanceManager', () => {
       name: 'Card paydown',
       categoryId: 'cards',
       flexible: true,
+      frequency: 'paycheck',
       usualAmountCents: 5000,
     });
+  });
+
+  it('adds a monthly allowance, asking for the usual amount each month', async () => {
+    const props = setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Add an allowance' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add an allowance' });
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Groceries');
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Each month' }));
+    await userEvent.type(
+      within(dialog).getByRole('textbox', { name: 'Usual amount each month' }),
+      '60000',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(props.onAdd).toHaveBeenCalledWith({
+      name: 'Groceries',
+      categoryId: null,
+      flexible: false,
+      frequency: 'month',
+      usualAmountCents: 60000,
+    });
+  });
+
+  it('shows a monthly allowance’s usual amount as per month', () => {
+    setup({
+      allowances: [allowance('food', 'Groceries', { frequency: 'month' })],
+      usualAmounts: new Map([['food', 60000]]),
+    });
+    expect(screen.getByRole('button', { name: /Groceries/ })).toHaveTextContent(
+      'GroceriesMonthly$600.00 a month',
+    );
   });
 
   it('adds an allowance with no category and refuses duplicate names', async () => {
@@ -107,6 +139,7 @@ describe('AllowanceManager', () => {
       name: 'Coffee',
       categoryId: null,
       flexible: false,
+      frequency: 'paycheck',
       usualAmountCents: null,
     });
   });
@@ -125,6 +158,7 @@ describe('AllowanceManager', () => {
       name: 'Gas',
       categoryId: null,
       flexible: false,
+      frequency: 'paycheck',
       usualAmountCents: 12000,
     });
   });

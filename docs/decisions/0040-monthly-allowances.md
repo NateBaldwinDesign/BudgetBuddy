@@ -1,0 +1,17 @@
+# 0040 – Allowances can be per paycheck or per month
+
+**Decision:** Each allowance has a **How often** setting: _Each paycheck_ (the default, and what every existing allowance stays as) or _Each month_.
+
+**How a monthly allowance works:**
+
+- A paycheck belongs to the month it **starts** in.
+- The month's amount is split evenly across that month's paychecks, so "Left in paycheck" stays accurate. Leftover cents go to the earliest paychecks so the parts add up exactly. In the one or two months a year with three paychecks, each sets aside a little less.
+- Spending is tracked against the **whole month**: the Spending tab shows "Groceries · December" with the month's total and what's left this month.
+- Overspending counts against the paycheck where the month went over its limit (and isn't counted again later).
+- "Change for December" sets a this-month-only amount. It's stored on the month's first paycheck.
+- Changing the usual amount keeps months that already ended as they were.
+- "Trim flexible allowances" suggestions only trim per-paycheck allowances.
+
+**Data:** Schema version 8 adds `frequency` (`paycheck` | `month`) to allowances, shown in the Allowances sheet tab as a **Per** column (Paycheck / Month).
+
+**Rejected alternative:** Giving the whole monthly amount to the month's first paycheck — simpler, but it makes that paycheck look short and the others look rich.
