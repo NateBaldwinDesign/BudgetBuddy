@@ -18,7 +18,7 @@ Goals:
 
 Users are not technical. Use plain English in the UI and in replies.
 
-**Out of scope (v1):** bank connections, investments, taxes, more than two users, receipt scanning, push notifications.
+**Out of scope (v1):** bank connections, investments, taxes, more than two users, receipt scanning, push notifications (the daily bill reminder email from Apps Script is allowed — see decision 0033).
 
 Brand words: friendly, calm, approachable, reliable, professional, secure, unassuming, non-presumptuous.
 
