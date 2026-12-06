@@ -18,7 +18,7 @@ interface CheckBankInput {
   >[];
   occurrences: readonly Pick<
     BillOccurrence,
-    'plannedAmountCents' | 'actualAmountCents' | 'isPaid' | 'plannedPayoff' | 'deleted'
+    'plannedAmountCents' | 'actualAmountCents' | 'isPaid' | 'deleted'
   >[];
   limits: readonly Pick<LimitSummary, 'limitCents' | 'usedCents'>[];
 }
@@ -36,7 +36,7 @@ export function checkBank({ locations, occurrences, limits }: CheckBankInput): B
   const bankCents = counted.reduce((sum, location) => sum + location.balanceCents, 0);
   const unpaidBillsCents = occurrences.reduce(
     (sum, occurrence) =>
-      occurrence.deleted || occurrence.isPaid || occurrence.plannedPayoff
+      occurrence.deleted || occurrence.isPaid
         ? sum
         : sum + (occurrence.actualAmountCents ?? occurrence.plannedAmountCents),
     0,

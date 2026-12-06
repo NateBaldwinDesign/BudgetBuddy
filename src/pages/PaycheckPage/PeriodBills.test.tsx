@@ -92,7 +92,7 @@ describe('PeriodBills', () => {
     expect(screen.queryByText('Phone')).not.toBeInTheDocument();
   });
 
-  it('leaves bills planned to be paid off out of the total, but still lists them', () => {
+  it('counts bills planned to be paid off in the total and labels them', () => {
     const trash = occurrence('b', {
       name: 'Trash',
       dueDate: '2026-12-15',
@@ -101,8 +101,8 @@ describe('PeriodBills', () => {
     });
     useBillOccurrencesStore.setState((state) => ({ byId: { ...state.byId, b: trash } }));
     renderBills();
-    expect(screen.getByText('$195.00')).toBeInTheDocument();
-    expect(screen.getByText('Payoff planned')).toBeInTheDocument();
+    expect(screen.getByText('$225.00')).toBeInTheDocument();
+    expect(screen.getByText('Paying off')).toBeInTheDocument();
   });
 
   it('offers moving an unpaid bill from an ended paycheck to the current one', async () => {

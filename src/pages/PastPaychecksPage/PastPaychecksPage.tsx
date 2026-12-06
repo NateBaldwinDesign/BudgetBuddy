@@ -36,8 +36,7 @@ function usePastPaycheckRows(today: string): PastPaycheckRow[] {
           .filter((entry) => entry.periodId === period.id)
           .reduce((sum, entry) => sum + (entry.actualCents ?? entry.expectedCents), 0);
         const billsTotal = bills.reduce(
-          (sum, bill) =>
-            bill.plannedPayoff ? sum : sum + (bill.actualAmountCents ?? bill.plannedAmountCents),
+          (sum, bill) => sum + (bill.actualAmountCents ?? bill.plannedAmountCents),
           0,
         );
         const paid = bills.filter((bill) => bill.isPaid).length;

@@ -5,7 +5,6 @@ import { summarizePeriod } from '../../functions/summarizePeriod';
 import type { PayPeriod } from '../schemas';
 import {
   useBillOccurrencesStore,
-  useBillsStore,
   useIncomeEntriesStore,
   usePayPeriodsStore,
   usePurchasesStore,
@@ -20,29 +19,23 @@ export type LeftoverDecision =
   | { choice: 'saved'; goalId: string | null }
   | { choice: 'left' };
 
-/** What's left in a pay period: money in, minus bills and planned expenses, minus what we spent. */
+/** What's left at the end of a pay period: money in, minus bills, minus everything we actually spent. */
 export function calculateLeftover(periodId: string): number {
   const inPeriod = <Row extends { periodId: string | null; deleted: boolean }>(
     byId: Record<string, Row>,
   ) => listVisible(byId).filter((row) => row.periodId === periodId);
-  const plannedExpenseItemIds = new Set(
-    listVisible(useBillsStore.getState().byId)
-      .filter((bill) => bill.type === 'plannedExpense')
-      .map((bill) => bill.id),
-  );
-  const totals = summarizePeriod({
-    income: inPeriod(useIncomeEntriesStore.getState().byId),
-    occurrences: inPeriod(useBillOccurrencesStore.getState().byId),
-    plannedExpenseItemIds,
-    limitsTotalCents: 0,
-    // Every purchase is subtracted below, assigned or not.
-    unassignedSpentCents: 0,
-  });
   const spent = inPeriod(usePurchasesStore.getState().byId).reduce(
     (sum, purchase) => sum + purchase.amountCents,
     0,
   );
-  return totals.leftAfterBills - spent;
+  // Once a paycheck is over, real spending replaces the allowance amounts.
+  return summarizePeriod({
+    income: inPeriod(useIncomeEntriesStore.getState().byId),
+    occurrences: inPeriod(useBillOccurrencesStore.getState().byId),
+    allowancesCents: 0,
+    overagesCents: 0,
+    nonBudgetSpendingCents: spent,
+  }).leftInPaycheckCents;
 }
 
 export function listPeriodsNeedingDecision(today: PlainDate): PayPeriod[] {

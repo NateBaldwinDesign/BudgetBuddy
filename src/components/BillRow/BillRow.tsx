@@ -19,7 +19,7 @@ export interface BillRowProps {
   isLocked?: boolean;
   /** Moved to a different date than its schedule gave it. */
   isMoved?: boolean;
-  /** Being paid off from other money this paycheck: greyed out and not counted. */
+  /** Marked as being paid off. Only a label; it still counts as a bill. */
   isPayoffPlanned?: boolean;
   onPress?: () => void;
   /** Shows a round "paid" checkbox at the start of the row. */
@@ -52,7 +52,7 @@ export function BillRow({
     <ListRow
       className="bill-row"
       title={name}
-      isMuted={isPaid || isPayoffPlanned}
+      isMuted={isPaid}
       onPress={onPress}
       trailing={
         actions && actions.length > 0 && <ActionMenu label={`More for ${name}`} items={actions} />
@@ -71,8 +71,8 @@ export function BillRow({
           </span>
           <span className="bill-row__badges">
             {isPaid && <Badge tone="success">Paid</Badge>}
-            {isPayoffPlanned && <Badge>Payoff planned</Badge>}
-            {!isPaid && !isPayoffPlanned && isOverdue && <Badge tone="danger">Overdue</Badge>}
+            {isPayoffPlanned && <Badge>Paying off</Badge>}
+            {!isPaid && isOverdue && <Badge tone="danger">Overdue</Badge>}
             {isAutoPay && <Badge tone="secondary">Auto-pay</Badge>}
             {isEstimated && <Badge tone="info">Estimated</Badge>}
             {isMoved ? <Badge>Moved</Badge> : isLocked && <Badge>Locked</Badge>}

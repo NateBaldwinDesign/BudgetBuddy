@@ -21,14 +21,13 @@ function balancingWindow(): number {
   return Number.isInteger(value) && value >= 0 ? value : 2;
 }
 
-/** Bills and debt payments that count toward paycheck bill totals (not planned expenses or payoffs). */
+/** Bills and debt payments that count toward paycheck bill totals (not planned expenses). */
 function listBalanceItems(): BalanceItem[] {
   const bills = useBillsStore.getState().byId;
   const debts = useDebtsStore.getState().byId;
   return listVisible(useBillOccurrencesStore.getState().byId).flatMap((occurrence) => {
     const item =
       occurrence.itemKind === 'debt' ? debts[occurrence.itemId] : bills[occurrence.itemId];
-    if (occurrence.plannedPayoff) return [];
     if (!item || ('type' in item && item.type === 'plannedExpense')) return [];
     return [
       {

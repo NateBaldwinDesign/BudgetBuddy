@@ -109,7 +109,6 @@ function findBillsToRemind(occurrences, autoPayItemIds, today, daysAhead) {
         dueDate <= lastDay &&
         !isTrue(row['Paid?']) &&
         !isTrue(row['Deleted']) &&
-        !isTrue(row['Payoff Planned?']) &&
         !autoPayItemIds.has(String(row['Item ID']))
       );
     })

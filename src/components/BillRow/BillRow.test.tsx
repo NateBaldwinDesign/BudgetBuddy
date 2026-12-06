@@ -51,10 +51,11 @@ describe('BillRow', () => {
     expect(onTogglePaid).toHaveBeenCalledWith(true);
   });
 
-  it('greys out and labels a bill planned to be paid off', () => {
-    renderRow({ isPayoffPlanned: true });
-    expect(screen.getByText('Payoff planned')).toBeInTheDocument();
-    expect(screen.getByRole('listitem')).toHaveClass('list-row--muted');
+  it('labels a bill planned to be paid off without greying it out or hiding overdue', () => {
+    renderRow({ isPayoffPlanned: true, isOverdue: true });
+    expect(screen.getByText('Paying off')).toBeInTheDocument();
+    expect(screen.getByText('Overdue')).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).not.toHaveClass('list-row--muted');
   });
 
   it('labels a bill moved to another date', () => {

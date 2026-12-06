@@ -6,10 +6,9 @@ export const PAID_BY_AUTO = 'auto';
 /** Set when someone un-marks a paid bill, so auto-pay doesn't mark it paid again. */
 export const PAID_BY_UNDONE = 'undone';
 
-type AutoPayFields = Pick<BillOccurrence, 'itemId' | 'dueDate' | 'isPaid' | 'paidBy' | 'deleted'> &
-  Partial<Pick<BillOccurrence, 'plannedPayoff'>>;
+type AutoPayFields = Pick<BillOccurrence, 'itemId' | 'dueDate' | 'isPaid' | 'paidBy' | 'deleted'>;
 
-/** Auto-pay bills due by today that aren't paid, un-marked, or planned to be paid off. */
+/** Auto-pay bills due by today that aren't paid or un-marked. */
 export function listAutoPayDue<Row extends AutoPayFields>(
   occurrences: readonly Row[],
   autoPayItemIds: ReadonlySet<string>,
@@ -19,7 +18,6 @@ export function listAutoPayDue<Row extends AutoPayFields>(
     (occurrence) =>
       !occurrence.deleted &&
       !occurrence.isPaid &&
-      !occurrence.plannedPayoff &&
       occurrence.paidBy === null &&
       occurrence.dueDate <= today &&
       autoPayItemIds.has(occurrence.itemId),

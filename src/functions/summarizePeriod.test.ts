@@ -1,118 +1,78 @@
 import { describe, expect, it } from 'vitest';
-import { summarizePeriod } from './summarizePeriod';
+import { summarizePeriod, type SummarizePeriodInput } from './summarizePeriod';
 
-const bill = (
-  planned: number,
-  extra: { actual?: number; isPaid?: boolean; itemId?: string } = {},
-) => ({
-  itemId: extra.itemId ?? 'net',
+const bill = (planned: number, extra: { actual?: number; isPaid?: boolean } = {}) => ({
   plannedAmountCents: planned,
   actualAmountCents: extra.actual ?? null,
   isPaid: extra.isPaid ?? false,
 });
+const paycheck = (expected: number, extra: { actual?: number; isReceived?: boolean } = {}) => ({
+  expectedCents: expected,
+  actualCents: extra.actual ?? null,
+  isReceived: extra.isReceived ?? false,
+});
+const input = (extra: Partial<SummarizePeriodInput> = {}): SummarizePeriodInput => ({
+  income: [],
+  occurrences: [],
+  allowancesCents: 0,
+  overagesCents: 0,
+  nonBudgetSpendingCents: 0,
+  ...extra,
+});
 
 describe('summarizePeriod', () => {
-  it('adds up income, bills, planned expenses, and limits', () => {
-    const summary = summarizePeriod({
-      income: [
-        { expectedCents: 320000, actualCents: null, isReceived: true },
-        { expectedCents: 0, actualCents: 5000, isReceived: true },
-      ],
-      occurrences: [bill(7500), bill(20000, { itemId: 'gift' })],
-      plannedExpenseItemIds: new Set(['gift']),
-      unassignedSpentCents: 0,
-      limitsTotalCents: 50000,
-    });
-    expect(summary).toEqual({
-      incomeIn: 325000,
-      incomeNotReceived: 0,
-      billsPlanned: 7500,
-      billsPaid: 0,
-      plannedExpenses: 20000,
-      limitsTotal: 50000,
-      unassignedSpent: 0,
-      overspent: 0,
-      leftAfterBills: 297500,
-      freeToSpend: 247500,
+  it('money in − bills − allowances − overages − non-budget spending = left in paycheck', () => {
+    expect(
+      summarizePeriod(
+        input({
+          income: [paycheck(320000, { isReceived: true })],
+          occurrences: [bill(120000)],
+          allowancesCents: 50000,
+          overagesCents: 16300,
+          nonBudgetSpendingCents: 4500,
+        }),
+      ),
+    ).toEqual({
+      incomeInCents: 320000,
+      incomeNotReceivedCents: 0,
+      billsCents: 120000,
+      allowancesCents: 50000,
+      overagesCents: 16300,
+      nonBudgetSpendingCents: 4500,
+      leftInPaycheckCents: 129200,
     });
   });
 
-  it('uses the actual amount instead of the planned one once it is known', () => {
-    const summary = summarizePeriod({
-      income: [{ expectedCents: 10000, actualCents: null, isReceived: true }],
-      occurrences: [bill(7500, { actual: 8200, isPaid: true }), bill(1000)],
-      plannedExpenseItemIds: new Set(),
-      unassignedSpentCents: 0,
-      limitsTotalCents: 0,
-    });
-    expect(summary.billsPlanned).toBe(9200);
-    expect(summary.billsPaid).toBe(8200);
-    expect(summary.leftAfterBills).toBe(800);
+  it('counts all money in, received or not, and notes what hasn’t arrived', () => {
+    const totals = summarizePeriod(
+      input({
+        income: [
+          paycheck(320000),
+          paycheck(5000, { actual: 5200, isReceived: true }),
+          paycheck(10000),
+          paycheck(-3000),
+        ],
+      }),
+    );
+    expect(totals.incomeInCents).toBe(332200);
+    expect(totals.incomeNotReceivedCents).toBe(330000);
   });
 
-  it('goes negative when bills are more than the money coming in', () => {
-    const summary = summarizePeriod({
-      income: [],
-      occurrences: [bill(5000)],
-      plannedExpenseItemIds: new Set(),
-      unassignedSpentCents: 0,
-      limitsTotalCents: 1000,
-    });
-    expect(summary.leftAfterBills).toBe(-5000);
-    expect(summary.freeToSpend).toBe(-6000);
+  it('counts every bill, paid or not, using the actual amount once known', () => {
+    const totals = summarizePeriod(
+      input({ occurrences: [bill(7500, { actual: 8200, isPaid: true }), bill(1000)] }),
+    );
+    expect(totals.billsCents).toBe(9200);
   });
 
-  it('adds up money that is expected but not received yet (ignoring shortfalls)', () => {
-    const summary = summarizePeriod({
-      income: [
-        { expectedCents: 320000, actualCents: null, isReceived: false },
-        { expectedCents: 5000, actualCents: 5200, isReceived: true },
-        { expectedCents: 10000, actualCents: null, isReceived: false },
-        { expectedCents: -3000, actualCents: null, isReceived: false },
-      ],
-      occurrences: [],
-      plannedExpenseItemIds: new Set(),
-      unassignedSpentCents: 0,
-      limitsTotalCents: 0,
-    });
-    expect(summary.incomeNotReceived).toBe(330000);
+  it('counts bills planned to be paid off like any other bill', () => {
+    const payoff = { ...bill(90000), plannedPayoff: true };
+    const totals = summarizePeriod(input({ occurrences: [bill(5000), payoff] }));
+    expect(totals.billsCents).toBe(95000);
   });
 
-  it('takes spending with no allowance out of what is free to spend', () => {
-    const summary = summarizePeriod({
-      income: [{ expectedCents: 100000, actualCents: null, isReceived: true }],
-      occurrences: [bill(20000)],
-      plannedExpenseItemIds: new Set(),
-      limitsTotalCents: 30000,
-      unassignedSpentCents: 4500,
-    });
-    expect(summary.unassignedSpent).toBe(4500);
-    expect(summary.leftAfterBills).toBe(80000);
-    expect(summary.freeToSpend).toBe(45500);
-  });
-
-  it('takes spending over an allowance out of what is free to spend', () => {
-    const summary = summarizePeriod({
-      income: [{ expectedCents: 100000, actualCents: null, isReceived: true }],
-      occurrences: [bill(20000)],
-      plannedExpenseItemIds: new Set(),
-      limitsTotalCents: 30000,
-      unassignedSpentCents: 0,
-      overspentCents: 16300,
-    });
-    expect(summary.overspent).toBe(16300);
-    expect(summary.freeToSpend).toBe(33700);
-  });
-
-  it('leaves out bills planned to be paid off this paycheck', () => {
-    const summary = summarizePeriod({
-      income: [],
-      occurrences: [bill(5000), { ...bill(90000, { isPaid: true }), plannedPayoff: true }],
-      plannedExpenseItemIds: new Set(),
-      limitsTotalCents: 0,
-      unassignedSpentCents: 0,
-    });
-    expect(summary.billsPlanned).toBe(5000);
-    expect(summary.billsPaid).toBe(0);
+  it('goes below $0 when more goes out than comes in', () => {
+    const totals = summarizePeriod(input({ occurrences: [bill(5000)], allowancesCents: 1000 }));
+    expect(totals.leftInPaycheckCents).toBe(-6000);
   });
 });

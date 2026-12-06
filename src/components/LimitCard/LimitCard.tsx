@@ -48,7 +48,8 @@ export function LimitCard({ summary, status, onPress, pressLabel }: LimitCardPro
 
   const left = limitCents - usedCents;
   const { label, Icon } = STATUS_TEXT[status];
-  const valueLabel = `${formatMoney(usedCents)} of ${formatMoney(limitCents)}`;
+  const percent = limitCents > 0 ? `${Math.round((usedCents / limitCents) * 100)}% · ` : '';
+  const valueLabel = `${percent}${formatMoney(usedCents)} of ${formatMoney(limitCents)}`;
   return (
     <li className={`limit-card limit-card--${status}${pressable}`}>
       {press}

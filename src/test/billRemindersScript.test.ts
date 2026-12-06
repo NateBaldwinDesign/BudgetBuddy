@@ -39,7 +39,7 @@ describe('bill reminder script', () => {
     ['paid', { 'Paid?': true }, false],
     ['paid (text)', { 'Paid?': 'TRUE' }, false],
     ['removed', { Deleted: 'TRUE' }, false],
-    ['planned payoff', { 'Payoff Planned?': true }, false],
+    ['planned payoff (only a label)', { 'Payoff Planned?': true }, true],
     ['auto-pay', { 'Item ID': 'netflix' }, false],
     ['US date text', { 'Due Date': '12/12/2026' }, true],
   ])('%s → reminded: %s', (_label, extra, expected) => {

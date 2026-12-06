@@ -38,13 +38,22 @@ describe('checkBank', () => {
 
   it.each([
     ['a paid bill', bill(9000, { isPaid: true })],
-    ['a bill planned to be paid off', bill(9000, { plannedPayoff: true })],
     ['a deleted bill', bill(9000, { deleted: true })],
   ])('leaves out %s', (_label, occurrence) => {
     expect(
       checkBank({ locations: [location(1000)], occurrences: [occurrence], limits: [] })
         ?.unpaidBillsCents,
     ).toBe(0);
+  });
+
+  it('counts an unpaid bill planned to be paid off (the payoff is only a label)', () => {
+    expect(
+      checkBank({
+        locations: [location(1000)],
+        occurrences: [bill(9000, { plannedPayoff: true })],
+        limits: [],
+      })?.unpaidBillsCents,
+    ).toBe(9000);
   });
 
   it('uses the actual amount when one is entered', () => {

@@ -37,7 +37,7 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
   const total = purchases.reduce((sum, purchase) => sum + purchase.amountCents, 0);
   const nameOf = (allowanceId: string | null) =>
     allowanceId === null
-      ? 'Unassigned expense'
+      ? 'Non-budget spending'
       : (allowances.find((allowance) => allowance.id === allowanceId)?.name ?? 'Other');
   const editing = purchases.find((purchase) => purchase.id === editingId) ?? null;
 

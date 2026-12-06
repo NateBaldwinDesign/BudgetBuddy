@@ -42,11 +42,6 @@
   color: var(--color-success-text);
 }
 
-.period-summary--short .period-summary__status {
-  background: var(--color-warning-subtle);
-  color: var(--color-warning-text);
-}
-
 .period-summary--negative .period-summary__status {
   background: var(--color-danger-subtle);
   color: var(--color-danger-text);
@@ -81,7 +76,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.period-summary__row--subtotal,
 .period-summary__row--total {
   padding-block-start: var(--space-8);
   border-block-start: var(--border-width) solid var(--color-border);

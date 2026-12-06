@@ -26,7 +26,7 @@ export interface ShortfallBannerProps {
  */
 export function ShortfallBanner({ periodId, today }: ShortfallBannerProps) {
   const [, navigate] = useLocation();
-  const { freeToSpend } = usePeriodTotals(periodId);
+  const { leftInPaycheckCents } = usePeriodTotals(periodId);
   const allowances = useAllowances();
   const limits = useSpendingLimitsStore(useShallow((state) => Object.values(state.byId)));
   const hasEnded = usePayPeriodsStore((state) => {
@@ -45,7 +45,7 @@ export function ShortfallBanner({ periodId, today }: ShortfallBannerProps) {
     );
   }, [allowances, limits, periodId]);
 
-  const shortfall = -freeToSpend;
+  const shortfall = -leftInPaycheckCents;
   const trims = suggestFlexibleTrims(shortfall, flexibleAmounts);
   if (hasEnded || !trims) return null;
 

@@ -98,7 +98,7 @@ describe('SpendingTab', () => {
     });
     renderTab();
     const limits = screen.getByRole('region', { name: 'Everyday spending' });
-    expect(within(limits).getByText('$310.00 of $400.00')).toBeInTheDocument();
+    expect(within(limits).getByText('78% · $310.00 of $400.00')).toBeInTheDocument();
     const list = screen.getByRole('region', { name: 'Purchases' });
     expect(within(list).getByText('$310.00')).toBeInTheDocument();
     expect(within(list).getByText('Costco')).toBeInTheDocument();
@@ -106,14 +106,14 @@ describe('SpendingTab', () => {
     expect(within(list).getByText('Groceries')).toBeInTheDocument();
   });
 
-  it('labels purchases with no allowance as unassigned expenses', () => {
+  it('labels purchases with no allowance as non-budget spending', () => {
     usePurchasesStore.setState({
       byId: { a: { ...purchase('a', 2500, 'Parking'), allowanceId: null } },
     });
     renderTab();
     const list = screen.getByRole('region', { name: 'Purchases' });
     expect(within(list).getByText('Parking')).toBeInTheDocument();
-    expect(within(list).getByText(/Unassigned expense/)).toBeInTheDocument();
+    expect(within(list).getByText(/Non-budget spending/)).toBeInTheDocument();
   });
 
   it('opens a purchase to edit it', async () => {

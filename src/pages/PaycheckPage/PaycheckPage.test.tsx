@@ -93,7 +93,7 @@ describe('PaycheckPage', () => {
     expect(screen.getByText('Includes $3,200.00 not received yet')).toBeInTheDocument();
   });
 
-  it('takes spending over an allowance out of what is free to spend', () => {
+  it('takes spending over an allowance out of what is left in the paycheck', () => {
     useSpendingLimitsStore.setState({
       byId: {
         business: {
@@ -121,7 +121,7 @@ describe('PaycheckPage', () => {
     });
     renderMoneyIn();
     const summary = screen.getByRole('region', { name: 'Pay period summary' });
-    expect(within(summary).getByText('Over allowances')).toBeInTheDocument();
+    expect(within(summary).getByText('Overages')).toBeInTheDocument();
     expect(within(summary).getByText('-$163.00')).toBeInTheDocument();
     expect(within(summary).getAllByText('$3,037.00').length).toBeGreaterThan(0);
     useSpendingLimitsStore.setState({ byId: {} });

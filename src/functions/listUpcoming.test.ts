@@ -15,9 +15,9 @@ describe('listUpcoming', () => {
   it('lists unpaid bills due from today through the next 7 days, soonest first', () => {
     expect(listUpcoming(rows, '2026-12-10', 7).map((item) => item.id)).toEqual(['today', 'week']);
   });
-  it('leaves out bills planned to be paid off', () => {
+  it('still lists bills planned to be paid off (the payoff is only a label)', () => {
     const planned = { ...row('card', '2026-12-11'), plannedPayoff: true };
-    expect(listUpcoming([planned], '2026-12-10', 7)).toEqual([]);
+    expect(listUpcoming([planned], '2026-12-10', 7)).toEqual([planned]);
   });
   it('can look 14 days ahead', () => {
     expect(listUpcoming(rows, '2026-12-10', 14).map((item) => item.id)).toEqual([

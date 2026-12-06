@@ -2,73 +2,58 @@ import type { BillOccurrence, IncomeEntry } from '../data/schemas';
 
 export interface SummarizePeriodInput {
   income: readonly Pick<IncomeEntry, 'expectedCents' | 'actualCents' | 'isReceived'>[];
-  occurrences: readonly (Pick<
-    BillOccurrence,
-    'itemId' | 'plannedAmountCents' | 'actualAmountCents' | 'isPaid'
-  > &
-    Partial<Pick<BillOccurrence, 'plannedPayoff'>>)[];
-  /** Bills that are one-off planned expenses rather than regular bills. */
-  plannedExpenseItemIds: ReadonlySet<string>;
-  limitsTotalCents: number;
+  occurrences: readonly Pick<BillOccurrence, 'plannedAmountCents' | 'actualAmountCents'>[];
+  /** Every allowance's amount for this pay period, added up. */
+  allowancesCents: number;
+  /** Spending beyond each allowance's amount, added up. */
+  overagesCents: number;
   /** Purchases this pay period that aren't in any allowance. */
-  unassignedSpentCents: number;
-  /** Spending beyond allowance limits this pay period. */
-  overspentCents?: number;
+  nonBudgetSpendingCents: number;
 }
 
+/** The lines at the top of a pay period, in cents. */
 export interface PeriodTotals {
-  incomeIn: number;
+  incomeInCents: number;
   /** Part of money in that hasn't arrived yet (expected, not marked received). */
-  incomeNotReceived: number;
-  billsPlanned: number;
-  billsPaid: number;
-  plannedExpenses: number;
-  limitsTotal: number;
-  unassignedSpent: number;
-  overspent: number;
-  leftAfterBills: number;
-  freeToSpend: number;
+  incomeNotReceivedCents: number;
+  billsCents: number;
+  allowancesCents: number;
+  overagesCents: number;
+  nonBudgetSpendingCents: number;
+  leftInPaycheckCents: number;
 }
 
-/** Totals for one pay period, in cents. Actual amounts replace planned ones once known. */
+/**
+ * Money in − bills − allowances − overages − non-budget spending = left in paycheck.
+ * Everything counts whether or not it's been received or paid. Actual amounts replace
+ * expected/planned ones once known.
+ */
 export function summarizePeriod({
   income,
   occurrences,
-  plannedExpenseItemIds,
-  limitsTotalCents,
-  unassignedSpentCents,
-  overspentCents = 0,
+  allowancesCents,
+  overagesCents,
+  nonBudgetSpendingCents,
 }: SummarizePeriodInput): PeriodTotals {
-  const incomeIn = income.reduce(
-    (sum, entry) => sum + (entry.actualCents ?? entry.expectedCents),
+  let incomeInCents = 0;
+  let incomeNotReceivedCents = 0;
+  for (const entry of income) {
+    const amount = entry.actualCents ?? entry.expectedCents;
+    incomeInCents += amount;
+    if (!entry.isReceived && amount > 0) incomeNotReceivedCents += amount;
+  }
+  const billsCents = occurrences.reduce(
+    (sum, occurrence) => sum + (occurrence.actualAmountCents ?? occurrence.plannedAmountCents),
     0,
   );
-  const incomeNotReceived = income.reduce((sum, entry) => {
-    const amount = entry.actualCents ?? entry.expectedCents;
-    return entry.isReceived || amount <= 0 ? sum : sum + amount;
-  }, 0);
-  let billsPlanned = 0;
-  let billsPaid = 0;
-  let plannedExpenses = 0;
-  for (const occurrence of occurrences) {
-    // Planned payoffs stay on the list but come from other money, not this paycheck.
-    if (occurrence.plannedPayoff) continue;
-    const amount = occurrence.actualAmountCents ?? occurrence.plannedAmountCents;
-    if (plannedExpenseItemIds.has(occurrence.itemId)) plannedExpenses += amount;
-    else billsPlanned += amount;
-    if (occurrence.isPaid) billsPaid += amount;
-  }
-  const leftAfterBills = incomeIn - billsPlanned - plannedExpenses;
   return {
-    incomeIn,
-    incomeNotReceived,
-    billsPlanned,
-    billsPaid,
-    plannedExpenses,
-    limitsTotal: limitsTotalCents,
-    unassignedSpent: unassignedSpentCents,
-    overspent: overspentCents,
-    leftAfterBills,
-    freeToSpend: leftAfterBills - limitsTotalCents - unassignedSpentCents - overspentCents,
+    incomeInCents,
+    incomeNotReceivedCents,
+    billsCents,
+    allowancesCents,
+    overagesCents,
+    nonBudgetSpendingCents,
+    leftInPaycheckCents:
+      incomeInCents - billsCents - allowancesCents - overagesCents - nonBudgetSpendingCents,
   };
 }

@@ -2,16 +2,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { PeriodSummary } from './PeriodSummary';
 
 const healthy = {
-  incomeIn: 320000,
-  incomeNotReceived: 0,
-  billsPlanned: 142500,
-  billsPaid: 60000,
-  plannedExpenses: 0,
-  limitsTotal: 0,
-  unassignedSpent: 0,
-  overspent: 0,
-  leftAfterBills: 177500,
-  freeToSpend: 177500,
+  incomeInCents: 320000,
+  incomeNotReceivedCents: 0,
+  billsCents: 142500,
+  allowancesCents: 90000,
+  overagesCents: 0,
+  nonBudgetSpendingCents: 0,
+  leftInPaycheckCents: 87500,
 };
 
 const meta = {
@@ -23,28 +20,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Healthy: Story = {};
-export const HealthyWithLimits: Story = {
-  args: {
-    totals: { ...healthy, plannedExpenses: 15000, limitsTotal: 90000, freeToSpend: 72500 },
-  },
-};
-export const Short: Story = {
-  args: { totals: { ...healthy, limitsTotal: 200000, freeToSpend: -22500 } },
+export const NoAllowances: Story = {
+  args: { totals: { ...healthy, allowancesCents: 0, leftInPaycheckCents: 177500 } },
 };
 export const Negative: Story = {
-  args: {
-    totals: { ...healthy, billsPlanned: 340000, leftAfterBills: -20000, freeToSpend: -20000 },
-  },
+  args: { totals: { ...healthy, billsCents: 252500, leftInPaycheckCents: -22500 } },
 };
 export const MoneyNotReceivedYet: Story = {
-  args: { totals: { ...healthy, incomeNotReceived: 160000 } },
+  args: { totals: { ...healthy, incomeNotReceivedCents: 160000 } },
 };
-export const WithUnassignedExpenses: Story = {
-  args: { totals: { ...healthy, unassignedSpent: 4500, freeToSpend: 173000 } },
-};
-export const OverAllowances: Story = {
+export const WithOveragesAndNonBudgetSpending: Story = {
   args: {
-    totals: { ...healthy, limitsTotal: 50000, overspent: 16300, freeToSpend: 111200 },
+    totals: {
+      ...healthy,
+      overagesCents: 16300,
+      nonBudgetSpendingCents: 4500,
+      leftInPaycheckCents: 66700,
+    },
   },
 };
 export const WithoutStatus: Story = { args: { showStatus: false } };

@@ -4,54 +4,59 @@ import type { PeriodTotals } from '../../functions/summarizePeriod';
 import { PeriodSummary } from './PeriodSummary';
 
 const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
-  incomeIn: 320000,
-  incomeNotReceived: 0,
-  billsPlanned: 120000,
-  billsPaid: 0,
-  plannedExpenses: 0,
-  limitsTotal: 0,
-  unassignedSpent: 0,
-  overspent: 0,
-  leftAfterBills: 200000,
-  freeToSpend: 200000,
+  incomeInCents: 320000,
+  incomeNotReceivedCents: 0,
+  billsCents: 120000,
+  allowancesCents: 50000,
+  overagesCents: 0,
+  nonBudgetSpendingCents: 0,
+  leftInPaycheckCents: 150000,
   ...extra,
 });
 
+const labels = () => Array.from(document.querySelectorAll('dt')).map((term) => term.textContent);
+
 describe('PeriodSummary', () => {
-  it('leads with what is left after bills and says it is on track', () => {
+  it('leads with what is left in the paycheck and says it is on track', () => {
     render(<PeriodSummary totals={totals()} />);
-    expect(screen.getByText('Left after bills')).toBeInTheDocument();
-    expect(screen.getByText('$2,000.00')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('On track');
-    expect(screen.queryByText('Everyday spending')).not.toBeInTheDocument();
-  });
-
-  it('leads with free-to-spend once there are spending limits, and warns when short', () => {
-    render(<PeriodSummary totals={totals({ limitsTotal: 250000, freeToSpend: -50000 })} />);
     expect(document.querySelector('.period-summary__hero-label')?.textContent).toBe(
-      'Free to spend',
+      'Left in paycheck',
     );
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Everyday spending is $500.00 more than what’s left after bills.',
-    );
+    expect(document.querySelector('.period-summary__hero-amount')?.textContent).toBe('$1,500.00');
+    expect(screen.getByRole('status')).toHaveTextContent('On track');
   });
 
-  it('reads top to bottom: what is left after bills comes before everyday spending and the final total', () => {
-    render(<PeriodSummary totals={totals({ limitsTotal: 250000, freeToSpend: -50000 })} />);
-    const labels = Array.from(document.querySelectorAll('dt')).map((term) => term.textContent);
-    expect(labels).toEqual([
+  it('reads top to bottom like the math, even with no allowances', () => {
+    render(<PeriodSummary totals={totals({ allowancesCents: 0, leftInPaycheckCents: 200000 })} />);
+    expect(labels()).toEqual(['Money in', 'Bills', 'Allowances', 'Left in paycheck']);
+  });
+
+  it('adds overages and non-budget spending lines when there are some', () => {
+    render(
+      <PeriodSummary
+        totals={totals({
+          overagesCents: 16300,
+          nonBudgetSpendingCents: 4500,
+          leftInPaycheckCents: 129200,
+        })}
+      />,
+    );
+    expect(labels()).toEqual([
       'Money in',
       'Bills',
-      'Left after bills',
-      'Everyday spending',
-      'Free to spend',
+      'Allowances',
+      'Overages',
+      'Non-budget spending',
+      'Left in paycheck',
     ]);
+    expect(screen.getByText('-$163.00')).toBeInTheDocument();
+    expect(screen.getByText('-$45.00')).toBeInTheDocument();
   });
 
-  it('warns when bills are more than the money coming in', () => {
-    render(<PeriodSummary totals={totals({ leftAfterBills: -1000, freeToSpend: -1000 })} />);
+  it('warns when more goes out than comes in', () => {
+    render(<PeriodSummary totals={totals({ leftInPaycheckCents: -1000 })} />);
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Bills are $10.00 more than the money coming in.',
+      '$10.00 more is going out than coming in.',
     );
   });
 
@@ -63,36 +68,8 @@ describe('PeriodSummary', () => {
   it('says how much money in has not arrived yet', () => {
     const { rerender } = render(<PeriodSummary totals={totals()} />);
     expect(screen.queryByText(/not received yet/)).not.toBeInTheDocument();
-    rerender(<PeriodSummary totals={totals({ incomeNotReceived: 160000 })} />);
+    rerender(<PeriodSummary totals={totals({ incomeNotReceivedCents: 160000 })} />);
     expect(screen.getByText('Includes $1,600.00 not received yet')).toBeInTheDocument();
-  });
-
-  it('lists unassigned expenses and leads with free-to-spend when there are some', () => {
-    render(<PeriodSummary totals={totals({ unassignedSpent: 4500, freeToSpend: 195500 })} />);
-    expect(screen.getByText('Unassigned expenses')).toBeInTheDocument();
-    expect(screen.getByText('-$45.00')).toBeInTheDocument();
-    expect(document.querySelector('.period-summary__hero-label')?.textContent).toBe(
-      'Free to spend',
-    );
-  });
-
-  it('shows spending over allowances and takes it out of free to spend', () => {
-    render(
-      <PeriodSummary
-        totals={totals({ limitsTotal: 50000, overspent: 16300, freeToSpend: 133700 })}
-      />,
-    );
-    expect(screen.getByText('Over allowances')).toBeInTheDocument();
-    expect(screen.getByText('-$163.00')).toBeInTheDocument();
-    expect(document.querySelector('.period-summary__hero-amount')?.textContent).toBe('$1,337.00');
-  });
-
-  it('shows the free-to-spend breakdown when an allowance with no limit is overspent', () => {
-    render(<PeriodSummary totals={totals({ overspent: 16300, freeToSpend: 183700 })} />);
-    expect(screen.getByText('Over allowances')).toBeInTheDocument();
-    expect(document.querySelector('.period-summary__hero-label')?.textContent).toBe(
-      'Free to spend',
-    );
   });
 
   describe('bank check', () => {

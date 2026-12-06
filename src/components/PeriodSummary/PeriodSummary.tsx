@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleAlert, PiggyBank } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, PiggyBank } from 'lucide-react';
 import type { BankCheck } from '../../functions/checkBank';
 import { formatMoney } from '../../functions/formatMoney';
 import type { PeriodTotals } from '../../functions/summarizePeriod';
@@ -12,24 +12,15 @@ export interface PeriodSummaryProps {
   bankCheck?: BankCheck | null;
 }
 
-type Health = 'healthy' | 'short' | 'negative';
-
-function describeHealth({ leftAfterBills, freeToSpend }: PeriodTotals) {
-  if (leftAfterBills < 0) {
+function describeHealth({ leftInPaycheckCents }: PeriodTotals) {
+  if (leftInPaycheckCents < 0) {
     return {
-      health: 'negative' as Health,
+      health: 'negative',
       Icon: AlertTriangle,
-      message: `Bills are ${formatMoney(-leftAfterBills)} more than the money coming in.`,
+      message: `${formatMoney(-leftInPaycheckCents)} more is going out than coming in.`,
     };
   }
-  if (freeToSpend < 0) {
-    return {
-      health: 'short' as Health,
-      Icon: CircleAlert,
-      message: `Everyday spending is ${formatMoney(-freeToSpend)} more than what’s left after bills.`,
-    };
-  }
-  return { health: 'healthy' as Health, Icon: CheckCircle2, message: 'On track' };
+  return { health: 'healthy', Icon: CheckCircle2, message: 'On track' };
 }
 
 function describeBank(differenceCents: number) {
@@ -70,29 +61,23 @@ function BankCheckResult({ check }: { check: BankCheck }) {
 /** The top card on a pay period: money in, money out, and what's left. */
 export function PeriodSummary({ totals, showStatus = true, bankCheck = null }: PeriodSummaryProps) {
   const { health, Icon, message } = describeHealth(totals);
-  type Row = [label: string, cents: number, kind?: 'subtotal' | 'total'];
+  type Row = [label: string, cents: number, isTotal?: boolean];
   const rows: Row[] = [
-    ['Money in', totals.incomeIn],
-    ['Bills', -totals.billsPlanned],
+    ['Money in', totals.incomeInCents],
+    ['Bills', -totals.billsCents],
+    ['Allowances', -totals.allowancesCents],
   ];
-  if (totals.plannedExpenses > 0) rows.push(['Planned expenses', -totals.plannedExpenses]);
-  const hasLimits = totals.limitsTotal > 0 || totals.unassignedSpent > 0 || totals.overspent > 0;
-  if (hasLimits) {
-    rows.push(['Left after bills', totals.leftAfterBills, 'subtotal']);
-    if (totals.limitsTotal > 0) rows.push(['Everyday spending', -totals.limitsTotal]);
-    if (totals.overspent > 0) rows.push(['Over allowances', -totals.overspent]);
-    if (totals.unassignedSpent > 0) rows.push(['Unassigned expenses', -totals.unassignedSpent]);
-    rows.push(['Free to spend', totals.freeToSpend, 'total']);
-  }
+  if (totals.overagesCents > 0) rows.push(['Overages', -totals.overagesCents]);
+  if (totals.nonBudgetSpendingCents > 0)
+    rows.push(['Non-budget spending', -totals.nonBudgetSpendingCents]);
+  rows.push(['Left in paycheck', totals.leftInPaycheckCents, true]);
 
   return (
     <section className={`period-summary period-summary--${health}`} aria-label="Pay period summary">
       <div className="period-summary__hero">
-        <span className="period-summary__hero-label">
-          {hasLimits ? 'Free to spend' : 'Left after bills'}
-        </span>
+        <span className="period-summary__hero-label">Left in paycheck</span>
         <span className="period-summary__hero-amount">
-          {formatMoney(hasLimits ? totals.freeToSpend : totals.leftAfterBills)}
+          {formatMoney(totals.leftInPaycheckCents)}
         </span>
       </div>
       {showStatus && (
@@ -102,16 +87,16 @@ export function PeriodSummary({ totals, showStatus = true, bankCheck = null }: P
         </p>
       )}
       <dl className="period-summary__rows">
-        {rows.map(([label, cents, kind]) => (
+        {rows.map(([label, cents, isTotal]) => (
           <div
             key={label}
-            className={`period-summary__row${kind ? ` period-summary__row--${kind}` : ''}`}
+            className={`period-summary__row${isTotal ? ' period-summary__row--total' : ''}`}
           >
             <dt>{label}</dt>
             <dd>{formatMoney(cents)}</dd>
-            {label === 'Money in' && totals.incomeNotReceived > 0 && (
+            {label === 'Money in' && totals.incomeNotReceivedCents > 0 && (
               <p className="period-summary__note">
-                Includes {formatMoney(totals.incomeNotReceived)} not received yet
+                Includes {formatMoney(totals.incomeNotReceivedCents)} not received yet
               </p>
             )}
           </div>

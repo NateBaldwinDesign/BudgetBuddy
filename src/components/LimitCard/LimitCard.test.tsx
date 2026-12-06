@@ -17,9 +17,9 @@ const renderCard = (props: Partial<Parameters<typeof LimitCard>[0]> = {}) =>
   );
 
 describe('LimitCard', () => {
-  it('shows spending against the limit and what is left', () => {
+  it('shows spending as a percent of the allowance and what is left', () => {
     renderCard();
-    expect(screen.getByText('$75.00 of $400.00')).toBeInTheDocument();
+    expect(screen.getByText('19% · $75.00 of $400.00')).toBeInTheDocument();
     expect(screen.getByText('$325.00 left')).toBeInTheDocument();
     expect(screen.getByRole('meter', { name: 'Groceries' })).toBeInTheDocument();
   });
@@ -36,6 +36,13 @@ describe('LimitCard', () => {
   it('says how much it is over', () => {
     renderCard({ summary: { ...summary, usedCents: 41250 }, status: 'danger' });
     expect(screen.getByText('Over by $12.50')).toBeInTheDocument();
+    expect(screen.getByText('103% · $412.50 of $400.00')).toBeInTheDocument();
+  });
+
+  it('leaves out the percent when the allowance is $0', () => {
+    renderCard({ summary: { ...summary, limitCents: 0, usedCents: 16300 }, status: 'danger' });
+    expect(screen.getByText('$163.00 of $0.00')).toBeInTheDocument();
+    expect(screen.getByText('Over by $163.00')).toBeInTheDocument();
   });
 
   it('shows spending without a meter when there is no limit', () => {

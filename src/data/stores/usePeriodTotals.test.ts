@@ -88,19 +88,18 @@ describe('usePeriodTotals', () => {
     });
   });
 
-  it('totals one pay period from the saved data', () => {
+  it('totals one pay period from the saved data, counting planned expenses as bills', () => {
     const { result } = renderHook(() => usePeriodTotals('p1'));
     expect(result.current).toMatchObject({
-      incomeIn: 100000,
-      billsPlanned: 7500,
-      plannedExpenses: 5000,
-      limitsTotal: 40000,
-      leftAfterBills: 87500,
-      freeToSpend: 47500,
+      incomeInCents: 100000,
+      incomeNotReceivedCents: 100000,
+      billsCents: 12500,
+      allowancesCents: 40000,
+      leftInPaycheckCents: 47500,
     });
   });
 
-  it('takes unassigned purchases in this pay period out of free to spend', () => {
+  it('takes non-budget purchases in this pay period out of what is left', () => {
     const purchase = (id: string, allowanceId: string | null, periodId = 'p1') => ({
       ...meta,
       id,
@@ -119,7 +118,7 @@ describe('usePeriodTotals', () => {
       },
     });
     const { result } = renderHook(() => usePeriodTotals('p1'));
-    expect(result.current.unassignedSpent).toBe(1200);
-    expect(result.current.freeToSpend).toBe(46300);
+    expect(result.current.nonBudgetSpendingCents).toBe(1200);
+    expect(result.current.leftInPaycheckCents).toBe(46300);
   });
 });

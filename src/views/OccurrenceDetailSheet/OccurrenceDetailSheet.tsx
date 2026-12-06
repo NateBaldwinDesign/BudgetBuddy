@@ -150,7 +150,7 @@ function OccurrenceDetailForm({
           onChange={setPlannedPayoff}
         />
         <p className="occurrence-detail-sheet__hint">
-          Keeps it on the list but leaves it out of this paycheck’s money out.
+          Only a label. It still counts as a bill in this paycheck.
         </p>
       </div>
       <TextField label="Notes (optional)" value={notes} onChange={setNotes} isMultiline />
