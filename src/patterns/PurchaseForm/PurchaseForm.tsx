@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
+import { ComboField } from '../../components/ComboField';
 import { DateField } from '../../components/DateField';
 import { FilterChips } from '../../components/FilterChips';
 import { MoneyField } from '../../components/MoneyField';
 import { TextField } from '../../components/TextField';
+import { matchMerchants } from '../../functions/matchMerchants';
 import type { PlainDate } from '../../functions/plainDate';
 import './PurchaseForm.css';
 
@@ -12,6 +14,8 @@ export interface PurchaseFormValues {
   /** null = an unassigned expense. */
   allowanceId: string | null;
   date: PlainDate;
+  /** Where it was bought; blank = not filled in. */
+  merchant: string;
   note: string;
 }
 
@@ -21,6 +25,8 @@ const UNASSIGNED = '__unassigned';
 export interface PurchaseFormProps {
   /** In the order to show them (most-used first). */
   allowances: readonly { id: string; name: string }[];
+  /** Merchants used before, most used first, for suggestions. */
+  merchants?: readonly string[];
   initialValues?: PurchaseFormValues;
   today: PlainDate;
   /** A problem from saving, e.g. a date outside every pay period. */
@@ -30,9 +36,10 @@ export interface PurchaseFormProps {
   onDelete?: () => void;
 }
 
-/** Log or edit a purchase: amount first, then allowance, an optional note, and the date. */
+/** Log or edit a purchase: amount, allowance, where (optional), a note (optional), and the date. */
 export function PurchaseForm({
   allowances,
+  merchants = [],
   initialValues,
   today,
   errorMessage,
@@ -45,6 +52,7 @@ export function PurchaseForm({
   const [allowanceId, setAllowanceId] = useState<string | null>(
     initialValues ? (initialValues.allowanceId ?? UNASSIGNED) : null,
   );
+  const [merchant, setMerchant] = useState(initialValues?.merchant ?? '');
   const [note, setNote] = useState(initialValues?.note ?? '');
   const [date, setDate] = useState(initialValues?.date ?? today);
   const [showErrors, setShowErrors] = useState(false);
@@ -63,6 +71,7 @@ export function PurchaseForm({
       amountCents,
       allowanceId: allowanceId === UNASSIGNED ? null : allowanceId,
       date,
+      merchant: merchant.trim(),
       note: note.trim(),
     });
   };
@@ -88,7 +97,20 @@ export function PurchaseForm({
         />
         {showErrors && allowanceError && <p className="purchase-form__error">{allowanceError}</p>}
       </div>
-      <TextField label="Note (optional)" value={note} onChange={setNote} placeholder="Costco" />
+      <ComboField
+        label="Where (optional)"
+        value={merchant}
+        onChange={setMerchant}
+        options={merchants}
+        suggestions={matchMerchants(merchants, merchant)}
+        placeholder="Costco"
+      />
+      <TextField
+        label="Note (optional)"
+        value={note}
+        onChange={setNote}
+        placeholder="Birthday gift"
+      />
       <DateField
         label="Date"
         value={date}

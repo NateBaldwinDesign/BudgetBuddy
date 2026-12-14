@@ -6,6 +6,7 @@ import { useConnectionStore } from '../data/stores/connectionStore';
 import { loadAllStores } from '../data/stores/entityStores';
 import { applyAutoPay, markOccurrenceUnpaid } from '../data/stores/occurrenceActions';
 import { fillUpcoming } from '../data/stores/payPeriodActions';
+import { copyNotesToMerchants } from '../data/stores/spendingActions';
 import {
   preloadGoogleSignIn,
   reconnectOnTap,
@@ -76,7 +77,8 @@ function useReconnectOnTap() {
 
 /**
  * Fills in upcoming pay periods and applies auto-pay once per session, after the first sync,
- * so a partner's edits arrive before anything new is generated.
+ * so a partner's edits arrive before anything new is generated. Also copies old purchase notes
+ * into the new Where field, once per device.
  */
 function useFillAfterFirstSync() {
   const lastSyncedAt = useSyncStatusStore((state) => state.lastSyncedAt);
@@ -90,6 +92,7 @@ async function fillAndApplyAutoPay() {
   await fillUpcoming();
   const notice = describeAutoPay(await applyAutoPay(), markOccurrenceUnpaid);
   if (notice) toastQueue.add(notice);
+  await copyNotesToMerchants();
 }
 
 export function App() {

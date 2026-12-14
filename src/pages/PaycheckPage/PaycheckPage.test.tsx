@@ -121,6 +121,7 @@ describe('PaycheckPage', () => {
           note: '',
           enteredBy: '',
           miniBudgetLineId: null,
+          merchant: '',
         },
       },
     });

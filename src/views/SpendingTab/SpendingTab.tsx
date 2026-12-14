@@ -1,3 +1,4 @@
+import type { Purchase } from '../../data/schemas';
 import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
@@ -27,6 +28,20 @@ export interface SpendingTabProps {
 }
 
 /** One paycheck's everyday spending: each allowance, how much is used, and the purchases. */
+/** "Dec 19 · Groceries", plus the note when the merchant is the title and the note says more. */
+function describePurchase(purchase: Purchase, allowanceName: string): string {
+  const parts = [formatShortDate(purchase.date), allowanceName];
+  const note = purchase.note.trim();
+  if (
+    purchase.merchant &&
+    note &&
+    note.toLocaleLowerCase() !== purchase.merchant.toLocaleLowerCase()
+  ) {
+    parts.push(note);
+  }
+  return parts.join(' · ');
+}
+
 export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) {
   const [, navigate] = useLocation();
   const allowances = useAllowances();
@@ -121,8 +136,8 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
             {purchases.map((purchase) => (
               <ListRow
                 key={purchase.id}
-                title={purchase.note || nameOf(purchase.allowanceId)}
-                subtitle={`${formatShortDate(purchase.date)} · ${nameOf(purchase.allowanceId)}`}
+                title={purchase.merchant || purchase.note || nameOf(purchase.allowanceId)}
+                subtitle={describePurchase(purchase, nameOf(purchase.allowanceId))}
                 end={formatMoney(purchase.amountCents)}
                 onPress={() => setEditingId(purchase.id)}
               />

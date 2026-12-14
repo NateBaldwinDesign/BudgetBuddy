@@ -151,6 +151,8 @@ export const PurchaseSchema = EntityBaseSchema.extend({
   enteredBy: z.string().default(''),
   /** For mini budget purchases: the line it's for. null = "Not planned yet". */
   miniBudgetLineId: IdSchema.nullable().default(null),
+  /** Where it was bought, e.g. "Maverik". Blank = not filled in. */
+  merchant: z.string().default(''),
 });
 
 /** A per-period spending limit. periodId null = the default for every period. */

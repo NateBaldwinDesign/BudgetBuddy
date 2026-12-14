@@ -114,6 +114,7 @@ describe('usePeriodTotals', () => {
       note: '',
       enteredBy: 'nate@example.com',
       miniBudgetLineId: null,
+      merchant: '',
     });
     usePurchasesStore.setState({
       byId: {

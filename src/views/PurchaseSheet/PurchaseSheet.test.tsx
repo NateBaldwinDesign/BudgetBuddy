@@ -43,6 +43,7 @@ const purchase: Purchase = {
   note: 'Fill up',
   enteredBy: 'nate@example.com',
   miniBudgetLineId: null,
+  merchant: '',
 };
 
 describe('PurchaseSheet', () => {
@@ -70,9 +71,17 @@ describe('PurchaseSheet', () => {
       amountCents: 1200,
       allowanceId: 'food',
       date: '2026-12-20',
+      merchant: '',
       note: '',
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('suggests merchants from earlier purchases', async () => {
+    usePurchasesStore.setState({ byId: { p1: { ...purchase, merchant: 'Maverik' } } });
+    render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={vi.fn()} />);
+    await userEvent.type(screen.getByRole('combobox', { name: 'Where (optional)' }), 'mav');
+    expect(screen.getByRole('option', { name: 'Maverik' })).toBeInTheDocument();
   });
 
   it('leaves mini budgets out of the allowance choices', async () => {

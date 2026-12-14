@@ -1,0 +1,88 @@
+.combo-field {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.combo-field__label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.combo-field__box {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-12);
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.combo-field__box:focus-within {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.combo-field[data-invalid] .combo-field__box {
+  border-color: var(--color-danger-text);
+}
+
+.combo-field__input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--tap-target);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  /* 16px+ stops phones from zooming in on focus. */
+  font-size: max(1rem, var(--text-base));
+}
+
+.combo-field__input:focus {
+  outline: none;
+}
+
+.combo-field__description {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.combo-field__error {
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+}
+
+.combo-field__popover {
+  min-inline-size: var(--trigger-width);
+  max-block-size: 40dvh;
+  overflow: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-floating);
+}
+
+.combo-field__list {
+  padding: var(--space-4);
+  outline: none;
+}
+
+.combo-field__option {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-12);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  outline: none;
+}
+
+.combo-field__option[data-focused] {
+  background: var(--color-fill-subtle);
+}
+
+@media (forced-colors: active) {
+  .combo-field__option[data-focused] {
+    outline: 2px solid Highlight;
+  }
+}

@@ -51,6 +51,7 @@ export const EditPurchase: Story = {
       note: 'Costco',
       enteredBy: 'story',
       miniBudgetLineId: null,
+      merchant: '',
     },
   },
 };

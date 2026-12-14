@@ -190,3 +190,12 @@ describe('version 12', () => {
     expect(v12.purchases).toEqual([{ id: 'p1', miniBudgetLineId: null }]);
   });
 });
+
+describe('version 13', () => {
+  it('gives existing purchases no merchant yet', () => {
+    const v13 = migrateSnapshot({ purchases: [{ id: 'p1', note: 'Costco' }] }, 12, {
+      toVersion: 13,
+    });
+    expect(v13.purchases).toEqual([{ id: 'p1', merchant: '', note: 'Costco' }]);
+  });
+});

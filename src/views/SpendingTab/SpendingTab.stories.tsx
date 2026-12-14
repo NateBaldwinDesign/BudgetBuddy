@@ -41,6 +41,7 @@ const purchase: Purchase = {
   note: 'Costco',
   enteredBy: 'story',
   miniBudgetLineId: null,
+  merchant: '',
 };
 
 const paycheck = (expectedCents: number) => ({

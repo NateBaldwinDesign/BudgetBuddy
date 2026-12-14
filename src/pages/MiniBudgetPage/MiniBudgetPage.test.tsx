@@ -77,6 +77,7 @@ const purchase = (id: string, amountCents: number, miniBudgetLineId: string | nu
   id,
   allowanceId: 'xmas',
   miniBudgetLineId,
+  merchant: '',
   amountCents,
   date: '2026-12-05',
   note: '',

@@ -50,6 +50,7 @@ const purchase = (id: string, amountCents: number, note: string): Purchase => ({
   note,
   enteredBy: 'nate@example.com',
   miniBudgetLineId: null,
+  merchant: '',
 });
 const groceriesLimit: SpendingLimit = {
   ...meta,
@@ -120,6 +121,21 @@ describe('SpendingTab', () => {
     expect(within(list).getByText('Costco')).toBeInTheDocument();
     // A purchase with no note shows its allowance instead.
     expect(within(list).getByText('Groceries')).toBeInTheDocument();
+  });
+
+  it('shows where a purchase was, with its note when it says something else', () => {
+    usePurchasesStore.setState({
+      byId: {
+        a: { ...purchase('a', 3000, 'Fill up'), merchant: 'Maverik' },
+        b: { ...purchase('b', 2000, 'costco'), merchant: 'Costco' },
+      },
+    });
+    renderTab();
+    const list = screen.getByRole('region', { name: 'Purchases' });
+    expect(within(list).getByText('Maverik')).toBeInTheDocument();
+    expect(within(list).getByText('Dec 19 · Groceries · Fill up')).toBeInTheDocument();
+    expect(within(list).getByText('Costco')).toBeInTheDocument();
+    expect(within(list).getAllByText('Dec 19 · Groceries')).toHaveLength(1);
   });
 
   it('labels purchases with no allowance as non-budget spending', () => {

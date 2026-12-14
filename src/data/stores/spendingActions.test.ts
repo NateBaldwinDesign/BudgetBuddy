@@ -13,6 +13,7 @@ import {
 import { fillUpcoming } from './payPeriodActions';
 import {
   applyAllowanceTrims,
+  copyNotesToMerchants,
   moveToAllowance,
   removePurchase,
   saveDefaultLimit,
@@ -40,6 +41,33 @@ beforeEach(async () => {
 });
 
 describe('savePurchase', () => {
+  it('saves where it was, and keeps a mini budget line when edited', async () => {
+    await savePurchase({
+      amountCents: 4250,
+      allowanceId: 'food',
+      date: '2026-12-20',
+      merchant: ' Maverik ',
+      note: '',
+    });
+    const [saved] = purchases();
+    expect(saved).toEqual(expect.objectContaining({ merchant: 'Maverik' }));
+    if (!saved) return;
+    usePurchasesStore.setState({
+      byId: { [saved.id]: { ...saved, miniBudgetLineId: 'ava' } },
+    });
+    await savePurchase({
+      id: saved.id,
+      amountCents: 5000,
+      allowanceId: 'food',
+      date: '2026-12-20',
+      merchant: 'Maverik',
+      note: '',
+    });
+    expect(purchases()).toEqual([
+      expect.objectContaining({ amountCents: 5000, miniBudgetLineId: 'ava' }),
+    ]);
+  });
+
   it('logs a purchase in the pay period for its date, noting who entered it', async () => {
     const problem = await savePurchase({
       amountCents: 4250,
@@ -310,5 +338,43 @@ describe('applyAllowanceTrims', () => {
     await applyAllowanceTrims('pay-2026-12-04', new Map([['fun', 5000]]));
     expect(limit('limit_fun_pay-2026-12-04')?.amountCents).toBe(5000);
     expect(limit('limit_fun_all')?.amountCents).toBe(20000);
+  });
+});
+
+describe('copyNotesToMerchants', () => {
+  const purchase = (id: string, note: string, merchant: string, deleted = false) => ({
+    ...meta,
+    id,
+    note,
+    merchant,
+    deleted,
+    amountCents: 100,
+    allowanceId: null,
+    date: '2026-12-20',
+    periodId: 'pay-2026-12-18',
+    enteredBy: '',
+    miniBudgetLineId: null,
+  });
+
+  it('copies each note into an empty merchant, once per device', async () => {
+    localStorage.removeItem('budget-buddy.merchants-copied');
+    usePurchasesStore.setState({
+      byId: {
+        a: purchase('a', ' Costco ', ''),
+        b: purchase('b', 'Fill up', 'Maverik'),
+        c: purchase('c', '', ''),
+        d: purchase('d', 'Gone', '', true),
+      },
+    });
+    expect(await copyNotesToMerchants()).toBe(1);
+    const byId = usePurchasesStore.getState().byId;
+    expect(byId.a).toEqual(expect.objectContaining({ merchant: 'Costco', note: ' Costco ' }));
+    expect(byId.b?.merchant).toBe('Maverik');
+    expect(byId.c?.merchant).toBe('');
+    expect(byId.d?.merchant).toBe('');
+
+    usePurchasesStore.setState({ byId: { e: purchase('e', 'Target', '') } });
+    expect(await copyNotesToMerchants()).toBe(0);
+    expect(usePurchasesStore.getState().byId.e?.merchant).toBe('');
   });
 });

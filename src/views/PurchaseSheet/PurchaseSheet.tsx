@@ -4,6 +4,7 @@ import { BottomSheet } from '../../components/BottomSheet';
 import type { Purchase } from '../../data/schemas';
 import { useAllowances, usePurchasesStore } from '../../data/stores/entityStores';
 import { removePurchase, savePurchase } from '../../data/stores/spendingActions';
+import { listMerchants } from '../../functions/listMerchants';
 import type { PlainDate } from '../../functions/plainDate';
 import { sortAllowancesByUse } from '../../functions/sortAllowancesByUse';
 import { PurchaseForm, type PurchaseFormValues } from '../../patterns/PurchaseForm';
@@ -29,6 +30,7 @@ export function PurchaseSheet({ isOpen, purchase, today, onClose }: PurchaseShee
       ),
     [allowances, purchases],
   );
+  const merchants = useMemo(() => listMerchants(purchases), [purchases]);
   const [problem, setProblem] = useState<string | null>(null);
 
   const close = () => {
@@ -58,6 +60,7 @@ export function PurchaseSheet({ isOpen, purchase, today, onClose }: PurchaseShee
       <PurchaseForm
         key={purchase?.id ?? 'new'}
         allowances={ordered}
+        merchants={merchants}
         today={today}
         errorMessage={problem}
         {...(purchase && {
@@ -65,6 +68,7 @@ export function PurchaseSheet({ isOpen, purchase, today, onClose }: PurchaseShee
             amountCents: purchase.amountCents,
             allowanceId: purchase.allowanceId,
             date: purchase.date,
+            merchant: purchase.merchant,
             note: purchase.note,
           },
           onDelete: () => void handleDelete(purchase.id),

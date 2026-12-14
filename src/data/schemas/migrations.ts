@@ -107,6 +107,11 @@ export const MIGRATIONS: Migrations = {
     })),
     purchases: data.purchases?.map((row) => ({ miniBudgetLineId: null, ...row })),
   }),
+  /** Purchases can say where they were bought; existing ones are copied from notes by the app. */
+  13: (data) => ({
+    ...data,
+    purchases: data.purchases?.map((row) => ({ merchant: '', ...row })),
+  }),
 };
 
 export function migrateSnapshot(

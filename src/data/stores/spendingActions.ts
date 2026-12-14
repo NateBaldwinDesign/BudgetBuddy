@@ -22,6 +22,8 @@ export interface PurchaseDetails {
   /** null = an unassigned expense. */
   allowanceId: string | null;
   date: PlainDate;
+  /** Where it was bought; blank = not filled in. */
+  merchant?: string;
   note: string;
 }
 
@@ -31,15 +33,34 @@ export async function savePurchase(details: PurchaseDetails): Promise<string | n
   if (!period) return 'Pick a date inside one of your pay periods.';
   const existing = details.id ? usePurchasesStore.getState().byId[details.id] : undefined;
   await usePurchasesStore.getState().save({
+    ...existing,
     id: existing?.id ?? createId(),
     amountCents: details.amountCents,
     allowanceId: details.allowanceId,
     date: details.date,
     periodId: period.id,
+    merchant: details.merchant?.trim() ?? existing?.merchant ?? '',
     note: details.note,
     enteredBy: existing?.enteredBy ?? getCurrentUserEmail(),
   });
   return null;
+}
+
+const MERCHANTS_COPIED_KEY = 'budget-buddy.merchants-copied';
+
+/**
+ * One time per device: purchases logged before there was a Merchant field kept the store in the
+ * note, so copy each note into an empty merchant. Returns how many purchases changed.
+ */
+export async function copyNotesToMerchants(): Promise<number> {
+  if (localStorage.getItem(MERCHANTS_COPIED_KEY)) return 0;
+  localStorage.setItem(MERCHANTS_COPIED_KEY, 'yes');
+  const { byId, save } = usePurchasesStore.getState();
+  const toCopy = Object.values(byId).filter(
+    (purchase) => !purchase.deleted && !purchase.merchant.trim() && purchase.note.trim(),
+  );
+  for (const purchase of toCopy) await save({ ...purchase, merchant: purchase.note.trim() });
+  return toCopy.length;
 }
 
 export async function removePurchase(id: string): Promise<void> {

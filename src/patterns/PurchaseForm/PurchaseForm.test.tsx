@@ -20,8 +20,36 @@ describe('PurchaseForm', () => {
       amountCents: 4250,
       allowanceId: 'gas',
       date: '2026-12-20',
+      merchant: '',
       note: 'Costco',
     });
+  });
+
+  it('suggests merchants used before after 3 letters, and takes new ones', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        merchants={['Maverik', 'Costco']}
+        today="2026-12-20"
+        onSubmit={onSubmit}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText('Amount'), '30');
+    await userEvent.click(screen.getByRole('radio', { name: 'Gas' }));
+    const merchant = screen.getByRole('combobox', { name: 'Where (optional)' });
+    await userEvent.type(merchant, 'Ma');
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    await userEvent.type(merchant, 'v');
+    await userEvent.click(screen.getByRole('option', { name: 'Maverik' }));
+    expect(merchant).toHaveValue('Maverik');
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ merchant: 'Maverik' }));
+
+    await userEvent.clear(merchant);
+    await userEvent.type(merchant, ' Sinclair ');
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ merchant: 'Sinclair' }));
   });
 
   it('asks for an amount and allowance before saving', async () => {
@@ -39,12 +67,19 @@ describe('PurchaseForm', () => {
       <PurchaseForm
         allowances={allowances}
         today="2026-12-20"
-        initialValues={{ amountCents: 900, allowanceId: 'food', date: '2026-12-19', note: 'Milk' }}
+        initialValues={{
+          amountCents: 900,
+          allowanceId: 'food',
+          date: '2026-12-19',
+          merchant: 'Smith’s',
+          note: 'Milk',
+        }}
         onSubmit={vi.fn()}
         onDelete={onDelete}
       />,
     );
     expect(screen.getByLabelText('Amount')).toHaveValue('9.00');
+    expect(screen.getByRole('combobox', { name: 'Where (optional)' })).toHaveValue('Smith’s');
     expect(screen.getByRole('radio', { name: 'Groceries' })).toBeChecked();
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(onDelete).toHaveBeenCalled();
@@ -77,7 +112,13 @@ describe('PurchaseForm', () => {
       <PurchaseForm
         allowances={allowances}
         today="2026-12-20"
-        initialValues={{ amountCents: 900, allowanceId: null, date: '2026-12-19', note: '' }}
+        initialValues={{
+          amountCents: 900,
+          allowanceId: null,
+          date: '2026-12-19',
+          merchant: '',
+          note: '',
+        }}
         onSubmit={onSubmit}
       />,
     );
