@@ -1,0 +1,42 @@
+.mini-budget-group {
+  display: grid;
+  gap: var(--space-16);
+  container-type: inline-size;
+}
+
+.mini-budget-group__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.mini-budget-group__name {
+  margin: 0;
+}
+
+.mini-budget-group__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.mini-budget-group__lines {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  padding-inline-start: var(--space-16);
+  border-inline-start: var(--border-width) solid var(--color-border);
+  list-style: none;
+}
+
+.mini-budget-group__line {
+  display: flex;
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.mini-budget-group__line-amount {
+  flex: 1;
+  min-inline-size: 0;
+}

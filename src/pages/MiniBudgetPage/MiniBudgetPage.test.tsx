@@ -1,0 +1,232 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Router } from 'wouter';
+import { memoryLocation } from 'wouter/memory-location';
+import { toastQueue } from '../../components/Toast/toastQueue';
+import type { Allowance, MiniBudgetGroup, MiniBudgetLine, Purchase } from '../../data/schemas';
+import {
+  useAllowancesStore,
+  useMiniBudgetFundingStore,
+  useMiniBudgetGroupsStore,
+  useMiniBudgetLinesStore,
+  usePurchasesStore,
+} from '../../data/stores/entityStores';
+import { MiniBudgetPage } from './MiniBudgetPage';
+
+const actions = vi.hoisted(() => ({
+  addMiniBudgetGroup: vi.fn(),
+  renameMiniBudgetGroup: vi.fn(),
+  addMiniBudgetLine: vi.fn(),
+  saveMiniBudgetLine: vi.fn(),
+  setPlannedAmounts: vi.fn(() => Promise.resolve(new Map([['ava', 10000]]))),
+  removeMiniBudgetLine: vi.fn(),
+  removeMiniBudgetGroup: vi.fn(),
+}));
+vi.mock('../../data/stores/miniBudgetActions', () => actions);
+
+const meta = {
+  deleted: false,
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  updatedBy: 'nate@example.com',
+};
+const christmas = (extra: Partial<Allowance> = {}): Allowance => ({
+  ...meta,
+  id: 'xmas',
+  name: 'Christmas',
+  categoryId: null,
+  flexible: false,
+  frequency: 'paycheck',
+  monthPaycheck: 'split',
+  kind: 'miniBudget',
+  startDate: '2026-12-01',
+  endDate: '2026-12-24',
+  otherMoneyCents: 100000,
+  splitMode: 'dollars',
+  archived: false,
+  ...extra,
+});
+const group = (id: string, name: string, sortOrder: number): MiniBudgetGroup => ({
+  ...meta,
+  id,
+  allowanceId: 'xmas',
+  name,
+  sortOrder,
+});
+const line = (
+  id: string,
+  groupId: string,
+  plannedCents: number,
+  sortOrder = 0,
+): MiniBudgetLine => ({
+  ...meta,
+  id,
+  allowanceId: 'xmas',
+  groupId,
+  name: id.charAt(0).toUpperCase() + id.slice(1),
+  plannedCents,
+  sortOrder,
+});
+const purchase = (id: string, amountCents: number, miniBudgetLineId: string | null): Purchase => ({
+  ...meta,
+  id,
+  allowanceId: 'xmas',
+  miniBudgetLineId,
+  amountCents,
+  date: '2026-12-05',
+  note: '',
+  enteredBy: '',
+  periodId: 'p1',
+});
+
+const save = vi.fn();
+
+function renderPage() {
+  const location = memoryLocation({ path: '/allowances/xmas', record: true });
+  const user = userEvent.setup();
+  render(
+    <Router hook={location.hook}>
+      <MiniBudgetPage params={{ id: 'xmas' }} />
+    </Router>,
+  );
+  return { location, user };
+}
+
+describe('MiniBudgetPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAllowancesStore.setState({ status: 'ready', byId: { xmas: christmas() }, save });
+    useMiniBudgetGroupsStore.setState({
+      byId: { kids: group('kids', 'Kids', 0), parents: group('parents', 'Mom and Dad', 1) },
+    });
+    useMiniBudgetLinesStore.setState({
+      byId: {
+        ava: line('ava', 'kids', 10000, 0),
+        ben: line('ben', 'kids', 30000, 1),
+        mom: line('mom', 'parents', 20000),
+      },
+    });
+    useMiniBudgetFundingStore.setState({ byId: {} });
+    usePurchasesStore.setState({ byId: { p1: purchase('p1', 4500, 'ava') } });
+  });
+
+  it('says when it is loading, and when it can’t be found', () => {
+    useAllowancesStore.setState({ status: 'loading', byId: {} });
+    const { unmount } = render(<MiniBudgetPage params={{ id: 'xmas' }} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    unmount();
+    useAllowancesStore.setState({ status: 'ready' });
+    render(<MiniBudgetPage params={{ id: 'xmas' }} />);
+    expect(screen.getByRole('heading', { name: 'Mini budget not found' })).toBeInTheDocument();
+  });
+
+  it('shows the window, money in, planned, spent, and each group', () => {
+    renderPage();
+    expect(screen.getByRole('heading', { level: 1, name: 'Christmas' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '← Allowances' })).toHaveAttribute(
+      'href',
+      '/allowances',
+    );
+    expect(screen.getByText('Dec 1 – Dec 24')).toBeInTheDocument();
+    const legend = screen.getByRole('list', { name: 'How the money is planned' });
+    expect(legend).toHaveTextContent('Kids$400.0040%');
+    expect(legend).toHaveTextContent('Left to plan$400.0040%');
+    expect(screen.getByRole('heading', { name: 'Mom and Dad' })).toBeInTheDocument();
+    expect(screen.getByText('$45.00')).toBeInTheDocument();
+  });
+
+  it('saves other money when you leave the field', async () => {
+    const { user } = renderPage();
+    const field = screen.getByRole('textbox', { name: 'Other money' });
+    await user.clear(field);
+    await user.type(field, '50000');
+    await user.tab();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ otherMoneyCents: 50000 }));
+  });
+
+  it('warns when more is planned than the money in', () => {
+    useAllowancesStore.setState({ byId: { xmas: christmas({ otherMoneyCents: 50000 }) } });
+    renderPage();
+    expect(screen.getByText('$100.00 more is planned than you have')).toBeInTheDocument();
+  });
+
+  it('only offers percentages once there is money in', () => {
+    useAllowancesStore.setState({ byId: { xmas: christmas({ otherMoneyCents: 0 }) } });
+    renderPage();
+    const choices = screen.getByRole('radiogroup', { name: 'Plan in' });
+    expect(within(choices).getByRole('radio', { name: '%' })).toBeDisabled();
+    expect(choices).toHaveAccessibleDescription('Add money first to plan in percentages.');
+  });
+
+  it('switches to planning in percentages', async () => {
+    const { user } = renderPage();
+    await user.click(screen.getByRole('radio', { name: '%' }));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ splitMode: 'percent' }));
+  });
+
+  it('uses the full total, and can undo it', async () => {
+    const add = vi.spyOn(toastQueue, 'add');
+    const { user } = renderPage();
+    await user.click(screen.getByRole('button', { name: 'Use the full total' }));
+    expect(actions.setPlannedAmounts).toHaveBeenCalledWith(
+      new Map([
+        ['ava', 16667],
+        ['ben', 50000],
+        ['mom', 33333],
+      ]),
+    );
+    await vi.waitFor(() => expect(add).toHaveBeenCalled());
+    const toast = add.mock.calls[0]?.[0] as { message: string; onAction: () => void };
+    expect(toast.message).toBe('Planned the full $1,000.00');
+    toast.onAction();
+    expect(actions.setPlannedAmounts).toHaveBeenLastCalledWith(new Map([['ava', 10000]]));
+  });
+
+  it('rescales a group’s lines when its total changes', async () => {
+    const { user } = renderPage();
+    const field = screen.getByRole('textbox', { name: 'Kids total' });
+    await user.clear(field);
+    await user.type(field, '80000');
+    await user.tab();
+    expect(actions.setPlannedAmounts).toHaveBeenCalledWith(
+      new Map([
+        ['ava', 20000],
+        ['ben', 60000],
+      ]),
+    );
+  });
+
+  it('adds a group', async () => {
+    const { user } = renderPage();
+    await user.click(screen.getByRole('button', { name: 'Add a group' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add a group' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Teachers');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(actions.addMiniBudgetGroup).toHaveBeenCalledWith('xmas', 'Teachers');
+  });
+
+  it('shows spending that isn’t planned yet', () => {
+    usePurchasesStore.setState({ byId: { p2: purchase('p2', 2500, null) } });
+    renderPage();
+    expect(screen.getByText('Not planned yet: $25.00 spent')).toBeInTheDocument();
+  });
+
+  it('edits the name and dates, and archives it', async () => {
+    const { user, location } = renderPage();
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit details' });
+    const name = within(dialog).getByRole('textbox', { name: 'Name' });
+    await user.clear(name);
+    await user.type(name, 'Holidays');
+    fireEvent.change(within(dialog).getByLabelText(/End date/), { target: { value: '' } });
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Holidays', startDate: '2026-12-01', endDate: null }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await user.click(screen.getByRole('button', { name: 'Archive' }));
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ archived: true }));
+    expect(location.history).toContain('/allowances');
+  });
+});

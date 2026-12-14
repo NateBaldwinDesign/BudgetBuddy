@@ -1,6 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Router } from 'wouter';
+import { memoryLocation } from 'wouter/memory-location';
 import type { Allowance } from '../../data/schemas';
 import {
   useAllowancesStore,
@@ -11,6 +13,10 @@ import { AllowancesPage } from './AllowancesPage';
 
 const actions = vi.hoisted(() => ({ saveDefaultLimit: vi.fn() }));
 vi.mock('../../data/stores/spendingActions', () => actions);
+const miniBudgetActions = vi.hoisted(() => ({
+  createMiniBudget: vi.fn(() => Promise.resolve('xmas')),
+}));
+vi.mock('../../data/stores/miniBudgetActions', () => miniBudgetActions);
 vi.mock('../../functions/plainDate', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../functions/plainDate')>()),
   todayPlainDate: () => '2026-12-20',
@@ -119,6 +125,45 @@ describe('AllowancesPage', () => {
     await vi.waitFor(() =>
       expect(actions.saveDefaultLimit).toHaveBeenCalledWith(savedId, 5000, '2026-12-20'),
     );
+  });
+
+  it('adds a mini budget and opens its page', async () => {
+    const save = vi.fn();
+    useAllowancesStore.setState({ save });
+    const location = memoryLocation({ path: '/allowances', record: true });
+    const user = userEvent.setup();
+    render(
+      <Router hook={location.hook}>
+        <AllowancesPage />
+      </Router>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add an allowance' }));
+    await user.click(screen.getByRole('radio', { name: /Mini budget/ }));
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Christmas');
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-12-01' } });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(miniBudgetActions.createMiniBudget).toHaveBeenCalledWith({
+      name: 'Christmas',
+      startDate: '2026-12-01',
+      endDate: null,
+    });
+    await vi.waitFor(() => expect(location.history).toContain('/allowances/xmas'));
+    expect(save).not.toHaveBeenCalled();
+    expect(actions.saveDefaultLimit).not.toHaveBeenCalled();
+  });
+
+  it('opens a mini budget’s page when its row is tapped', async () => {
+    useAllowancesStore.setState({
+      byId: { xmas: allowance('xmas', 'Christmas', { kind: 'miniBudget' }) },
+    });
+    const location = memoryLocation({ path: '/allowances', record: true });
+    render(
+      <Router hook={location.hook}>
+        <AllowancesPage />
+      </Router>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /Christmas/ }));
+    expect(location.history).toContain('/allowances/xmas');
   });
 
   describe('search and filters', () => {

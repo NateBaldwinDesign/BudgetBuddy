@@ -75,6 +75,17 @@ describe('PurchaseSheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('leaves mini budgets out of the allowance choices', async () => {
+    useAllowancesStore.setState({
+      byId: {
+        gas: allowance('gas', 'Gas'),
+        xmas: { ...allowance('xmas', 'Christmas'), kind: 'miniBudget' },
+      },
+    });
+    render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={vi.fn()} />);
+    expect(screen.queryByRole('radio', { name: 'Christmas' })).not.toBeInTheDocument();
+  });
+
   it('keeps the sheet open and shows a problem from saving', async () => {
     actions.savePurchase.mockResolvedValue('Pick a date inside one of your pay periods.');
     render(<PurchaseSheet isOpen purchase={purchase} today="2026-12-20" onClose={vi.fn()} />);

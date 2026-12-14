@@ -87,4 +87,12 @@ describe('MoneyField', () => {
     await userEvent.clear(input);
     expect(onChange).toHaveBeenLastCalledWith(null);
   });
+
+  it('tells the parent when the person leaves the field', async () => {
+    const onBlur = vi.fn();
+    render(<MoneyField label="Amount" valueCents={500} onChange={vi.fn()} onBlur={onBlur} />);
+    await userEvent.click(screen.getByLabelText('Amount'));
+    await userEvent.tab();
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
 });

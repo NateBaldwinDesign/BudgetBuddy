@@ -182,7 +182,9 @@ export function OccurrenceList({
   const graceDaysByItemId = useGraceDaysByItemId();
   const [openId, setOpenId] = useState<string | null>(null);
   const [isMarkingPaid, setIsMarkingPaid] = useState(false);
-  const allowances = useAllowances().filter((allowance) => !allowance.archived);
+  const allowances = useAllowances().filter(
+    (allowance) => !allowance.archived && allowance.kind !== 'miniBudget',
+  );
   const [pickingFor, setPickingFor] = useState<BillOccurrence | null>(null);
   const pickAllowance = (allowanceId: string | null) => {
     if (pickingFor) void makeAllowance(pickingFor, allowanceId, periods);

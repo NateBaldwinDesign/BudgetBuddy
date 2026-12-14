@@ -1,4 +1,4 @@
-import { Label, Radio, RadioGroup } from 'react-aria-components';
+import { Label, Radio, RadioGroup, Text } from 'react-aria-components';
 import './ChoiceGroup.css';
 
 export interface ChoiceOption<Value extends string> {
@@ -11,6 +11,9 @@ export interface ChoiceGroupProps<Value extends string> {
   options: readonly ChoiceOption<Value>[];
   value: Value;
   onChange: (value: Value) => void;
+  /** Help text under the choices, e.g. why they're turned off. */
+  description?: string;
+  isDisabled?: boolean;
 }
 
 /** A row of mutually exclusive choices (segmented look), built on React Aria RadioGroup. */
@@ -19,12 +22,15 @@ export function ChoiceGroup<Value extends string>({
   options,
   value,
   onChange,
+  description,
+  isDisabled,
 }: ChoiceGroupProps<Value>) {
   return (
     <RadioGroup
       className="choice-group"
       value={value}
       orientation="horizontal"
+      isDisabled={isDisabled}
       onChange={(next) => {
         const match = options.find((option) => option.value === next);
         if (match) onChange(match.value);
@@ -38,6 +44,11 @@ export function ChoiceGroup<Value extends string>({
           </Radio>
         ))}
       </div>
+      {description && (
+        <Text slot="description" className="choice-group__description">
+          {description}
+        </Text>
+      )}
     </RadioGroup>
   );
 }

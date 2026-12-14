@@ -41,3 +41,18 @@ function FilterChoice() {
 
 export const ThreeChoices: Story = { render: () => <ThemeChoice /> };
 export const FourChoices: Story = { render: () => <FilterChoice /> };
+export const DisabledWithDescription: Story = {
+  render: () => (
+    <ChoiceGroup
+      label="Plan in"
+      value="dollars"
+      onChange={() => undefined}
+      isDisabled
+      description="Add money first to plan in percentages."
+      options={[
+        { value: 'percent', label: '%' },
+        { value: 'dollars', label: '$' },
+      ]}
+    />
+  ),
+};

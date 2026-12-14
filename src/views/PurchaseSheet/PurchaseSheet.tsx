@@ -20,8 +20,13 @@ export interface PurchaseSheetProps {
 export function PurchaseSheet({ isOpen, purchase, today, onClose }: PurchaseSheetProps) {
   const allowances = useAllowances();
   const purchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
+  // Mini budgets get their own picker later; until then they can't take purchases.
   const ordered = useMemo(
-    () => sortAllowancesByUse(allowances, purchases),
+    () =>
+      sortAllowancesByUse(
+        allowances.filter((allowance) => allowance.kind !== 'miniBudget'),
+        purchases,
+      ),
     [allowances, purchases],
   );
   const [problem, setProblem] = useState<string | null>(null);

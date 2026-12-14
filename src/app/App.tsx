@@ -27,6 +27,7 @@ const BillsPage = lazy(() => import('../pages/BillsPage/BillsPage'));
 const DebtsPage = lazy(() => import('../pages/DebtsPage/DebtsPage'));
 const DebtDetailPage = lazy(() => import('../pages/DebtDetailPage/DebtDetailPage'));
 const GoalDetailPage = lazy(() => import('../pages/GoalDetailPage/GoalDetailPage'));
+const MiniBudgetPage = lazy(() => import('../pages/MiniBudgetPage/MiniBudgetPage'));
 const IncomePage = lazy(() => import('../pages/IncomePage/IncomePage'));
 const MorePage = lazy(() => import('../pages/MorePage/MorePage'));
 const SetupPage = lazy(() => import('../pages/SetupPage/SetupPage'));
@@ -139,6 +140,7 @@ export function App() {
               <Redirect to="/more/income" replace />
             </Route>
             <Route path="/allowances" component={AllowancesPage} />
+            <Route path="/allowances/:id" component={MiniBudgetPage} />
             <Route path="/plan">
               <Redirect to="/bills" replace />
             </Route>

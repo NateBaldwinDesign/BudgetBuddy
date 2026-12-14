@@ -33,6 +33,11 @@ const storyMeta = {
       allowance('fun', 'Fun money', { flexible: true }),
       allowance('food', 'Groceries', { frequency: 'month', monthPaycheck: 'first' }),
       allowance('paydown', 'Card paydown'),
+      allowance('xmas', 'Christmas', {
+        kind: 'miniBudget',
+        startDate: '2026-12-01',
+        endDate: '2026-12-24',
+      }),
       allowance('old', 'Old stuff', { archived: true }),
     ],
     usedAllowanceIds: new Set(['gas']),
@@ -45,6 +50,8 @@ const storyMeta = {
     onSave: fn(),
     onSetArchived: fn(),
     onRemove: fn(),
+    onAddMiniBudget: fn(),
+    onOpen: fn(),
   },
 } satisfies Meta<typeof AllowanceManager>;
 export default storyMeta;

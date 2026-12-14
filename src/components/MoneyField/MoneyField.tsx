@@ -15,6 +15,8 @@ export interface MoneyFieldProps {
   isDisabled?: boolean;
   /** Allow amounts below zero (refunds, adjustments). Adds a "Make negative" button. */
   allowNegative?: boolean;
+  /** Called when the person leaves the field, e.g. to save the amount then. */
+  onBlur?: () => void;
 }
 
 /** Up to $999,999,999.99. */

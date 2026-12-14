@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useLocation } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
 import { EmptyState } from '../../components/EmptyState';
 import { FilterChips } from '../../components/FilterChips';
@@ -9,6 +10,7 @@ import {
   usePurchasesStore,
   useSpendingLimitsStore,
 } from '../../data/stores/entityStores';
+import { createMiniBudget } from '../../data/stores/miniBudgetActions';
 import { saveDefaultLimit } from '../../data/stores/spendingActions';
 import { createId } from '../../functions/createId';
 import {
@@ -18,7 +20,11 @@ import {
   type AllowanceFilters,
 } from '../../functions/filterAllowances';
 import { todayPlainDate } from '../../functions/plainDate';
-import { AllowanceManager, type AllowanceValues } from '../../patterns/AllowanceManager';
+import {
+  AllowanceManager,
+  type AllowanceValues,
+  type MiniBudgetValues,
+} from '../../patterns/AllowanceManager';
 import { ListFinder } from '../../patterns/ListFinder';
 import './AllowancesPage.css';
 
@@ -58,6 +64,7 @@ export function AllowancesPage() {
   const usualAmounts = useUsualAmounts();
   const { save, remove } = useAllowancesStore.getState();
   const today = todayPlainDate();
+  const [, navigate] = useLocation();
   const [filters, setFilters] = useState<AllowanceFilters>(NO_ALLOWANCE_FILTERS);
   const setFilter = (next: Partial<AllowanceFilters>) => setFilters({ ...filters, ...next });
   const clearFilters = () => setFilters(NO_ALLOWANCE_FILTERS);
@@ -68,6 +75,11 @@ export function AllowancesPage() {
     const id = createId();
     await save({ id, ...values });
     if (usualAmountCents !== null) await saveDefaultLimit(id, usualAmountCents, today);
+  };
+
+  const handleAddMiniBudget = async (values: MiniBudgetValues) => {
+    const id = await createMiniBudget(values);
+    navigate(`/allowances/${id}`);
   };
 
   const handleSave = async (allowance: Allowance, values: AllowanceValues) => {
@@ -143,6 +155,8 @@ export function AllowancesPage() {
         onSave={(allowance, values) => void handleSave(allowance, values)}
         onSetArchived={(allowance, archived) => void save({ ...allowance, archived })}
         onRemove={(allowance) => void remove(allowance.id)}
+        onAddMiniBudget={(values) => void handleAddMiniBudget(values)}
+        onOpen={(allowance) => navigate(`/allowances/${allowance.id}`)}
       />
     </>
   );

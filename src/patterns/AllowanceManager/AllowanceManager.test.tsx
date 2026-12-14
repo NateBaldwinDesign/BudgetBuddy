@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Allowance } from '../../data/schemas';
@@ -38,6 +38,8 @@ function setup(overrides: Partial<AllowanceManagerProps> = {}) {
     onSave: vi.fn(),
     onSetArchived: vi.fn(),
     onRemove: vi.fn(),
+    onAddMiniBudget: vi.fn(),
+    onOpen: vi.fn(),
     ...overrides,
   };
   render(<AllowanceManager {...props} />);
@@ -164,5 +166,65 @@ describe('AllowanceManager', () => {
     setup({ visibleIds: new Set(), emptyState: <p>Nothing matches</p> });
     expect(screen.getByText('Nothing matches')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Allowances' })).not.toBeInTheDocument();
+  });
+  describe('mini budgets', () => {
+    const christmas = allowance('xmas', 'Christmas', {
+      kind: 'miniBudget',
+      startDate: '2026-12-01',
+      endDate: '2026-12-24',
+    });
+
+    it('adds a mini budget with a name and spending window, without the allowance settings', async () => {
+      const props = setup();
+      await userEvent.click(screen.getByRole('button', { name: 'Add an allowance' }));
+      const dialog = screen.getByRole('dialog', { name: 'Add an allowance' });
+      await userEvent.click(within(dialog).getByRole('radio', { name: /Mini budget/ }));
+      expect(within(dialog).queryByRole('switch', { name: 'Flexible' })).not.toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole('radiogroup', { name: 'How often' }),
+      ).not.toBeInTheDocument();
+      await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Christmas');
+      fireEvent.change(within(dialog).getByLabelText('Start date'), {
+        target: { value: '2026-12-01' },
+      });
+      fireEvent.change(within(dialog).getByLabelText(/End date/), {
+        target: { value: '2026-12-24' },
+      });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect(props.onAddMiniBudget).toHaveBeenCalledWith({
+        name: 'Christmas',
+        startDate: '2026-12-01',
+        endDate: '2026-12-24',
+      });
+      expect(props.onAdd).not.toHaveBeenCalled();
+    });
+
+    it('refuses an end date before the start date', async () => {
+      const props = setup();
+      await userEvent.click(screen.getByRole('button', { name: 'Add an allowance' }));
+      const dialog = screen.getByRole('dialog', { name: 'Add an allowance' });
+      await userEvent.click(within(dialog).getByRole('radio', { name: /Mini budget/ }));
+      await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Trip');
+      fireEvent.change(within(dialog).getByLabelText('Start date'), {
+        target: { value: '2026-07-10' },
+      });
+      fireEvent.change(within(dialog).getByLabelText(/End date/), {
+        target: { value: '2026-07-01' },
+      });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect(
+        within(dialog).getByText('The end date can’t be before the start date.'),
+      ).toBeInTheDocument();
+      expect(props.onAddMiniBudget).not.toHaveBeenCalled();
+    });
+
+    it('lists a mini budget with its window and opens it when tapped', async () => {
+      const props = setup({ allowances: [christmas] });
+      const row = screen.getByRole('button', { name: /Christmas/ });
+      expect(row).toHaveTextContent('ChristmasMini budgetDec 1 – Dec 24');
+      await userEvent.click(row);
+      expect(props.onOpen).toHaveBeenCalledWith(christmas);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 });

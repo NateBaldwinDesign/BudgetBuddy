@@ -2,12 +2,14 @@ import { Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ArchivableList } from '../../components/ArchivableList';
 import { BottomSheet } from '../../components/BottomSheet';
-import { ChoiceGroup } from '../../components/ChoiceGroup';
 import { Button } from '../../components/Button';
+import { ChoiceGroup } from '../../components/ChoiceGroup';
+import { DateField } from '../../components/DateField';
 import { MoneyField } from '../../components/MoneyField';
 import { Switch } from '../../components/Switch';
 import { TextField } from '../../components/TextField';
 import type { Allowance } from '../../data/schemas';
+import { describeMiniBudgetWindow } from '../../functions/describeMiniBudgetWindow';
 import { formatMoney } from '../../functions/formatMoney';
 import {
   FREQUENCY_OPTIONS,
@@ -15,6 +17,7 @@ import {
   MONTH_PAYCHECK_LABELS,
   MONTH_PAYCHECK_OPTIONS,
 } from '../../functions/monthPaycheckOptions';
+import { comparePlainDates, type PlainDate } from '../../functions/plainDate';
 import { validateCategoryName } from '../../functions/validateCategoryName';
 import './AllowanceManager.css';
 
@@ -32,6 +35,21 @@ export interface AllowanceValues {
   usualAmountCents: number | null;
 }
 
+export interface MiniBudgetValues {
+  name: string;
+  /** First day it can be spent from, or null for no start. */
+  startDate: PlainDate | null;
+  /** Last day it can be spent from, or null for no end. */
+  endDate: PlainDate | null;
+}
+
+type AllowanceType = 'regular' | 'miniBudget';
+
+const TYPE_OPTIONS = [
+  { value: 'regular', label: 'Allowance' },
+  { value: 'miniBudget', label: 'Mini budget' },
+] as const;
+
 export interface AllowanceManagerProps {
   allowances: readonly Allowance[];
   /** Allowances that purchases or limits use. These can be archived but not removed. */
@@ -42,6 +60,10 @@ export interface AllowanceManagerProps {
   onSave: (allowance: Allowance, values: AllowanceValues) => void;
   onSetArchived: (allowance: Allowance, archived: boolean) => void;
   onRemove: (allowance: Allowance) => void;
+  /** Adds a mini budget (an allowance planned line by line, like Christmas gifts). */
+  onAddMiniBudget: (values: MiniBudgetValues) => void;
+  /** Opens a mini budget's own page. Mini budgets are edited there, not in this sheet. */
+  onOpen: (allowance: Allowance) => void;
   /** Only these allowances are listed (e.g. search results). All are listed when left out. */
   visibleIds?: ReadonlySet<string>;
   /** Shown instead of the lists when `visibleIds` leaves nothing to show. */
@@ -59,6 +81,8 @@ export function AllowanceManager({
   onSave,
   onSetArchived,
   onRemove,
+  onAddMiniBudget,
+  onOpen,
   visibleIds,
   emptyState,
 }: AllowanceManagerProps) {
@@ -68,7 +92,11 @@ export function AllowanceManager({
   const [flexible, setFlexible] = useState(false);
   const [frequency, setFrequency] = useState<AllowanceFrequency>('paycheck');
   const [monthPaycheck, setMonthPaycheck] = useState<MonthPaycheck>('first');
+  const [type, setType] = useState<AllowanceType>('regular');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
 
   const shown = visibleIds
     ? allowances.filter((allowance) => visibleIds.has(allowance.id))
@@ -84,11 +112,16 @@ export function AllowanceManager({
     setFlexible(allowance?.flexible ?? false);
     setFrequency(allowance?.frequency ?? 'paycheck');
     setMonthPaycheck(allowance?.monthPaycheck ?? 'first');
+    setType('regular');
+    setStartDate('');
+    setEndDate('');
     setError(null);
+    setDateError(null);
   };
   const close = () => open(null);
 
   const subtitle = (allowance: Allowance) => {
+    if (allowance.kind === 'miniBudget') return 'Mini budget';
     const parts = [
       allowance.flexible ? 'Flexible' : null,
       allowance.frequency === 'month' ? MONTH_PAYCHECK_LABELS[allowance.monthPaycheck] : null,
@@ -97,6 +130,9 @@ export function AllowanceManager({
     return parts.length > 0 ? parts.join(' · ') : undefined;
   };
   const usualAmountText = (allowance: Allowance) => {
+    if (allowance.kind === 'miniBudget') {
+      return describeMiniBudgetWindow(allowance.startDate, allowance.endDate);
+    }
     const amount = usualAmounts.get(allowance.id);
     if (amount === undefined) return 'Not set';
     return allowance.frequency === 'month' ? `${formatMoney(amount)} a month` : formatMoney(amount);
@@ -106,6 +142,19 @@ export function AllowanceManager({
     const problem = validateCategoryName(name, allowances, current?.id, 'allowance');
     if (problem) {
       setError(problem);
+      return;
+    }
+    if (!current && type === 'miniBudget') {
+      if (startDate && endDate && comparePlainDates(endDate, startDate) < 0) {
+        setDateError('The end date can’t be before the start date.');
+        return;
+      }
+      onAddMiniBudget({
+        name: name.trim(),
+        startDate: startDate || null,
+        endDate: endDate || null,
+      });
+      close();
       return;
     }
     const values = {
@@ -134,7 +183,9 @@ export function AllowanceManager({
         archivedLabel="Archived allowances"
         subtitle={subtitle}
         end={usualAmountText}
-        onEdit={(allowance) => open({ mode: 'edit', allowance })}
+        onEdit={(allowance) =>
+          allowance.kind === 'miniBudget' ? onOpen(allowance) : open({ mode: 'edit', allowance })
+        }
         onRestore={(allowance) => onSetArchived(allowance, false)}
       />
 
@@ -151,6 +202,9 @@ export function AllowanceManager({
           </>
         }
       >
+        {!current && (
+          <ChoiceGroup label="Type" options={TYPE_OPTIONS} value={type} onChange={setType} />
+        )}
         <TextField
           label="Name"
           value={name}
@@ -160,40 +214,72 @@ export function AllowanceManager({
           }}
           errorMessage={error ?? undefined}
         />
-        <ChoiceGroup
-          label="How often"
-          options={FREQUENCY_OPTIONS}
-          value={frequency}
-          onChange={setFrequency}
-        />
-        {frequency === 'month' && (
+        {type === 'miniBudget' ? (
+          <>
+            <p className="allowance-manager__hint">
+              Plan a bigger expense line by line, like Christmas gifts or a vacation. You’ll add the
+              money and lines next.
+            </p>
+            <DateField
+              label="Start date"
+              value={startDate}
+              onChange={(next) => {
+                setStartDate(next);
+                setDateError(null);
+              }}
+              description="Optional. The first day you’ll spend from it."
+            />
+            <DateField
+              label="End date (optional)"
+              value={endDate}
+              onChange={(next) => {
+                setEndDate(next);
+                setDateError(null);
+              }}
+              description="The last day you’ll spend from it."
+              errorMessage={dateError ?? undefined}
+            />
+          </>
+        ) : (
           <>
             <ChoiceGroup
-              label="Which paycheck"
-              options={MONTH_PAYCHECK_OPTIONS}
-              value={monthPaycheck}
-              onChange={setMonthPaycheck}
+              label="How often"
+              options={FREQUENCY_OPTIONS}
+              value={frequency}
+              onChange={setFrequency}
             />
-            <p className="allowance-manager__hint">{MONTH_PAYCHECK_HINTS[monthPaycheck]}</p>
+            {frequency === 'month' && (
+              <>
+                <ChoiceGroup
+                  label="Which paycheck"
+                  options={MONTH_PAYCHECK_OPTIONS}
+                  value={monthPaycheck}
+                  onChange={setMonthPaycheck}
+                />
+                <p className="allowance-manager__hint">{MONTH_PAYCHECK_HINTS[monthPaycheck]}</p>
+              </>
+            )}
+            <MoneyField
+              label={
+                frequency === 'month' ? 'Usual amount each month' : 'Usual amount each paycheck'
+              }
+              valueCents={usual}
+              onChange={setUsual}
+              description={
+                frequency === 'month'
+                  ? 'Changes this month and future ones. Leave empty for no set amount.'
+                  : 'Changes this paycheck and future ones. Leave empty for no set amount.'
+              }
+            />
+            <div className="allowance-manager__flexible">
+              <Switch label="Flexible" isSelected={flexible} onChange={setFlexible} />
+              <p className="allowance-manager__hint">
+                Fun money, like dates or eating out. When a paycheck runs short, we’ll suggest
+                trimming flexible allowances first. Must-haves, like groceries, stay as they are.
+              </p>
+            </div>
           </>
         )}
-        <MoneyField
-          label={frequency === 'month' ? 'Usual amount each month' : 'Usual amount each paycheck'}
-          valueCents={usual}
-          onChange={setUsual}
-          description={
-            frequency === 'month'
-              ? 'Changes this month and future ones. Leave empty for no set amount.'
-              : 'Changes this paycheck and future ones. Leave empty for no set amount.'
-          }
-        />
-        <div className="allowance-manager__flexible">
-          <Switch label="Flexible" isSelected={flexible} onChange={setFlexible} />
-          <p className="allowance-manager__hint">
-            Fun money, like dates or eating out. When a paycheck runs short, we’ll suggest trimming
-            flexible allowances first. Must-haves, like groceries, stay as they are.
-          </p>
-        </div>
         {current && (
           <div className="allowance-manager__danger-zone">
             {isUsed ? (

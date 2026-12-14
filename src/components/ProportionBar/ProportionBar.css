@@ -1,0 +1,102 @@
+.proportion-bar {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.proportion-bar__track {
+  position: relative;
+  display: flex;
+  gap: calc(var(--border-width) * 2);
+  block-size: var(--space-12);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-fill-subtle);
+  outline: var(--border-width) solid var(--color-border);
+  outline-offset: calc(-1 * var(--border-width));
+}
+
+.proportion-bar__part {
+  block-size: 100%;
+  transition: inline-size var(--duration-normal) ease;
+}
+
+.proportion-bar__part--even {
+  background: var(--color-accent-fill);
+}
+
+.proportion-bar__part--odd {
+  background: var(--color-secondary-fill);
+}
+
+.proportion-bar__limit {
+  position: absolute;
+  inset-block: 0;
+  inline-size: calc(var(--border-width) * 2);
+  background: var(--color-text);
+}
+
+.proportion-bar__legend {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proportion-bar__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto 6ch;
+  align-items: center;
+  gap: var(--space-8);
+  font-variant-numeric: tabular-nums;
+}
+
+.proportion-bar__item--over {
+  color: var(--color-warning-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.proportion-bar__swatch {
+  inline-size: var(--space-12);
+  block-size: var(--space-12);
+  border-radius: var(--radius-full);
+}
+
+.proportion-bar__swatch--left {
+  background: var(--color-fill-subtle);
+  outline: var(--border-width) solid var(--color-border);
+  outline-offset: calc(-1 * var(--border-width));
+}
+
+.proportion-bar__swatch--over {
+  background: var(--color-warning-subtle);
+  outline: var(--border-width) solid var(--color-warning-text);
+  outline-offset: calc(-1 * var(--border-width));
+}
+
+.proportion-bar__amount,
+.proportion-bar__share {
+  text-align: end;
+}
+
+.proportion-bar__share {
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proportion-bar__part {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .proportion-bar__part--even,
+  .proportion-bar__swatch.proportion-bar__part--even {
+    background: Highlight;
+  }
+
+  .proportion-bar__part--odd,
+  .proportion-bar__swatch.proportion-bar__part--odd {
+    background: GrayText;
+  }
+}

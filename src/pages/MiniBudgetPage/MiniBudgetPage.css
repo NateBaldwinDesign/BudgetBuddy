@@ -1,0 +1,48 @@
+.mini-budget-page {
+  display: grid;
+  gap: var(--space-32);
+}
+
+.mini-budget-page h1,
+.mini-budget-page h2,
+.mini-budget-page p {
+  margin: 0;
+}
+
+.mini-budget-page__title {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: start;
+}
+
+.mini-budget-page__window,
+.mini-budget-page__hint {
+  color: var(--color-text-muted);
+}
+
+.mini-budget-page__section {
+  display: grid;
+  gap: var(--space-24);
+}
+
+.mini-budget-page__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-12);
+}
+
+.mini-budget-page__plan-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.mini-budget-page__danger-zone {
+  display: grid;
+  gap: var(--space-12);
+  justify-items: start;
+  padding-block-start: var(--space-16);
+  border-block-start: var(--border-width) solid var(--color-border);
+}

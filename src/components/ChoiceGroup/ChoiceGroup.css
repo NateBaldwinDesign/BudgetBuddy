@@ -41,6 +41,21 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.choice-group__option[data-disabled] {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.choice-group__option[data-selected][data-disabled] {
+  background: var(--color-fill-subtle);
+  color: var(--color-text-muted);
+}
+
+.choice-group__description {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .choice-group__option[data-focus-visible] {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: 2px;

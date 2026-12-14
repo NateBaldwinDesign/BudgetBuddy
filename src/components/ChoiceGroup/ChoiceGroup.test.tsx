@@ -17,4 +17,21 @@ describe('ChoiceGroup', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Dark' }));
     expect(onChange).toHaveBeenCalledWith('dark');
   });
+
+  it('can be turned off, with a note saying why', () => {
+    render(
+      <ChoiceGroup
+        label="Theme"
+        options={OPTIONS}
+        value="light"
+        onChange={vi.fn()}
+        isDisabled
+        description="Not available yet"
+      />,
+    );
+    for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();
+    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toHaveAccessibleDescription(
+      'Not available yet',
+    );
+  });
 });
