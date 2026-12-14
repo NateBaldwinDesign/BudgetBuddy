@@ -31,6 +31,23 @@ describe('DebtCard', () => {
     );
   });
 
+  it('shows the payment amount and schedule so similar debts are easy to tell apart', () => {
+    render(
+      <DebtCard
+        {...base}
+        paymentCents={40_000}
+        schedule={{ kind: 'monthlyOnDay', day: 15 }}
+        payoff={{ status: 'never' }}
+      />,
+    );
+    expect(screen.getByText(/^\$400\.00 payment · /)).toBeInTheDocument();
+  });
+
+  it('says in words how much has been paid, even when nothing has', () => {
+    render(<DebtCard {...base} payoff={{ status: 'never' }} />);
+    expect(screen.getByText('$0.00 of $10,000.00 paid so far')).toBeInTheDocument();
+  });
+
   it('warns when the payment never pays it off', () => {
     render(<DebtCard {...base} payoff={{ status: 'never' }} />);
     expect(screen.getByText('Never pays off at this payment')).toBeInTheDocument();

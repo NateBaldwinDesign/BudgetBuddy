@@ -1,5 +1,7 @@
 import { Link } from 'wouter';
 import { CheckCircle2, OctagonAlert, TrendingDown } from 'lucide-react';
+import type { Schedule } from '../../data/schemas';
+import { describeSchedule } from '../../functions/describeSchedule';
 import type { PayoffEstimate } from '../../functions/estimatePayoff';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatMonthYear } from '../../functions/formatShortDate';
@@ -14,6 +16,9 @@ export interface DebtCardProps {
   /** Total paid toward this debt so far in Budget Buddy. */
   paidCents: number;
   payoff: PayoffEstimate;
+  /** The planned payment, shown with its schedule so similar debts are easy to tell apart. */
+  paymentCents?: number;
+  schedule?: Schedule;
   onEdit?: () => void;
   /** Where the debt's name links to, such as its payoff page. */
   href?: string;
@@ -35,6 +40,8 @@ export function DebtCard({
   aprPercent,
   paidCents,
   payoff,
+  paymentCents,
+  schedule,
   onEdit,
   href,
 }: DebtCardProps) {
@@ -56,6 +63,12 @@ export function DebtCard({
       )}
       <span className="debt-card__balance">{formatMoney(balanceCents)} left</span>
       <span className="debt-card__rate">{aprPercent}% APR</span>
+      {paymentCents !== undefined && (
+        <span className="debt-card__payment">
+          {formatMoney(paymentCents)} payment
+          {schedule && ` · ${describeSchedule(schedule)}`}
+        </span>
+      )}
       <ProgressMeter
         label={name}
         isLabelHidden
@@ -64,6 +77,9 @@ export function DebtCard({
         valueLabel={`${formatMoney(paidCents)} of ${formatMoney(total)} paid`}
         status={payoff.status === 'never' ? 'danger' : 'ok'}
       />
+      <span className="debt-card__paid" aria-hidden>
+        {formatMoney(paidCents)} of {formatMoney(total)} paid so far
+      </span>
       <span className="debt-card__payoff">
         <Icon aria-hidden size={18} />
         {describePayoff(payoff)}

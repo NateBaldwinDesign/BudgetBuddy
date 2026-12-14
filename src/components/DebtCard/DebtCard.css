@@ -11,6 +11,8 @@
 }
 
 .debt-card .progress-meter,
+.debt-card__payment,
+.debt-card__paid,
 .debt-card__payoff {
   grid-column: 1 / -1;
 }
@@ -29,6 +31,17 @@
   justify-self: end;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+.debt-card__payment {
+  font-variant-numeric: tabular-nums;
+}
+
+.debt-card__paid {
+  margin-block-start: calc(var(--space-8) * -0.5);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .debt-card__payoff {

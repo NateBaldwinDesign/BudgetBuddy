@@ -87,6 +87,8 @@ export function DebtsSection() {
               aprPercent={debt.aprPercent}
               paidCents={paidByDebt[debt.id] ?? 0}
               payoff={estimatePayoff(debt, today)}
+              paymentCents={debt.plannedPaymentCents}
+              schedule={debt.schedule}
               href={`/debts/${debt.id}`}
               onEdit={() => setEditing({ kind: 'edit', debt })}
             />

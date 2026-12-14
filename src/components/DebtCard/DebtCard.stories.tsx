@@ -10,6 +10,8 @@ const meta = {
     balanceCents: 1_250_000,
     aprPercent: 6.5,
     paidCents: 0,
+    paymentCents: 40_000,
+    schedule: { kind: 'monthlyOnDay', day: 15 },
     payoff: {
       status: 'paying',
       payoffDate: '2029-09-10',
@@ -38,3 +40,4 @@ export const NeverPaysOff: Story = {
   args: { name: 'Credit card', aprPercent: 29.9, payoff: { status: 'never' } },
 };
 export const WithLink: Story = { args: { href: '/debts/car' } };
+export const WithoutPayment: Story = { args: { paymentCents: undefined, schedule: undefined } };
