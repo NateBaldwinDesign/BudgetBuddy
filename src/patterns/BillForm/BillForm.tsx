@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { ChoiceGroup } from '../../components/ChoiceGroup';
+import { DateField } from '../../components/DateField';
 import { MoneyField } from '../../components/MoneyField';
 import { Select } from '../../components/Select';
 import { Switch } from '../../components/Switch';
@@ -58,6 +59,8 @@ interface BillModeProps extends SharedProps {
   kind?: 'bill';
   initialValues?: Partial<BillFormValues>;
   onSubmit: (values: BillFormValues) => void;
+  /** A short form for a bill due once: name, amount, due date, category, and auto-pay. */
+  isOneTime?: boolean;
 }
 
 /** Debt mode: adds balance, interest rate, and minimum payment; the amount is the planned payment. */
@@ -99,6 +102,7 @@ function parseRate(text: string): number | null {
 export function BillForm(props: BillFormProps) {
   const { categories, today, submitLabel = 'Save', onCancel, onDelete } = props;
   const isDebt = props.kind === 'debt';
+  const isOneTime = props.kind !== 'debt' && props.isOneTime === true;
   const billValues: Partial<BillFormValues> =
     props.kind === 'debt' ? {} : (props.initialValues ?? {});
   const debtValues: Partial<DebtFormValues> =
@@ -121,7 +125,10 @@ export function BillForm(props: BillFormProps) {
     initialValues?.categoryId ?? categories[0]?.id ?? '',
   );
   const [schedule, setSchedule] = useState<Schedule>(
-    initialValues?.schedule ?? { kind: 'monthlyOnDay', day: Number(today.slice(8, 10)) },
+    initialValues?.schedule ??
+      (isOneTime
+        ? { kind: 'once', date: today }
+        : { kind: 'monthlyOnDay', day: Number(today.slice(8, 10)) }),
   );
   const [autoPay, setAutoPay] = useState(initialValues?.autoPay ?? false);
   const [graceDays, setGraceDays] = useState(initialValues?.graceDays ?? 0);
@@ -215,7 +222,7 @@ export function BillForm(props: BillFormProps) {
 
   return (
     <form className="bill-form" onSubmit={handleSubmit} noValidate>
-      {!isDebt && (
+      {!isDebt && !isOneTime && (
         <ChoiceGroup label="Type" options={TYPE_OPTIONS} value={type} onChange={changeType} />
       )}
       <TextField
@@ -259,7 +266,7 @@ export function BillForm(props: BillFormProps) {
           onChange={setAmountCents}
           errorMessage={showErrors ? amountError : undefined}
         />
-        {!isDebt && (
+        {!isDebt && !isOneTime && (
           <Switch
             label="This amount changes each time (estimated)"
             isSelected={isEstimated}
@@ -274,27 +281,39 @@ export function BillForm(props: BillFormProps) {
         onChange={changeCategory}
         errorMessage={showErrors ? categoryError : undefined}
       />
-      <SchedulePicker value={schedule} onChange={setSchedule} fallbackDate={today} />
+      {isOneTime && schedule.kind === 'once' ? (
+        <DateField
+          label="Due date"
+          value={schedule.date}
+          onChange={(date) => date && setSchedule({ kind: 'once', date })}
+        />
+      ) : (
+        <SchedulePicker value={schedule} onChange={setSchedule} fallbackDate={today} />
+      )}
       <Switch label="Auto-pay" isSelected={autoPay} onChange={setAutoPay} />
-      <Select
-        label="Grace period"
-        options={graceOptions}
-        value={String(graceDays)}
-        onChange={(value) => setGraceDays(Number(value))}
-        description={graceExample(schedule, graceDays, today)}
-      />
-      <TextField
-        label="Payment website (optional)"
-        value={paymentText}
-        onChange={setPaymentText}
-        type="url"
-        inputMode="url"
-        autoComplete="off"
-        placeholder="example.com/pay"
-        description="Where you log in to pay. Just the address — never a password."
-        errorMessage={showErrors ? paymentError : undefined}
-      />
-      <TextField label="Notes (optional)" value={notes} onChange={setNotes} isMultiline />
+      {!isOneTime && (
+        <>
+          <Select
+            label="Grace period"
+            options={graceOptions}
+            value={String(graceDays)}
+            onChange={(value) => setGraceDays(Number(value))}
+            description={graceExample(schedule, graceDays, today)}
+          />
+          <TextField
+            label="Payment website (optional)"
+            value={paymentText}
+            onChange={setPaymentText}
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            placeholder="example.com/pay"
+            description="Where you log in to pay. Just the address — never a password."
+            errorMessage={showErrors ? paymentError : undefined}
+          />
+          <TextField label="Notes (optional)" value={notes} onChange={setNotes} isMultiline />
+        </>
+      )}
       <div className="bill-form__actions">
         <Button type="submit" variant="primary" isFullWidth>
           {submitLabel}

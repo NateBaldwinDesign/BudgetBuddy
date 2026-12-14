@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
+import { BottomSheet } from '../../components/BottomSheet';
+import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { FilterChips } from '../../components/FilterChips';
 import type { BillOccurrence } from '../../data/schemas';
-import { useOccurrencesForPeriod } from '../../data/stores/entityStores';
+import { saveBill } from '../../data/stores/billActions';
+import { useCategories, useOccurrencesForPeriod } from '../../data/stores/entityStores';
+import { createId } from '../../functions/createId';
 import {
   countOccurrencesByFilter,
   filterOccurrences,
@@ -12,6 +16,7 @@ import {
 import { formatMoney } from '../../functions/formatMoney';
 import type { PlainDate } from '../../functions/plainDate';
 import { useAutoPayItemIds } from '../../data/stores/useAutoPayItemIds';
+import { BillForm, type BillFormValues } from '../../patterns/BillForm';
 import { OccurrenceList, type PeriodRange } from '../../patterns/OccurrenceList';
 
 const amountOf = (occurrence: BillOccurrence) =>
@@ -44,12 +49,21 @@ export interface PeriodBillsProps {
 export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
   const occurrences = useOccurrencesForPeriod(periodId);
   const autoPayItemIds = useAutoPayItemIds();
+  const categories = useCategories();
   const [filter, setFilter] = useState<OccurrenceFilter>('all');
+  const [isAdding, setIsAdding] = useState(false);
   const total = occurrences.reduce((sum, occurrence) => sum + amountOf(occurrence), 0);
   const counts = countOccurrencesByFilter(occurrences, autoPayItemIds);
   const shown = filterOccurrences(occurrences, filter, autoPayItemIds);
   // Bills in a paycheck that has ended stay put, so the history matches what happened.
-  const hasEnded = (periods.find((period) => period.id === periodId)?.endDate ?? today) < today;
+  const period = periods.find((candidate) => candidate.id === periodId);
+  const hasEnded = (period?.endDate ?? today) < today;
+  const defaultDueDate = period && today < period.startDate ? period.startDate : today;
+
+  const addOneTimeBill = (values: BillFormValues) => {
+    setIsAdding(false);
+    void saveBill({ id: createId(), endDate: null, active: true, ...values });
+  };
   const currentPeriod = hasEnded
     ? (periods.find((period) => period.startDate <= today && today <= period.endDate) ?? null)
     : null;
@@ -94,6 +108,23 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
           canMove={!hasEnded}
           currentPeriod={currentPeriod}
         />
+      )}
+      {!hasEnded && (
+        <>
+          <Button variant="secondary" onPress={() => setIsAdding(true)}>
+            Add one-time bill
+          </Button>
+          <BottomSheet title="Add one-time bill" isOpen={isAdding} onOpenChange={setIsAdding}>
+            <BillForm
+              isOneTime
+              categories={categories}
+              today={defaultDueDate}
+              submitLabel="Add bill"
+              onSubmit={addOneTimeBill}
+              onCancel={() => setIsAdding(false)}
+            />
+          </BottomSheet>
+        </>
       )}
     </section>
   );

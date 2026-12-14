@@ -2,7 +2,11 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillOccurrence } from '../../data/schemas';
-import { useBillOccurrencesStore, useBillsStore } from '../../data/stores/entityStores';
+import {
+  useBillOccurrencesStore,
+  useBillsStore,
+  useCategoriesStore,
+} from '../../data/stores/entityStores';
 import { PeriodBills } from './PeriodBills';
 
 const actions = vi.hoisted(() => ({
@@ -11,6 +15,9 @@ const actions = vi.hoisted(() => ({
   saveOccurrenceDetails: vi.fn(),
 }));
 vi.mock('../../data/stores/occurrenceActions', () => actions);
+const billActions = vi.hoisted(() => ({ saveBill: vi.fn() }));
+vi.mock('../../data/stores/billActions', () => billActions);
+vi.mock('../../functions/createId', () => ({ createId: () => 'new-bill' }));
 
 const periods = [{ id: 'p1', startDate: '2026-12-04', endDate: '2026-12-17' }];
 const renderBills = (periodId = 'p1') =>
@@ -215,5 +222,35 @@ describe('PeriodBills', () => {
     expect(
       screen.queryByRole('link', { name: 'Bring in old pay-period tabs' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('adds a one-time bill due in this paycheck', async () => {
+    useCategoriesStore.setState({
+      status: 'ready',
+      byId: { 'cat-home': { ...meta, id: 'cat-home', name: 'Home', archived: false } },
+    } as never);
+    renderBills();
+    await userEvent.click(screen.getByRole('button', { name: 'Add one-time bill' }));
+    expect(screen.getByLabelText('Due date')).toHaveValue('2026-12-12');
+    await userEvent.type(screen.getByLabelText('Name'), 'Plumber');
+    await userEvent.type(screen.getByLabelText('Amount'), '25000');
+    await userEvent.click(screen.getByRole('button', { name: 'Add bill' }));
+    expect(billActions.saveBill).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'new-bill',
+        name: 'Plumber',
+        type: 'bill',
+        amountCents: 25000,
+        categoryId: 'cat-home',
+        schedule: { kind: 'once', date: '2026-12-12' },
+        active: true,
+        endDate: null,
+      }),
+    );
+  });
+
+  it('doesn’t offer one-time bills in a paycheck that has ended', () => {
+    render(<PeriodBills periodId="p1" periods={periods} today="2027-01-05" />);
+    expect(screen.queryByRole('button', { name: 'Add one-time bill' })).not.toBeInTheDocument();
   });
 });

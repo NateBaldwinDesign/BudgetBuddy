@@ -145,4 +145,28 @@ describe('BillForm', () => {
       expect(screen.getByText('Enter a rate from 0 to 100')).toBeInTheDocument();
     });
   });
+
+  it('one-time mode asks only for name, amount, due date, category, and auto-pay', async () => {
+    const onSubmit = vi.fn();
+    renderForm({
+      onSubmit,
+      isOneTime: true,
+      initialValues: { schedule: { kind: 'once', date: '2026-12-10' } },
+    });
+    expect(screen.queryByRole('radiogroup', { name: 'Type' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Repeats')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Notes (optional)')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Due date')).toHaveValue('2026-12-10');
+    await userEvent.type(screen.getByLabelText('Name'), 'Plumber');
+    await userEvent.type(screen.getByLabelText('Amount'), '25000');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'bill',
+        name: 'Plumber',
+        amountCents: 25000,
+        schedule: { kind: 'once', date: '2026-12-10' },
+      }),
+    );
+  });
 });

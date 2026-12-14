@@ -78,3 +78,6 @@ export const DebtBelowMinimum: Story = {
     await expect(canvas.getByText(/less than the minimum/)).toBeInTheDocument();
   },
 };
+export const OneTime: Story = {
+  args: { isOneTime: true, submitLabel: 'Add bill' },
+};
