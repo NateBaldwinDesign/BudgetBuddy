@@ -1,10 +1,12 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { BillOccurrence, IncomeEntry, Purchase } from '../../data/schemas';
+import { getDatabase } from '../../data/storage/database';
 import {
   useBillOccurrencesStore,
   useIncomeEntriesStore,
+  usePayPeriodsStore,
   usePurchasesStore,
 } from '../../data/stores/entityStores';
 import { BankCheckPage } from './BankCheckPage';
@@ -150,6 +152,81 @@ describe('BankCheckPage', () => {
     expect(within(dialog).getByRole('combobox', { name: 'Where (optional)' })).toHaveValue(
       'Grocery Mart',
     );
+  });
+
+  it('reviews and updates a rounded Walmart purchase instead of creating a duplicate', async () => {
+    const original = purchase('walmart', {
+      merchant: 'Walmart',
+      amountCents: 16000,
+      date: '2026-12-06',
+      note: 'Weekly groceries',
+    });
+    usePurchasesStore.setState({ byId: { walmart: original } });
+    usePayPeriodsStore.setState({
+      byId: {
+        p1: {
+          ...meta,
+          id: 'p1',
+          startDate: '2026-12-04',
+          endDate: '2026-12-17',
+          leftoverChoice: null,
+          leftoverAmountCents: null,
+          carryoverCents: null,
+          balanceCorrectionCents: 0,
+          status: 'open',
+        },
+      },
+    });
+    const database = getDatabase();
+    await database.purchases.clear();
+    await database.outbox.clear();
+    await database.purchases.put(original);
+
+    const { container } = render(<BankCheckPage />);
+    await chooseFile(
+      container,
+      csv('DEBIT,12/07/2026,Walmart00000000000000 800-555-0100 AR 12/08,-160.36,DEBIT_CARD,,,'),
+    );
+    const possible = screen.getByRole('region', { name: '1 possible match' });
+    expect(within(possible).getByText('Walmart AR')).toBeInTheDocument();
+    expect(within(possible).getByText(/Dec 6.*\$160\.00/)).toBeInTheDocument();
+    expect(within(possible).getByText(/\$0\.36 more/)).toBeInTheDocument();
+    expect(within(possible).getByText('$160.36')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /not in the app/ })).not.toBeInTheDocument();
+
+    await userEvent.click(within(possible).getByRole('button', { name: 'Review Walmart match' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit purchase' });
+    expect(within(dialog).getByLabelText('Amount')).toHaveValue('160.36');
+    expect(usePurchasesStore.getState().byId.walmart).toEqual(original);
+    expect(await database.outbox.count()).toBe(0);
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save purchase' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText('1 matched')).toBeInTheDocument();
+    expect(await database.purchases.toArray()).toEqual([
+      expect.objectContaining({
+        id: 'walmart',
+        merchant: 'Walmart',
+        amountCents: 16036,
+        date: '2026-12-06',
+        note: 'Weekly groceries',
+      }),
+    ]);
+    expect(await database.outbox.count()).toBe(1);
+  });
+
+  it('can add a separate purchase when a suggested match is not the same charge', async () => {
+    usePurchasesStore.setState({
+      byId: { walmart: purchase('walmart', { merchant: 'Walmart', amountCents: 16000 }) },
+    });
+    const { container } = render(<BankCheckPage />);
+    await chooseFile(container, csv('DEBIT,12/07/2026,WALMART,-160.36,DEBIT_CARD,,,'));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Add Walmart as a separate purchase' }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Log a purchase' });
+    expect(within(dialog).getByLabelText('Amount')).toHaveValue('160.36');
+    expect(usePurchasesStore.getState().byId.walmart?.amountCents).toBe(16000);
   });
 
   it('marks a possible bill paid with the bank amount', async () => {

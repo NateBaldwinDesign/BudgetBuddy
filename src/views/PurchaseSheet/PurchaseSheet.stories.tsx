@@ -42,22 +42,27 @@ export const NewPurchase: Story = {};
 export const FromBankFile: Story = {
   args: { draft: { amountCents: 6125, date: '2026-12-07', merchant: 'Grocery Mart' } },
 };
+const existingPurchase = {
+  ...meta,
+  id: 'p1',
+  date: '2026-12-19',
+  amountCents: 4250,
+  allowanceId: 'Groceries',
+  periodId: 'pay-2026-12-18',
+  note: 'Weekly groceries',
+  enteredBy: 'story',
+  miniBudgetLineId: null,
+  merchant: 'Walmart',
+  splitId: null,
+};
 export const EditPurchase: Story = {
-  args: {
-    purchase: {
-      ...meta,
-      id: 'p1',
-      date: '2026-12-19',
-      amountCents: 4250,
-      allowanceId: 'Groceries',
-      periodId: 'pay-2026-12-18',
-      note: 'Costco',
-      enteredBy: 'story',
-      miniBudgetLineId: null,
-      merchant: '',
-      splitId: null,
-    },
-  },
+  args: { purchase: existingPurchase },
+};
+export const ReviewBankAmount: Story = {
+  args: { purchase: existingPurchase, bankAmountCents: 4286 },
+};
+export const ReviewLowerBankAmount: Story = {
+  args: { purchase: existingPurchase, bankAmountCents: 4200 },
 };
 const splitPart = (id: string, amountCents: number, allowanceId: string) => ({
   ...meta,
@@ -84,5 +89,9 @@ export const EditSplitPurchase: Story = {
       },
     });
   },
+};
+export const ReviewSplitBankAmount: Story = {
+  ...EditSplitPurchase,
+  args: { purchase: splitPart('s1', 6000, 'Groceries'), bankAmountCents: 10036 },
 };
 export const FloatingButton: Story = { render: () => <AddPurchaseButton today="2026-12-20" /> };

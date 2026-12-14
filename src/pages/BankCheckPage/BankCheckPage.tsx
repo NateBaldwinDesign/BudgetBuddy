@@ -79,6 +79,7 @@ function describeAppItem(app: AppItem): { name: string; detail: string; amountCe
 /** What a button on a bank row opened, filled in from that row. */
 type BankAction =
   | { kind: 'purchase'; row: BankRow }
+  | { kind: 'reviewPurchase'; row: BankRow; id: string }
   | { kind: 'bill'; row: BankRow; id: string }
   | { kind: 'income'; row: BankRow; id: string };
 
@@ -217,6 +218,7 @@ export function BankCheckPage() {
             >
               {result.possible.map(({ bank, app, reason }) => {
                 const { name, amountCents } = describeAppItem(app);
+                const differenceCents = Math.abs(bank.amountCents) - amountCents;
                 const detail =
                   reason === 'amountDiffers'
                     ? `${POSSIBLE_REASONS[reason]}: app ${formatMoney(amountCents)}`
@@ -224,8 +226,27 @@ export function BankCheckPage() {
                 return (
                   <ListRow
                     key={app.item.id}
+                    className={
+                      app.kind === 'purchase' ? 'bank-check-page__purchase-match' : undefined
+                    }
                     title={bank.description || 'Bank item'}
-                    subtitle={`${formatShortDate(bank.date)} · Looks like ${name} — ${detail}`}
+                    subtitle={
+                      app.kind === 'purchase' ? (
+                        <span className="bank-check-page__comparison">
+                          <span>
+                            App: {name} · {formatShortDate(app.item.date)} ·{' '}
+                            {formatMoney(amountCents)}
+                          </span>
+                          <span>
+                            Bank posted {formatShortDate(bank.date)} ·{' '}
+                            {formatMoney(Math.abs(differenceCents))}{' '}
+                            {differenceCents > 0 ? 'more' : 'less'}
+                          </span>
+                        </span>
+                      ) : (
+                        `${formatShortDate(bank.date)} · Looks like ${name} — ${detail}`
+                      )
+                    }
                     end={formatMoney(Math.abs(bank.amountCents))}
                     trailing={renderPossibleButton(app, bank, name, setAction)}
                   />
@@ -274,8 +295,15 @@ export function BankCheckPage() {
         </div>
       )}
       <PurchaseSheet
-        isOpen={action?.kind === 'purchase'}
-        purchase={null}
+        isOpen={action?.kind === 'purchase' || action?.kind === 'reviewPurchase'}
+        purchase={
+          (action?.kind === 'reviewPurchase' &&
+            purchases.find((purchase) => purchase.id === action.id)) ||
+          null
+        }
+        bankAmountCents={
+          action?.kind === 'reviewPurchase' ? Math.abs(action.row.amountCents) : undefined
+        }
         draft={
           action?.kind === 'purchase'
             ? {
@@ -321,6 +349,25 @@ function renderPossibleButton(
   name: string,
   setAction: (action: BankAction) => void,
 ) {
+  if (app.kind === 'purchase') {
+    return (
+      <div className="bank-check-page__match-actions">
+        <Button
+          aria-label={`Review ${name} match`}
+          onPress={() => setAction({ kind: 'reviewPurchase', row, id: app.item.id })}
+        >
+          Review match
+        </Button>
+        <Button
+          variant="quiet"
+          aria-label={`Add ${row.description || 'this charge'} as a separate purchase`}
+          onPress={() => setAction({ kind: 'purchase', row })}
+        >
+          Add separate purchase
+        </Button>
+      </div>
+    );
+  }
   if (app.kind === 'bill') {
     const label = app.item.isPaid ? 'Fix amount' : 'Mark paid';
     return (

@@ -11,6 +11,7 @@ import {
 } from '../../data/stores/entityStores';
 import { removePurchase, savePurchase, saveSplitPurchase } from '../../data/stores/spendingActions';
 import { listMerchants } from '../../functions/listMerchants';
+import { formatMoney } from '../../functions/formatMoney';
 import type { PlainDate } from '../../functions/plainDate';
 import { sortAllowancesByUse } from '../../functions/sortAllowancesByUse';
 import {
@@ -25,12 +26,21 @@ export interface PurchaseSheetProps {
   purchase: Purchase | null;
   /** Starting values for a new purchase, e.g. from a bank file. */
   draft?: Pick<PurchaseFormValues, 'amountCents' | 'date' | 'merchant'>;
+  /** Proposed total when reviewing an existing purchase against a bank charge. Saves only on submit. */
+  bankAmountCents?: number;
   today: PlainDate;
   onClose: () => void;
 }
 
 /** Log a new purchase or edit one, in a bottom sheet. */
-export function PurchaseSheet({ isOpen, purchase, draft, today, onClose }: PurchaseSheetProps) {
+export function PurchaseSheet({
+  isOpen,
+  purchase,
+  draft,
+  bankAmountCents,
+  today,
+  onClose,
+}: PurchaseSheetProps) {
   const allowances = useAllowances();
   const purchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
   const allAllowances = useAllowancesStore(useShallow((state) => Object.values(state.byId)));
@@ -83,6 +93,7 @@ export function PurchaseSheet({ isOpen, purchase, draft, today, onClose }: Purch
   );
   const merchants = useMemo(() => listMerchants(purchases), [purchases]);
   const [problem, setProblem] = useState<string | null>(null);
+  const previousAmountCents = parts.reduce((sum, part) => sum + part.amountCents, 0);
 
   const close = () => {
     setProblem(null);
@@ -120,9 +131,16 @@ export function PurchaseSheet({ isOpen, purchase, draft, today, onClose }: Purch
         if (!open) close();
       }}
     >
+      {purchase && bankAmountCents !== undefined && (
+        <p>
+          Bank amount: {formatMoney(bankAmountCents)}. Previously entered:{' '}
+          {formatMoney(previousAmountCents)}. Review and save to update this purchase.
+          {parts.length > 1 && ' The difference goes to the last part unless you adjust the split.'}
+        </p>
+      )}
       <PurchaseForm
         key={
-          purchase?.id ??
+          (purchase ? `${purchase.id}-${bankAmountCents ?? 'edit'}` : undefined) ??
           (draft ? `draft-${draft.date}-${draft.amountCents}-${draft.merchant}` : 'new')
         }
         allowances={ordered}
@@ -133,7 +151,7 @@ export function PurchaseSheet({ isOpen, purchase, draft, today, onClose }: Purch
         {...(!purchase && draft && { initialValues: draft })}
         {...(purchase && {
           initialValues: {
-            amountCents: parts.reduce((sum, part) => sum + part.amountCents, 0),
+            amountCents: bankAmountCents ?? previousAmountCents,
             allowanceId: parts.length > 1 ? null : purchase.allowanceId,
             ...(parts.length > 1
               ? {

@@ -65,6 +65,69 @@ describe('matchBankToApp', () => {
     expect(result.onlyInBank).toEqual([bank('2026-12-08', -450)]);
   });
 
+  it('suggests a rounded purchase without treating it as another missing entry', () => {
+    const walmart = purchase('walmart', '2026-12-06', 16000, 'Walmart');
+    const row = bank('2026-12-07', -16036, 'Walmart AR');
+    const result = matchBankToApp({ ...empty, bankRows: [row], purchases: [walmart] });
+
+    expect(result.possible).toEqual([
+      { bank: row, app: { kind: 'purchase', item: walmart }, reason: 'amountDiffers' },
+    ]);
+    expect(result.matched).toEqual([]);
+    expect(result.onlyInBank).toEqual([]);
+    expect(result.notInBankYet).toEqual([]);
+  });
+
+  it.each([
+    { merchant: 'Walmart', amountCents: 15936, date: '2026-12-02', isPossible: true },
+    { merchant: 'Walmart', amountCents: 16136, date: '2026-12-08', isPossible: true },
+    { merchant: 'Walmart', amountCents: 15935, date: '2026-12-07', isPossible: false },
+    { merchant: 'Walmart', amountCents: 16137, date: '2026-12-07', isPossible: false },
+    { merchant: 'Target', amountCents: 16000, date: '2026-12-07', isPossible: false },
+    { merchant: '', amountCents: 16000, date: '2026-12-07', isPossible: false },
+    { merchant: 'Walmart', amountCents: 16000, date: '2026-12-01', isPossible: false },
+    { merchant: 'Walmart', amountCents: 16000, date: '2026-12-09', isPossible: false },
+  ])(
+    'bounds purchase suggestions by merchant, cents, and date: $merchant $amountCents $date',
+    ({ merchant, amountCents, date, isPossible }) => {
+      const row = bank('2026-12-07', -16036, 'Walmart AR');
+      const result = matchBankToApp({
+        ...empty,
+        bankRows: [row],
+        purchases: [purchase('p1', date, amountCents, merchant)],
+      });
+      expect(result.possible).toHaveLength(isPossible ? 1 : 0);
+      expect(result.onlyInBank).toHaveLength(isPossible ? 0 : 1);
+    },
+  );
+
+  it('reserves an exact purchase match before considering rounded amounts', () => {
+    const row = bank('2026-12-07', -16036, 'Walmart AR');
+    const exact = bank('2026-12-08', -16000, 'Walmart AR');
+    const result = matchBankToApp({
+      ...empty,
+      bankRows: [row, exact],
+      purchases: [purchase('p1', '2026-12-06', 16000, 'Walmart')],
+    });
+    expect(result.matched.map(({ bank }) => bank)).toEqual([exact]);
+    expect(result.possible).toEqual([]);
+    expect(result.onlyInBank).toEqual([row]);
+  });
+
+  it('uses the closer amount to break a date tie and suggests a purchase only once', () => {
+    const row = bank('2026-12-07', -16036, 'Walmart AR');
+    const result = matchBankToApp({
+      ...empty,
+      bankRows: [row, row, row],
+      purchases: [
+        purchase('farther', '2026-12-06', 15950, 'Walmart'),
+        purchase('closer', '2026-12-06', 16000, 'Walmart'),
+      ],
+    });
+    expect(result.possible.map(({ app }) => app.item.id)).toEqual(['closer', 'farther']);
+    expect(result.onlyInBank).toHaveLength(1);
+  });
+
   it('matches each app item once, closest date first', () => {
     const near = purchase('near', '2026-12-07', 500);
     const far = purchase('far', '2026-12-04', 500);

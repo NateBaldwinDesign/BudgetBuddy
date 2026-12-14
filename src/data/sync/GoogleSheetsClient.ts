@@ -8,10 +8,12 @@ export const quoteTab = (title: string) => `'${title.replace(/'/g, "''")}'`;
 
 interface CreatedSpreadsheet {
   spreadsheetId: string;
-  sheets?: { properties: { sheetId: number; title: string } }[];
+  sheets?: {
+    properties: { sheetId: number; title: string; gridProperties?: { rowCount: number } };
+  }[];
 }
 
-/** Talks to the real Google Sheets API. Writes use RAW values so nothing typed is run as a formula. */
+/** Talks to Google Sheets. Writes keep text literal, never interpreting it as a formula. */
 export class GoogleSheetsClient implements SheetsClient {
   private readonly request: GoogleRequest;
 
@@ -160,10 +162,60 @@ export class GoogleSheetsClient implements SheetsClient {
   }
 
   async appendRows(spreadsheetId: string, tab: string, rows: unknown[][]): Promise<void> {
-    await this.request(
-      `${SHEETS_API}/${spreadsheetId}/values/${quoteTab(tab)}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
-      { method: 'POST', body: JSON.stringify({ values: rows }) },
+    if (rows.length === 0) return;
+    const [metadata, data] = (await Promise.all([
+      this.request(
+        `${SHEETS_API}/${spreadsheetId}?fields=sheets.properties(sheetId,title,gridProperties.rowCount)`,
+      ),
+      this.request(
+        `${SHEETS_API}/${spreadsheetId}/values/${quoteTab(tab)}?valueRenderOption=UNFORMATTED_VALUE`,
+      ),
+    ])) as [CreatedSpreadsheet, { values?: unknown[][] }];
+    const sheet = metadata.sheets?.find((sheet) => sheet.properties.title === tab)?.properties;
+    if (!sheet) throw new Error(`The "${tab}" tab is missing from the spreadsheet.`);
+
+    // Unchecked boxes fill otherwise empty rows with FALSE; Google's table detection counts them.
+    const lastDataRowIndex = (data.values ?? []).findLastIndex((row) =>
+      row.some((value) => value !== '' && value !== null && value !== undefined && value !== false),
     );
+    const startRowIndex = Math.max(1, lastDataRowIndex + 1);
+    const cellRows = rows.map((row) => ({
+      values: row.map((value) => {
+        if (value === null || value === undefined) return {};
+        if (typeof value === 'string') return { userEnteredValue: { stringValue: value } };
+        if (typeof value === 'number' && Number.isFinite(value))
+          return { userEnteredValue: { numberValue: value } };
+        if (typeof value === 'boolean') return { userEnteredValue: { boolValue: value } };
+        throw new Error(`The "${tab}" tab has a value that cannot be saved to Google Sheets.`);
+      }),
+    }));
+
+    // Insert and write atomically, so concurrent additions shift down instead of being overwritten.
+    await this.request(`${SHEETS_API}/${spreadsheetId}:batchUpdate`, {
+      method: 'POST',
+      body: JSON.stringify({
+        requests: [
+          {
+            insertDimension: {
+              range: {
+                sheetId: sheet.sheetId,
+                dimension: 'ROWS',
+                startIndex: startRowIndex,
+                endIndex: startRowIndex + rows.length,
+              },
+              inheritFromBefore: startRowIndex > 1 || sheet.gridProperties?.rowCount === 1,
+            },
+          },
+          {
+            updateCells: {
+              start: { sheetId: sheet.sheetId, rowIndex: startRowIndex, columnIndex: 0 },
+              rows: cellRows,
+              fields: 'userEnteredValue',
+            },
+          },
+        ],
+      }),
+    });
   }
 
   async replaceTab(spreadsheetId: string, tab: string, rows: unknown[][]): Promise<void> {

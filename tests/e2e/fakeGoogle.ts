@@ -48,8 +48,16 @@ export class FakeSheet {
         })),
       };
     }
-    if (searchParams.get('fields') === 'sheets.properties.title') {
-      return { sheets: [...this.tabs.keys()].map((title) => ({ properties: { title } })) };
+    if (method === 'GET' && searchParams.has('fields')) {
+      return {
+        sheets: [...this.tabs.keys()].map((title, sheetId) => ({
+          properties: {
+            title,
+            sheetId,
+            gridProperties: { rowCount: this.tabs.get(title)?.length ?? 0 },
+          },
+        })),
+      };
     }
     if (path.endsWith('/values:batchGet')) {
       return {
@@ -67,7 +75,52 @@ export class FakeSheet {
       }
       return {};
     }
+    if (path.endsWith(':batchUpdate')) {
+      const requests = json.requests as {
+        insertDimension?: {
+          range: { sheetId: number; startIndex: number; endIndex: number };
+        };
+        updateCells?: {
+          start: { sheetId: number; rowIndex: number; columnIndex: number };
+          rows: {
+            values: {
+              userEnteredValue?: {
+                stringValue?: string;
+                numberValue?: number;
+                boolValue?: boolean;
+              };
+            }[];
+          }[];
+        };
+      }[];
+      const titles = [...this.tabs.keys()];
+      for (const request of requests) {
+        if (request.insertDimension) {
+          const { sheetId, startIndex, endIndex } = request.insertDimension.range;
+          this.rowsFor(titles[sheetId] ?? '').splice(
+            startIndex,
+            0,
+            ...Array.from({ length: endIndex - startIndex }, (): Row => []),
+          );
+        }
+        if (request.updateCells) {
+          const { start, rows } = request.updateCells;
+          const target = this.rowsFor(titles[start.sheetId] ?? '');
+          rows.forEach((row, offset) => {
+            const cells = (target[start.rowIndex + offset] ??= []);
+            row.values.forEach(({ userEnteredValue: value }, column) => {
+              cells[start.columnIndex + column] =
+                value?.stringValue ?? value?.numberValue ?? value?.boolValue ?? '';
+            });
+          });
+        }
+      }
+      return {};
+    }
     const valuesPath = /\/values\/(.+)$/.exec(path)?.[1];
+    if (valuesPath && method === 'GET') {
+      return { values: this.rowsFor(tabOf(valuesPath)).map((row) => [...row]) };
+    }
     if (valuesPath?.endsWith(':append')) {
       this.rowsFor(tabOf(valuesPath)).push(...(json.values as Row[]));
       return {};

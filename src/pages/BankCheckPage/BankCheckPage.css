@@ -37,6 +37,26 @@
   margin: 0;
 }
 
+.bank-check-page__purchase-match {
+  flex-wrap: wrap;
+  padding-block-end: var(--space-8);
+}
+
+.bank-check-page__purchase-match .list-row__body {
+  flex-basis: 100%;
+}
+
+.bank-check-page__comparison {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.bank-check-page__match-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
 .bank-check-page__matched summary {
   display: flex;
   align-items: center;

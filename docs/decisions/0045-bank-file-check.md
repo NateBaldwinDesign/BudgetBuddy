@@ -9,3 +9,26 @@
 **Rejected alternatives:** Plaid (needs a server we'd have to run and watch), SimpleFIN ($15/yr, and its secret access link would have to live in the browser), Tiller ($99/yr). A downloaded file needs none of that. Pending charges aren't in Chase's file; the "not in the bank yet" group covers that gap.
 
 **Limits:** Chase checking only. Credit card files are recognized and politely refused.
+
+## Update: rounded purchases and readable merchant names
+
+- Keep merchant text when a bank reference number is attached to it, such as
+  `Walmart` followed immediately by digits. Still remove the reference digits,
+  phone numbers, and account-like numbers; never save the raw bank description.
+- Exact matches keep priority. Purchases with matching merchant words, within the
+  existing date window and at most $1 apart, appear as **possible matches**, not
+  missing purchases. The closest date wins, then name similarity, then the
+  closest amount. Each app purchase is suggested at most once.
+- Show the app's merchant, purchase date, and amount alongside the bank's posting
+  date, amount, and difference.
+- **Review match** reuses the purchase editor with the bank amount proposed. The
+  existing ID, purchase date, merchant, note, and allowance stay in place. Nothing
+  changes until Save; Cancel leaves the purchase untouched. **Add separate
+  purchase** remains available when the suggestion is not the same charge.
+- Compare split purchases by their total and edit their existing parts together.
+  When proposing a new total, the existing split editor puts the difference in
+  the last part and lets the person adjust it before saving.
+
+**Rejected alternative:** Automatically matching or changing near amounts could
+hide a separate charge or alter the budget without permission. A matching amount
+alone is not enough for a rounded-purchase suggestion.

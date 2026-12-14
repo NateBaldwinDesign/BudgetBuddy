@@ -91,6 +91,8 @@ describe('cleanBankDescription', () => {
     ['Payment to Chase card ending in 1234 12/05', 'Payment To Chase Card'],
     ['Zelle payment to Pat Smith JPM99a1b2cd3', 'Zelle Payment To Pat Smith'],
     ['7-ELEVEN', '7-Eleven'],
+    ['Walmart00000000000000 800-555-0100 AR        12/08', 'Walmart AR'],
+    ['WALMART.COM0000000000 AR 12/08', 'Walmart.Com AR'],
   ])('%j → %j', (input, expected) => {
     expect(cleanBankDescription(input)).toBe(expected);
   });

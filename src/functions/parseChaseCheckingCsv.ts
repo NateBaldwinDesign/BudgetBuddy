@@ -43,6 +43,7 @@ export function cleanBankDescription(raw: string): string {
     .replace(/\bending in\b/gi, '');
   return text
     .split(/\s+/)
+    .map((word) => word.replace(/([a-z])[#*-]?\d{3,}$/i, '$1'))
     .filter((word) => word !== '' && (word.match(/\d/g)?.length ?? 0) < 3)
     .map((word, index, words) => toTitleWord(word, index === words.length - 1))
     .join(' ');

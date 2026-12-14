@@ -117,6 +117,48 @@ describe('PurchaseSheet', () => {
     expect(screen.getByRole('option', { name: 'Maverik' })).toBeInTheDocument();
   });
 
+  it('reviews a bank amount on the existing purchase without changing its other details', async () => {
+    render(
+      <PurchaseSheet
+        isOpen
+        purchase={purchase}
+        bankAmountCents={936}
+        today="2026-12-20"
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText('Amount')).toHaveValue('9.36');
+    expect(screen.getByText(/Previously entered: \$9\.00/)).toBeInTheDocument();
+    expect(actions.savePurchase).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(actions.savePurchase).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'p1',
+        amountCents: 936,
+        allowanceId: 'gas',
+        date: purchase.date,
+        note: 'Fill up',
+      }),
+    );
+  });
+
+  it('does not save a proposed bank amount when the review is cancelled', async () => {
+    const onClose = vi.fn();
+    render(
+      <PurchaseSheet
+        isOpen
+        purchase={purchase}
+        bankAmountCents={936}
+        today="2026-12-20"
+        onClose={onClose}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalled();
+    expect(actions.savePurchase).not.toHaveBeenCalled();
+    expect(actions.saveSplitPurchase).not.toHaveBeenCalled();
+  });
+
   it('offers an open mini budget and logs a purchase to one of its lines', async () => {
     const xmas: Allowance = {
       ...allowance('xmas', 'Christmas'),
@@ -237,6 +279,32 @@ describe('PurchaseSheet', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
       expect(actions.removePurchase).toHaveBeenCalledWith('s1');
       expect(actions.removePurchase).toHaveBeenCalledWith('s2');
+    });
+
+    it('reviews a bank total while preserving the split and its existing IDs', async () => {
+      usePurchasesStore.setState({ byId: parts });
+      render(
+        <PurchaseSheet
+          isOpen
+          purchase={parts.s1}
+          bankAmountCents={10036}
+          today="2026-12-20"
+          onClose={vi.fn()}
+        />,
+      );
+      expect(screen.getAllByLabelText('Amount')[0]).toHaveValue('100.36');
+      expect(screen.getByText(/Previously entered: \$100\.00/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+      expect(actions.saveSplitPurchase).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ids: ['s1', 's2'],
+          parts: [
+            { amountCents: 6000, allowanceId: 'food' },
+            { amountCents: 4036, allowanceId: 'gas' },
+          ],
+        }),
+      );
+      expect(actions.savePurchase).not.toHaveBeenCalled();
     });
   });
 });

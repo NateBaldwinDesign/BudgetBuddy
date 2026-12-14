@@ -36,6 +36,7 @@ const WINDOWS = {
   bill: { early: 5, late: 3 },
   income: { early: 3, late: 3 },
 } as const;
+const PURCHASE_MATCH_TOLERANCE_CENTS = 100;
 
 const IGNORED_WORDS = new Set([
   'the',
@@ -61,6 +62,17 @@ function toWords(text: string): Set<string> {
 function sharesWord(first: string, second: string): boolean {
   const words = toWords(second);
   return [...toWords(first)].some((word) => words.has(word));
+}
+
+function hasSameMerchant(first: string, second: string): boolean {
+  const firstWords = toWords(first);
+  const secondWords = toWords(second);
+  return (
+    firstWords.size > 0 &&
+    secondWords.size > 0 &&
+    ([...firstWords].every((word) => secondWords.has(word)) ||
+      [...secondWords].every((word) => firstWords.has(word)))
+  );
 }
 
 function dayDistance(from: PlainDate, to: PlainDate): number {
@@ -144,7 +156,9 @@ export function matchBankToApp<P extends PurchaseItem, B extends BillItem, I ext
         Math.abs(dayDistance(first.date, row.date)) -
           Math.abs(dayDistance(second.date, row.date)) ||
         Number(sharesWord(second.name, row.description)) -
-          Number(sharesWord(first.name, row.description)),
+          Number(sharesWord(first.name, row.description)) ||
+        Math.abs(first.amountCents - row.amountCents) -
+          Math.abs(second.amountCents - row.amountCents),
     );
     const best = fitting[0];
     if (best) used.add(best);
@@ -168,15 +182,24 @@ export function matchBankToApp<P extends PurchaseItem, B extends BillItem, I ext
     const isCloseIncome = (candidate: Candidate<P, B, I>) =>
       candidate.app.kind === 'income' &&
       Math.abs(candidate.amountCents - row.amountCents) * 10 <= Math.abs(candidate.amountCents);
-    const possible = findBest(
-      row,
-      (candidate) =>
-        candidate.app.kind !== 'purchase' &&
-        Math.sign(candidate.amountCents) === Math.sign(row.amountCents) &&
-        (isSameAmount(candidate) ||
-          isCloseIncome(candidate) ||
-          sharesWord(candidate.name, row.description)),
-    );
+    const possible =
+      findBest(
+        row,
+        (candidate) =>
+          candidate.app.kind === 'purchase' &&
+          Math.sign(candidate.amountCents) === Math.sign(row.amountCents) &&
+          Math.abs(candidate.amountCents - row.amountCents) <= PURCHASE_MATCH_TOLERANCE_CENTS &&
+          hasSameMerchant(candidate.name, row.description),
+      ) ??
+      findBest(
+        row,
+        (candidate) =>
+          candidate.app.kind !== 'purchase' &&
+          Math.sign(candidate.amountCents) === Math.sign(row.amountCents) &&
+          (isSameAmount(candidate) ||
+            isCloseIncome(candidate) ||
+            sharesWord(candidate.name, row.description)),
+      );
     if (!possible) {
       result.onlyInBank.push(row);
       continue;
