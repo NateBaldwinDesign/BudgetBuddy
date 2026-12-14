@@ -6,7 +6,7 @@ import { EmptyState } from '../../components/EmptyState';
 import type { Debt, EntityInput } from '../../data/schemas';
 import { hasFutureUnpaidOccurrences } from '../../data/stores/billActions';
 import { removeDebt, saveDebt } from '../../data/stores/debtActions';
-import { useCategories } from '../../data/stores/entityStores';
+import { ensureDebtsCategory } from '../../data/stores/categoryActions';
 import { useDebts, usePaidByDebt } from '../../data/stores/useDebts';
 import { createId } from '../../functions/createId';
 import { estimatePayoff } from '../../functions/estimatePayoff';
@@ -22,29 +22,28 @@ type Editing = { kind: 'new' } | { kind: 'edit'; debt: Debt } | null;
 const changesPayments = (debt: Debt, values: DebtFormValues) =>
   debt.name !== values.name ||
   debt.plannedPaymentCents !== values.plannedPaymentCents ||
-  debt.categoryId !== values.categoryId ||
   JSON.stringify(debt.schedule) !== JSON.stringify(values.schedule);
 
 /** Debts: balances, payoff estimates, and add / edit / delete. */
 export function DebtsSection() {
   const debts = useDebts();
   const paidByDebt = usePaidByDebt();
-  const categories = useCategories();
-  const finder = useScheduledItemFinder(debts, categories);
+  const finder = useScheduledItemFinder(debts, []);
   const [editing, setEditing] = useState<Editing>(null);
   const [pending, setPending] = useState<EntityInput<'debts'> | null>(null);
   const today = todayPlainDate();
   const close = () => setEditing(null);
 
-  const handleSubmit = (values: DebtFormValues) => {
+  const handleSubmit = async (values: DebtFormValues) => {
     const base = editing?.kind === 'edit' ? editing.debt : undefined;
+    close();
     const debt: EntityInput<'debts'> = {
       id: base?.id ?? createId(),
       endDate: base?.endDate ?? null,
       active: base?.active ?? true,
+      categoryId: base?.categoryId ?? (await ensureDebtsCategory()),
       ...values,
     };
-    close();
     if (base && changesPayments(base, values) && hasFutureUnpaidOccurrences(base.id)) {
       setPending(debt);
       return;
@@ -65,7 +64,9 @@ export function DebtsSection() {
           Add debt
         </Button>
       </div>
-      {debts.length > 0 && <ScheduledItemFinder finder={finder} searchLabel="Search debts" />}
+      {debts.length > 0 && (
+        <ScheduledItemFinder finder={finder} searchLabel="Search debts" showCategory={false} />
+      )}
       {debts.length === 0 ? (
         <EmptyState
           title="No debts yet"
@@ -100,11 +101,10 @@ export function DebtsSection() {
         {editing && (
           <BillForm
             kind="debt"
-            categories={categories}
             today={today}
             initialValues={editing.kind === 'edit' ? editing.debt : undefined}
             submitLabel={editing.kind === 'edit' ? 'Save changes' : 'Add debt'}
-            onSubmit={handleSubmit}
+            onSubmit={(values) => void handleSubmit(values)}
             onCancel={close}
             onDelete={
               editing.kind === 'edit'

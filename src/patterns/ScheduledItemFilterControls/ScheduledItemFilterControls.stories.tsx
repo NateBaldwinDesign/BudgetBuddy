@@ -8,9 +8,11 @@ import { ScheduledItemFilterControls } from './ScheduledItemFilterControls';
 
 function Demo({
   showType = true,
+  showCategory = true,
   initial = {},
 }: {
   showType?: boolean;
+  showCategory?: boolean;
   initial?: Partial<ScheduledItemFilters>;
 }) {
   const [filters, setFilters] = useState({ ...NO_SCHEDULED_ITEM_FILTERS, ...initial });
@@ -23,6 +25,7 @@ function Demo({
         { id: 'car', name: 'Car' },
       ]}
       showType={showType}
+      showCategory={showCategory}
     />
   );
 }
@@ -35,7 +38,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ForBills: Story = {};
-export const ForDebts: Story = { args: { showType: false } };
+export const ForDebts: Story = { args: { showType: false, showCategory: false } };
 export const WithChoices: Story = {
   args: {
     initial: { kind: 'bill', payMethod: 'autoPay', categoryId: 'car', frequency: 'monthly' },

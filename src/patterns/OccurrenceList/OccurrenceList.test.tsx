@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillOccurrence } from '../../data/schemas';
-import { useBillsStore, useDebtsStore } from '../../data/stores/entityStores';
+import { useAllowancesStore, useBillsStore, useDebtsStore } from '../../data/stores/entityStores';
 import { toastQueue } from '../../components/Toast/toastQueue';
 import { OccurrenceList } from './OccurrenceList';
 
@@ -230,8 +230,24 @@ describe('OccurrenceList', () => {
       paymentUrl: '',
     };
 
-    it('can be made an allowance, even in an ended paycheck', async () => {
+    it('can be made an allowance you pick, even in an ended paycheck', async () => {
       useBillsStore.setState({ byId: { Date: datePlan } });
+      useAllowancesStore.setState({
+        byId: {
+          fun: {
+            updatedAt: '2026-12-01T00:00:00.000Z',
+            updatedBy: 'nate@example.com',
+            deleted: false,
+            id: 'fun',
+            name: 'Fun money',
+            categoryId: null,
+            flexible: true,
+            frequency: 'paycheck',
+            monthPaycheck: 'split',
+            archived: false,
+          },
+        },
+      });
       const add = vi.spyOn(toastQueue, 'add');
       render(
         <OccurrenceList
@@ -242,7 +258,9 @@ describe('OccurrenceList', () => {
       );
       await userEvent.click(screen.getByRole('button', { name: 'More for Date' }));
       await userEvent.click(screen.getByRole('menuitem', { name: /Make it an allowance/ }));
-      expect(spending.moveToAllowance).toHaveBeenCalledWith('Date');
+      expect(screen.getByRole('button', { name: 'New allowance: Date' })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Fun money' }));
+      expect(spending.moveToAllowance).toHaveBeenCalledWith('Date', 'fun');
       await vi.waitFor(() =>
         expect(add).toHaveBeenCalledWith(
           { message: 'Moved Date into the Nov 20 paycheck’s allowance' },

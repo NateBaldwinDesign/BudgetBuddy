@@ -11,22 +11,12 @@ const allowances = [
   { id: 'gas', name: 'Gas', flexible: false, categoryId: 'car' },
 ];
 const usual = new Map([['food', 40000]]);
-const categoryNameById = { car: 'Car costs' };
 const run = (filters: Partial<typeof NO_ALLOWANCE_FILTERS>) =>
-  filterAllowances(
-    allowances,
-    { ...NO_ALLOWANCE_FILTERS, ...filters },
-    usual,
-    categoryNameById,
-  ).map((row) => row.id);
+  filterAllowances(allowances, { ...NO_ALLOWANCE_FILTERS, ...filters }, usual).map((row) => row.id);
 
 describe('filterAllowances', () => {
   it('searches by name', () => {
     expect(run({ search: 'gro' })).toEqual(['food']);
-  });
-
-  it('also searches by category name', () => {
-    expect(run({ search: 'car' })).toEqual(['gas']);
   });
 
   it('narrows to allowances with or without a usual amount', () => {

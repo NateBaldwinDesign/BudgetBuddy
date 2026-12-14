@@ -101,6 +101,7 @@ describe('BillForm', () => {
       renderDebt(onSubmit);
       expect(screen.queryByRole('radio', { name: 'Bill' })).not.toBeInTheDocument();
       expect(screen.queryByRole('switch', { name: /amount changes/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Category/ })).not.toBeInTheDocument();
       await userEvent.type(screen.getByLabelText('Name'), 'Car loan');
       await userEvent.type(screen.getByLabelText('Balance owed'), '1000000');
       await userEvent.type(screen.getByLabelText('Interest rate (APR %)'), '6.5');
@@ -110,7 +111,6 @@ describe('BillForm', () => {
       expect(onSubmit).toHaveBeenCalledWith({
         name: 'Car loan',
         amountKind: 'fixed',
-        categoryId: 'cat-internet',
         schedule: { kind: 'monthlyOnDay', day: 4 },
         autoPay: false,
         graceDays: 0,

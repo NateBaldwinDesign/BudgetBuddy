@@ -10,6 +10,9 @@ import {
 } from '../../data/stores/entityStores';
 import { CategoriesPage } from './CategoriesPage';
 
+const categoryActions = vi.hoisted(() => ({ archiveUnusedCategories: vi.fn() }));
+vi.mock('../../data/stores/categoryActions', () => categoryActions);
+
 const meta = {
   deleted: false,
   updatedAt: '2026-12-01T00:00:00.000Z',
@@ -46,7 +49,7 @@ describe('CategoriesPage', () => {
     });
   });
 
-  it('lists categories, marking ones used by bills, debts, or allowances', () => {
+  it('lists categories, marking ones still in use', () => {
     render(<CategoriesPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Categories' })).toBeInTheDocument();
     const rows = within(screen.getByRole('list', { name: 'Categories' }))
@@ -74,5 +77,23 @@ describe('CategoriesPage', () => {
       within(screen.getByRole('list', { name: 'Categories' })).getAllByRole('listitem'),
     ).toHaveLength(1);
     expect(screen.getByText('Showing 1 of 3')).toBeInTheDocument();
+  });
+
+  it('archives categories no bill uses, after asking', async () => {
+    const user = userEvent.setup();
+    render(<CategoriesPage />);
+    await user.click(screen.getByRole('button', { name: 'Archive unused categories' }));
+    const dialog = screen.getByRole('dialog', { name: 'Archive unused categories?' });
+    expect(within(dialog).getByText(/Credit cards, Pets/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Archive 2 categories' }));
+    expect(categoryActions.archiveUnusedCategories).toHaveBeenCalled();
+  });
+
+  it('hides the archive button when every category is used by a bill', () => {
+    useCategoriesStore.setState({ byId: { car: category('car', 'Car') } });
+    render(<CategoriesPage />);
+    expect(
+      screen.queryByRole('button', { name: 'Archive unused categories' }),
+    ).not.toBeInTheDocument();
   });
 });

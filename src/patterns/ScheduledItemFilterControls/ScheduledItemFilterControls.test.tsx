@@ -27,6 +27,19 @@ describe('ScheduledItemFilterControls', () => {
     expect(screen.getByRole('radiogroup', { name: 'Type' })).toBeInTheDocument();
   });
 
+  it('hides Category when asked (debts have no categories)', () => {
+    render(
+      <ScheduledItemFilterControls
+        filters={NO_SCHEDULED_ITEM_FILTERS}
+        onChange={() => {}}
+        categories={categories}
+        showCategory={false}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /Category/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /How often/ })).toBeInTheDocument();
+  });
+
   it('reports each choice', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();

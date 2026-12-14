@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { Allowance, Category } from '../../data/schemas';
+import type { Allowance } from '../../data/schemas';
 import { AllowanceManager, type AllowanceManagerProps } from './AllowanceManager';
 
 const meta = {
@@ -20,24 +20,12 @@ const allowance = (id: string, name: string, extra: Partial<Allowance> = {}): Al
   archived: false,
   ...extra,
 });
-const category = (id: string, name: string, archived = false): Category => ({
-  ...meta,
-  id,
-  name,
-  archived,
-});
-
 function setup(overrides: Partial<AllowanceManagerProps> = {}) {
   const props: AllowanceManagerProps = {
     allowances: [
       allowance('gas', 'Gas', { categoryId: 'car' }),
       allowance('fun', 'Fun money', { flexible: true }),
       allowance('old', 'Old stuff', { archived: true }),
-    ],
-    categories: [
-      category('car', 'Car'),
-      category('cards', 'Credit cards'),
-      category('x', 'Gone', true),
     ],
     usedAllowanceIds: new Set(['gas']),
     usualAmounts: new Map([['gas', 12000]]),
@@ -51,16 +39,11 @@ function setup(overrides: Partial<AllowanceManagerProps> = {}) {
   return props;
 }
 
-const openSelect = async (dialog: HTMLElement) =>
-  userEvent.click(within(dialog).getByRole('button', { name: /Category/ }));
-
 describe('AllowanceManager', () => {
-  it('shows each allowance’s category, flexible, use, and usual amount', () => {
+  it('shows each allowance’s flexible, use, and usual amount', () => {
     setup();
     const list = screen.getByRole('list', { name: 'Allowances' });
-    expect(within(list).getByRole('button', { name: /Gas/ })).toHaveTextContent(
-      'GasCar · In use$120.00',
-    );
+    expect(within(list).getByRole('button', { name: /Gas/ })).toHaveTextContent('GasIn use$120.00');
     expect(within(list).getByRole('button', { name: /Fun money/ })).toHaveTextContent(
       'Fun moneyFlexibleNot set',
     );
@@ -69,15 +52,12 @@ describe('AllowanceManager', () => {
     );
   });
 
-  it('adds an allowance with a category, usual amount, and flexible', async () => {
+  it('adds an allowance with a usual amount and flexible, without a category', async () => {
     const props = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Add an allowance' }));
     const dialog = screen.getByRole('dialog', { name: 'Add an allowance' });
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Card paydown');
-    await openSelect(dialog);
-    const options = screen.getAllByRole('option').map((option) => option.textContent);
-    expect(options).toEqual(['No category', 'Car', 'Credit cards']);
-    await userEvent.click(screen.getByRole('option', { name: 'Credit cards' }));
+    expect(within(dialog).queryByRole('button', { name: /Category/ })).not.toBeInTheDocument();
     await userEvent.type(
       within(dialog).getByRole('textbox', { name: 'Usual amount each paycheck' }),
       '5000',
@@ -86,7 +66,6 @@ describe('AllowanceManager', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(props.onAdd).toHaveBeenCalledWith({
       name: 'Card paydown',
-      categoryId: 'cards',
       flexible: true,
       frequency: 'paycheck',
       monthPaycheck: 'first',
@@ -108,7 +87,6 @@ describe('AllowanceManager', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(props.onAdd).toHaveBeenCalledWith({
       name: 'Groceries',
-      categoryId: null,
       flexible: false,
       frequency: 'month',
       monthPaycheck: 'second',
@@ -126,7 +104,7 @@ describe('AllowanceManager', () => {
     );
   });
 
-  it('adds an allowance with no category and refuses duplicate names', async () => {
+  it('refuses duplicate names', async () => {
     const props = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Add an allowance' }));
     const dialog = screen.getByRole('dialog', { name: 'Add an allowance' });
@@ -141,7 +119,6 @@ describe('AllowanceManager', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(props.onAdd).toHaveBeenCalledWith({
       name: 'Coffee',
-      categoryId: null,
       flexible: false,
       frequency: 'paycheck',
       monthPaycheck: 'first',
@@ -156,24 +133,14 @@ describe('AllowanceManager', () => {
     expect(within(dialog).getByRole('textbox', { name: 'Usual amount each paycheck' })).toHaveValue(
       '120.00',
     );
-    await openSelect(dialog);
-    await userEvent.click(screen.getByRole('option', { name: 'No category' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(props.onSave).toHaveBeenCalledWith(expect.objectContaining({ id: 'gas' }), {
       name: 'Gas',
-      categoryId: null,
       flexible: false,
       frequency: 'paycheck',
       monthPaycheck: 'split',
       usualAmountCents: 12000,
     });
-  });
-
-  it('keeps an archived category the allowance already has as a choice', async () => {
-    setup({ allowances: [allowance('a', 'Arcade', { categoryId: 'x' })] });
-    await userEvent.click(screen.getByRole('button', { name: /Arcade/ }));
-    await openSelect(screen.getByRole('dialog', { name: 'Edit allowance' }));
-    expect(screen.getByRole('option', { name: 'Gone' })).toBeInTheDocument();
   });
 
   it('archives an allowance in use, and removes an unused one', async () => {

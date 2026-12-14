@@ -6,7 +6,6 @@ import type { Allowance } from '../../data/schemas';
 import {
   useAllowances,
   useAllowancesStore,
-  useCategories,
   usePurchasesStore,
   useSpendingLimitsStore,
 } from '../../data/stores/entityStores';
@@ -55,7 +54,6 @@ function useUsualAmounts(): Map<string, number> {
 /** Allowances: how much we plan to spend on each kind of thing every paycheck. */
 export function AllowancesPage() {
   const allowances = useAllowances();
-  const categories = useCategories();
   const usedAllowanceIds = useUsedAllowanceIds();
   const usualAmounts = useUsualAmounts();
   const { save, remove } = useAllowancesStore.getState();
@@ -64,10 +62,7 @@ export function AllowancesPage() {
   const setFilter = (next: Partial<AllowanceFilters>) => setFilters({ ...filters, ...next });
   const clearFilters = () => setFilters(NO_ALLOWANCE_FILTERS);
   const isNarrowed = isAllowanceListNarrowed(filters);
-  const categoryNameById = Object.fromEntries(
-    categories.map((category) => [category.id, category.name]),
-  );
-  const visible = filterAllowances(allowances, filters, usualAmounts, categoryNameById);
+  const visible = filterAllowances(allowances, filters, usualAmounts);
 
   const handleAdd = async ({ usualAmountCents, ...values }: AllowanceValues) => {
     const id = createId();
@@ -79,7 +74,6 @@ export function AllowancesPage() {
     const { usualAmountCents, ...fields } = values;
     if (
       fields.name !== allowance.name ||
-      fields.categoryId !== allowance.categoryId ||
       fields.flexible !== allowance.flexible ||
       fields.frequency !== allowance.frequency ||
       fields.monthPaycheck !== allowance.monthPaycheck
@@ -136,7 +130,6 @@ export function AllowancesPage() {
       </ListFinder>
       <AllowanceManager
         allowances={allowances}
-        categories={categories}
         visibleIds={isNarrowed ? new Set(visible.map((allowance) => allowance.id)) : undefined}
         emptyState={
           <EmptyState

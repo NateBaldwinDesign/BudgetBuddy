@@ -15,6 +15,10 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock('../../data/stores/debtActions', () => actions);
 vi.mock('../../data/stores/billActions', () => actions);
+const categoryActions = vi.hoisted(() => ({
+  ensureDebtsCategory: vi.fn(() => Promise.resolve('cat-debts')),
+}));
+vi.mock('../../data/stores/categoryActions', () => categoryActions);
 
 const meta = {
   deleted: false,
@@ -105,9 +109,11 @@ describe('DebtsSection', () => {
     await userEvent.type(within(dialog).getByLabelText('Minimum payment'), '10000');
     await userEvent.type(within(dialog).getByLabelText('Planned payment'), '15000');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add debt' }));
+    await vi.waitFor(() => expect(actions.saveDebt).toHaveBeenCalled());
     expect(actions.saveDebt).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'Student loan',
+        categoryId: 'cat-debts',
         balanceCents: 500_000,
         aprPercent: 4,
         plannedPaymentCents: 15_000,
@@ -128,7 +134,7 @@ describe('DebtsSection', () => {
     expect(actions.saveDebt).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole('button', { name: 'Update future payments' }));
     expect(actions.saveDebt).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'car', plannedPaymentCents: 60_000 }),
+      expect.objectContaining({ id: 'car', plannedPaymentCents: 60_000, categoryId: 'cat-car' }),
       { updateFuture: true },
     );
   });
@@ -148,6 +154,7 @@ describe('DebtsSection', () => {
     const user = userEvent.setup();
     render(<DebtsSection />);
     expect(screen.queryByRole('radiogroup', { name: 'Type' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Category/ })).not.toBeInTheDocument();
     await user.type(screen.getByRole('searchbox', { name: 'Search debts' }), 'visa');
     expect(screen.getByText('Showing 1 of 2')).toBeInTheDocument();
     expect(screen.queryByText('Car loan')).not.toBeInTheDocument();

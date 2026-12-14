@@ -52,7 +52,7 @@ describe('createBudgetSpreadsheet', () => {
     expect(client.spreadsheets.has(spreadsheetId)).toBe(true);
     const names = (await database.categories.toArray()).map((category) => category.name);
     expect(names).toEqual(expect.arrayContaining([...DEFAULT_CATEGORY_NAMES]));
-    expect(names).toContain('Savings');
+    expect(names).not.toContain('Savings');
     expect(await database.settings.get('anchorPayday')).toMatchObject({ value: '2026-12-04' });
     expect(await database.settings.count()).toBe(Object.keys(DEFAULT_SETTINGS).length);
     expect(await database.outbox.count()).toBe(names.length + Object.keys(DEFAULT_SETTINGS).length);

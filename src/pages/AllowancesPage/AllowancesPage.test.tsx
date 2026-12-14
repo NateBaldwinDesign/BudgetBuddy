@@ -64,11 +64,11 @@ describe('AllowancesPage', () => {
     });
   });
 
-  it('lists each allowance with its category and usual amount', () => {
+  it('lists each allowance with its usual amount, without a category', () => {
     render(<AllowancesPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Allowances' })).toBeInTheDocument();
     const list = screen.getByRole('list', { name: 'Allowances' });
-    expect(within(list).getByRole('button', { name: /Gas/ })).toHaveTextContent('Car');
+    expect(within(list).getByRole('button', { name: /Gas/ })).not.toHaveTextContent('Car');
     expect(within(list).getByText('$120.00')).toBeInTheDocument();
   });
 
@@ -109,9 +109,7 @@ describe('AllowancesPage', () => {
     await user.type(screen.getByRole('textbox', { name: /Name/ }), 'Pets');
     await user.type(screen.getByRole('textbox', { name: 'Usual amount each paycheck' }), '5000');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(save).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Pets', categoryId: null, flexible: false }),
-    );
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Pets', flexible: false }));
     const savedId = (save.mock.calls[0] as unknown as [{ id: string }])[0].id;
     await vi.waitFor(() =>
       expect(actions.saveDefaultLimit).toHaveBeenCalledWith(savedId, 5000, '2026-12-20'),
@@ -135,7 +133,7 @@ describe('AllowancesPage', () => {
         .getAllByRole('button')
         .map((row) => row.textContent);
 
-    it('narrows the list as you type, by name or category, and says how many match', async () => {
+    it('narrows the list as you type, by name, and says how many match', async () => {
       const user = userEvent.setup();
       render(<AllowancesPage />);
       const search = screen.getByRole('searchbox', { name: 'Search allowances' });
@@ -144,7 +142,7 @@ describe('AllowancesPage', () => {
       expect(screen.getByText('Showing 1 of 3')).toBeInTheDocument();
       await user.clear(search);
       await user.type(search, 'car');
-      expect(listed()).toEqual([expect.stringContaining('Gas')]);
+      expect(screen.getByText('No allowances match')).toBeInTheDocument();
     });
 
     it('filters by usual amount and by flexible', async () => {

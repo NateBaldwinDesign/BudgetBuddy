@@ -8,9 +8,9 @@ import { SHEET_TABS, type SheetColumn, type TabDefinition } from './sheetTabs';
 export const SUMMARY_TAB_TITLE = 'This Pay Period';
 export const ABOUT_TAB_TITLE = 'About';
 
+/** Starting categories for a new spreadsheet. Categories are for bills only. */
 export const DEFAULT_CATEGORY_NAMES = [
   'Faith',
-  'Credit cards',
   'Entertainment',
   'Education',
   'Life insurance',
@@ -22,14 +22,10 @@ export const DEFAULT_CATEGORY_NAMES = [
   'Car payment',
   'Cellphones',
   'Trash',
-  'Groceries',
-  'Gas',
-  'Household needs',
   'Health',
   'Family',
   'Tradition',
   'Misc',
-  'Savings',
 ] as const;
 
 export const DEFAULT_SETTINGS = {

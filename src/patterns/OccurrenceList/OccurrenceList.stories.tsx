@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { BillOccurrence } from '../../data/schemas';
-import { useBillsStore } from '../../data/stores/entityStores';
+import { useAllowancesStore, useBillsStore } from '../../data/stores/entityStores';
 import { OccurrenceList } from './OccurrenceList';
 
 const occurrence = (id: string, extra: Partial<BillOccurrence>): BillOccurrence => ({
@@ -45,7 +45,10 @@ type Story = StoryObj<typeof meta>;
 export const Mixed: Story = {};
 export const OneItem: Story = { args: { occurrences: [occurrence('Internet', {})] } };
 
-/** A planned expense (like a date night) can be turned into allowance money from its menu. */
+/**
+ * A planned expense (like a date night) can be turned into allowance money from its menu, which
+ * asks which allowance to add it to.
+ */
 export const PlannedExpense: Story = {
   args: { occurrences: [occurrence('Mom & Dad date', { plannedAmountCents: 20000 })] },
   beforeEach: () => {
@@ -71,7 +74,26 @@ export const PlannedExpense: Story = {
         },
       },
     });
-    return () => useBillsStore.setState({ byId: {} });
+    useAllowancesStore.setState({
+      byId: {
+        fun: {
+          updatedAt: '2026-12-01T00:00:00.000Z',
+          updatedBy: 'nate@example.com',
+          deleted: false,
+          id: 'fun',
+          name: 'Fun money',
+          categoryId: null,
+          flexible: true,
+          frequency: 'paycheck',
+          monthPaycheck: 'split',
+          archived: false,
+        },
+      },
+    });
+    return () => {
+      useBillsStore.setState({ byId: {} });
+      useAllowancesStore.setState({ byId: {} });
+    };
   },
 };
 export const EndedPaycheck: Story = {

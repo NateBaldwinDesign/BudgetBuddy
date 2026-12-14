@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
-import type { Allowance, Category } from '../../data/schemas';
+import type { Allowance } from '../../data/schemas';
 import { AllowanceManager } from './AllowanceManager';
 
 const meta = {
@@ -19,23 +19,17 @@ const allowance = (id: string, name: string, extra: Partial<Allowance> = {}): Al
   archived: false,
   ...extra,
 });
-const categories: Category[] = [
-  { ...meta, id: 'car', name: 'Car', archived: false },
-  { ...meta, id: 'cards', name: 'Credit cards', archived: false },
-];
-
 const storyMeta = {
   title: 'Patterns/AllowanceManager',
   component: AllowanceManager,
   args: {
     allowances: [
-      allowance('gas', 'Gas', { categoryId: 'car' }),
+      allowance('gas', 'Gas'),
       allowance('fun', 'Fun money', { flexible: true }),
       allowance('food', 'Groceries', { frequency: 'month', monthPaycheck: 'first' }),
-      allowance('paydown', 'Card paydown', { categoryId: 'cards' }),
+      allowance('paydown', 'Card paydown'),
       allowance('old', 'Old stuff', { archived: true }),
     ],
-    categories,
     usedAllowanceIds: new Set(['gas']),
     usualAmounts: new Map([
       ['gas', 12000],

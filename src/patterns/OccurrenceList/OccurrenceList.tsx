@@ -1,9 +1,16 @@
 import { useState } from 'react';
 import type { ActionMenuItem } from '../../components/ActionMenu';
 import { BillRow } from '../../components/BillRow';
+import { BottomSheet } from '../../components/BottomSheet';
+import { Button } from '../../components/Button';
 import { toastQueue } from '../../components/Toast/toastQueue';
 import type { BillOccurrence } from '../../data/schemas';
-import { useBillsStore, useCategories, useDebtsStore } from '../../data/stores/entityStores';
+import {
+  useAllowances,
+  useBillsStore,
+  useCategories,
+  useDebtsStore,
+} from '../../data/stores/entityStores';
 import { useAutoPayItemIds } from '../../data/stores/useAutoPayItemIds';
 import { useGraceDaysByItemId } from '../../data/stores/useGraceDaysByItemId';
 import {
@@ -83,8 +90,12 @@ async function paidByPeriod(occurrence: BillOccurrence, target: MoveTarget) {
   );
 }
 
-async function makeAllowance(occurrence: BillOccurrence, periods: readonly PeriodRange[]) {
-  const moved = await moveToAllowance(occurrence.id);
+async function makeAllowance(
+  occurrence: BillOccurrence,
+  allowanceId: string | null,
+  periods: readonly PeriodRange[],
+) {
+  const moved = await moveToAllowance(occurrence.id, allowanceId);
   const period = periods.find((row) => row.id === moved?.periodId);
   toastQueue.add(
     {
@@ -96,15 +107,12 @@ async function makeAllowance(occurrence: BillOccurrence, periods: readonly Perio
   );
 }
 
-function allowanceAction(
-  occurrence: BillOccurrence,
-  periods: readonly PeriodRange[],
-): ActionMenuItem {
+function allowanceAction(onPick: () => void): ActionMenuItem {
   return {
     id: 'make-allowance',
     label: 'Make it an allowance',
     description: 'It’s spending, not a bill',
-    onAction: () => void makeAllowance(occurrence, periods),
+    onAction: onPick,
   };
 }
 
@@ -174,6 +182,12 @@ export function OccurrenceList({
   const graceDaysByItemId = useGraceDaysByItemId();
   const [openId, setOpenId] = useState<string | null>(null);
   const [isMarkingPaid, setIsMarkingPaid] = useState(false);
+  const allowances = useAllowances().filter((allowance) => !allowance.archived);
+  const [pickingFor, setPickingFor] = useState<BillOccurrence | null>(null);
+  const pickAllowance = (allowanceId: string | null) => {
+    if (pickingFor) void makeAllowance(pickingFor, allowanceId, periods);
+    setPickingFor(null);
+  };
 
   const categoryName = (id: string) => categories.find((category) => category.id === id)?.name;
   const isEstimated = (occurrence: BillOccurrence) =>
@@ -204,7 +218,7 @@ export function OccurrenceList({
         onAction: () => void moveToCurrent(occurrence, currentPeriod),
       });
     if (billsById[occurrence.itemId]?.type === 'plannedExpense')
-      actions.push(allowanceAction(occurrence, periods));
+      actions.push(allowanceAction(() => setPickingFor(occurrence)));
     return actions.length > 0 ? actions : undefined;
   };
 
@@ -245,6 +259,31 @@ export function OccurrenceList({
         onSave={(id, details) => saveOccurrenceDetails(id, details, today)}
         onClose={() => setOpenId(null)}
       />
+      <BottomSheet
+        title="Which allowance?"
+        isOpen={pickingFor !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPickingFor(null);
+        }}
+      >
+        <p className="occurrence-list__picker-hint">
+          Its amount is added to that allowance for this paycheck.
+        </p>
+        <ul className="occurrence-list__picker">
+          {allowances.map((allowance) => (
+            <li key={allowance.id}>
+              <Button isFullWidth onPress={() => pickAllowance(allowance.id)}>
+                {allowance.name}
+              </Button>
+            </li>
+          ))}
+          <li>
+            <Button isFullWidth variant="primary" onPress={() => pickAllowance(null)}>
+              {`New allowance: ${pickingFor?.name ?? ''}`}
+            </Button>
+          </li>
+        </ul>
+      </BottomSheet>
     </>
   );
 }

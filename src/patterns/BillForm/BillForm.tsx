@@ -34,7 +34,6 @@ export type DebtFormValues = Pick<
   Debt,
   | 'name'
   | 'amountKind'
-  | 'categoryId'
   | 'schedule'
   | 'autoPay'
   | 'graceDays'
@@ -47,7 +46,8 @@ export type DebtFormValues = Pick<
 >;
 
 interface SharedProps {
-  categories: readonly { id: string; name: string }[];
+  /** Categories to pick from. Bills only; debts don't ask for one. */
+  categories?: readonly { id: string; name: string }[];
   /** Today, used as the starting date. */
   today: string;
   submitLabel?: string;
@@ -63,7 +63,10 @@ interface BillModeProps extends SharedProps {
   isOneTime?: boolean;
 }
 
-/** Debt mode: adds balance, interest rate, and minimum payment; the amount is the planned payment. */
+/**
+ * Debt mode: adds balance, interest rate, and minimum payment; the amount is the planned payment.
+ * Debts don't ask for a category (categories are for bills).
+ */
 interface DebtModeProps extends SharedProps {
   kind: 'debt';
   initialValues?: Partial<DebtFormValues>;
@@ -100,8 +103,9 @@ function parseRate(text: string): number | null {
  * With `kind="debt"` it edits a debt instead.
  */
 export function BillForm(props: BillFormProps) {
-  const { categories, today, submitLabel = 'Save', onCancel, onDelete } = props;
+  const { today, submitLabel = 'Save', onCancel, onDelete } = props;
   const isDebt = props.kind === 'debt';
+  const categories = isDebt ? [] : (props.categories ?? []);
   const isOneTime = props.kind !== 'debt' && props.isOneTime === true;
   const billValues: Partial<BillFormValues> =
     props.kind === 'debt' ? {} : (props.initialValues ?? {});
@@ -121,9 +125,7 @@ export function BillForm(props: BillFormProps) {
     debtValues.minimumPaymentCents ?? null,
   );
   const [isEstimated, setIsEstimated] = useState(initialValues?.amountKind === 'estimated');
-  const [categoryId, setCategoryId] = useState(
-    initialValues?.categoryId ?? categories[0]?.id ?? '',
-  );
+  const [categoryId, setCategoryId] = useState(billValues.categoryId ?? categories[0]?.id ?? '');
   const [schedule, setSchedule] = useState<Schedule>(
     initialValues?.schedule ??
       (isOneTime
@@ -152,7 +154,8 @@ export function BillForm(props: BillFormProps) {
   const hasDebtError = isDebt && Object.values(debtErrors).some(Boolean);
   const paymentUrl = paymentText.trim() ? toWebLink(paymentText) : '';
   const paymentError = paymentUrl === null ? 'Enter a web address, like example.com' : undefined;
-  const categoryError = categoryId ? undefined : 'Add a category first (More → Categories)';
+  const categoryError =
+    isDebt || categoryId ? undefined : 'Add a category first (More → Categories)';
   const graceOptions = [...new Set([...GRACE_DAY_CHOICES, graceDays])]
     .sort((a, b) => a - b)
     .map((days) => ({ value: String(days), label: graceLabel(days) }));
@@ -188,7 +191,6 @@ export function BillForm(props: BillFormProps) {
     }
     const shared = {
       name: name.trim(),
-      categoryId,
       schedule,
       autoPay,
       graceDays,
@@ -274,13 +276,15 @@ export function BillForm(props: BillFormProps) {
           />
         )}
       </div>
-      <Select
-        label="Category"
-        options={categories.map((category) => ({ value: category.id, label: category.name }))}
-        value={categoryId}
-        onChange={changeCategory}
-        errorMessage={showErrors ? categoryError : undefined}
-      />
+      {!isDebt && (
+        <Select
+          label="Category"
+          options={categories.map((category) => ({ value: category.id, label: category.name }))}
+          value={categoryId}
+          onChange={changeCategory}
+          errorMessage={showErrors ? categoryError : undefined}
+        />
+      )}
       {isOneTime && schedule.kind === 'once' ? (
         <DateField
           label="Due date"

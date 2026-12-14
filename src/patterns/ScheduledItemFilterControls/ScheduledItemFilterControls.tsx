@@ -10,16 +10,19 @@ export interface ScheduledItemFilterControlsProps {
   categories: readonly { id: string; name: string }[];
   /** Show the Bill / Planned expense choice (bills only). */
   showType?: boolean;
+  /** Show the Category menu (bills only; debts don't use categories). */
+  showCategory?: boolean;
 }
 
 const FREQUENCIES = Object.keys(FREQUENCY_LABELS) as ScheduleFrequency[];
 
-/** Type, pay method, category, and how-often filters for bills or debts. Goes inside ListFinder. */
+/** Type, pay method, category (bills only), and how-often filters for bills or debts. Goes inside ListFinder. */
 export function ScheduledItemFilterControls({
   filters,
   onChange,
   categories,
   showType = false,
+  showCategory = true,
 }: ScheduledItemFilterControlsProps) {
   return (
     <>
@@ -49,15 +52,17 @@ export function ScheduledItemFilterControls({
           { id: 'manualPay', label: 'Pay myself' },
         ]}
       />
-      <Select
-        label="Category"
-        value={filters.categoryId}
-        onChange={(categoryId) => onChange({ categoryId })}
-        options={[
-          { value: 'all', label: 'All categories' },
-          ...categories.map((category) => ({ value: category.id, label: category.name })),
-        ]}
-      />
+      {showCategory && (
+        <Select
+          label="Category"
+          value={filters.categoryId}
+          onChange={(categoryId) => onChange({ categoryId })}
+          options={[
+            { value: 'all', label: 'All categories' },
+            ...categories.map((category) => ({ value: category.id, label: category.name })),
+          ]}
+        />
+      )}
       <Select<ScheduleFrequency | 'all'>
         label="How often"
         value={filters.frequency}

@@ -2,3 +2,16 @@
   margin: 0;
   padding: 0;
 }
+
+.occurrence-list__picker-hint {
+  margin: 0 0 var(--space-16);
+  color: var(--color-text-muted);
+}
+
+.occurrence-list__picker {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

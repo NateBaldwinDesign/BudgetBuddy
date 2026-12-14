@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { BottomSheet } from '../../components/BottomSheet';
+import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import { archiveUnusedCategories } from '../../data/stores/categoryActions';
 import {
   useAllowancesStore,
   useBillOccurrencesStore,
@@ -10,6 +13,7 @@ import {
   useDebtsStore,
 } from '../../data/stores/entityStores';
 import { createId } from '../../functions/createId';
+import { listUnusedCategories } from '../../functions/listUnusedCategories';
 import { listUsedCategoryIds } from '../../functions/listUsedCategoryIds';
 import { matchesSearch } from '../../functions/matchesSearch';
 import { CategoryManager } from '../../patterns/CategoryManager';
@@ -18,33 +22,44 @@ import './CategoriesPage.css';
 
 const allRows = <Row,>(byId: Record<string, Row>) => Object.values(byId);
 
-function useUsedCategoryIds(): Set<string> {
+function useUsedCategoryIds(): { used: Set<string>; usedByBills: Set<string> } {
   const bills = useBillsStore(useShallow((state) => allRows(state.byId)));
   const debts = useDebtsStore(useShallow((state) => allRows(state.byId)));
   const occurrences = useBillOccurrencesStore(useShallow((state) => allRows(state.byId)));
   const allowances = useAllowancesStore(useShallow((state) => allRows(state.byId)));
   return useMemo(
-    () => listUsedCategoryIds(bills, debts, occurrences, allowances),
+    () => ({
+      used: listUsedCategoryIds(bills, debts, occurrences, allowances),
+      usedByBills: listUsedCategoryIds(bills),
+    }),
     [bills, debts, occurrences, allowances],
   );
 }
 
-/** Categories: labels that group bills, debts, and allowances (e.g. "Car" or "Credit cards"). */
+/** Categories: labels that group bills (e.g. "Car" or "Utilities"). */
 export function CategoriesPage() {
   const categories = useCategories();
-  const usedCategoryIds = useUsedCategoryIds();
+  const { used: usedCategoryIds, usedByBills } = useUsedCategoryIds();
   const { save, remove } = useCategoriesStore.getState();
   const [search, setSearch] = useState('');
   const isNarrowed = search.trim() !== '';
   const visible = categories.filter((category) => matchesSearch(search, [category.name]));
+  const unused = listUnusedCategories(categories, usedByBills);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const unusedCount = `${unused.length} ${unused.length === 1 ? 'category' : 'categories'}`;
 
   return (
     <>
       <h1>Categories</h1>
       <p className="categories-page__hint">
-        Labels that group bills, debts, and allowances, like “Car” or “Credit cards”. To set how
-        much you spend each paycheck, use Allowances.
+        Labels that group your bills, like “Car” or “Utilities”. To set how much you spend each
+        paycheck, use Allowances.
       </p>
+      {unused.length > 0 && (
+        <div className="categories-page__cleanup">
+          <Button onPress={() => setIsConfirming(true)}>Archive unused categories</Button>
+        </div>
+      )}
       <ListFinder
         searchLabel="Search categories"
         placeholder="Search categories"
@@ -65,6 +80,31 @@ export function CategoriesPage() {
         onSetArchived={(category, archived) => void save({ ...category, archived })}
         onRemove={(category) => void remove(category.id)}
       />
+      <BottomSheet
+        title="Archive unused categories?"
+        isOpen={isConfirming}
+        onOpenChange={setIsConfirming}
+        footer={
+          <>
+            <Button onPress={() => setIsConfirming(false)}>Cancel</Button>
+            <Button
+              variant="primary"
+              onPress={() => {
+                void archiveUnusedCategories();
+                setIsConfirming(false);
+              }}
+            >
+              {`Archive ${unusedCount}`}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          No bill uses {unused.length === 1 ? 'this one' : 'these'}:{' '}
+          {unused.map((category) => category.name).join(', ')}. You can restore them any time from
+          Archived categories.
+        </p>
+      </BottomSheet>
     </>
   );
 }

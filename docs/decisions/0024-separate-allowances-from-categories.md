@@ -17,3 +17,16 @@
 **Supersedes:** the parts of 0019 and 0021 that put usual amounts and Flexible on categories.
 
 **Rejected alternative:** Keep one list with a "this is an allowance" switch — still mixes labels with spending buckets, and an allowance couldn't be labeled with a category.
+
+## Update: categories are for bills only
+
+Nate found categories confusing across bills, debts, and allowances, so now:
+
+- **Bills** (and planned expenses) are the only things that ask for a category.
+- **Debts** no longer ask. New debts quietly use a built-in "Debts" category, which is archived so it never shows in the bill category menu. Existing debts keep theirs. The Debts page has no Category filter.
+- **Allowances** no longer show or ask for a category. The sheet's Category column stays (unused) so there's no schema change.
+- **"Make it an allowance"** on a planned expense now asks which allowance to add it to, or makes a new one named after the expense, instead of matching by category.
+- **Categories page** has an "Archive unused categories" button (after a confirmation) that archives categories no bill uses. They can be restored.
+- New spreadsheets no longer start with Credit cards, Groceries, Gas, Household needs, or Savings (those are debts, allowances, or savings goals now).
+
+**Rejected alternative:** Separate category lists for bills and spending. It adds a second list to manage when allowances already group spending.

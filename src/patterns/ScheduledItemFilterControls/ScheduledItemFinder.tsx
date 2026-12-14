@@ -6,14 +6,20 @@ export interface ScheduledItemFinderProps {
   finder: ScheduledItemFinderState;
   searchLabel: string;
   showType?: boolean;
+  showCategory?: boolean;
 }
 
 /** ListFinder with the bill / debt filters, driven by useScheduledItemFinder. */
-export function ScheduledItemFinder({ finder, searchLabel, showType }: ScheduledItemFinderProps) {
+export function ScheduledItemFinder({
+  finder,
+  searchLabel,
+  showType,
+  showCategory = true,
+}: ScheduledItemFinderProps) {
   return (
     <ListFinder
       searchLabel={searchLabel}
-      placeholder="Search by name, category, or note"
+      placeholder={showCategory ? 'Search by name, category, or note' : 'Search by name or note'}
       search={finder.filters.search}
       onSearchChange={(search) => finder.change({ search })}
       shownCount={finder.shown.length}
@@ -26,6 +32,7 @@ export function ScheduledItemFinder({ finder, searchLabel, showType }: Scheduled
         onChange={finder.change}
         categories={finder.usedCategories}
         showType={showType}
+        showCategory={showCategory}
       />
     </ListFinder>
   );

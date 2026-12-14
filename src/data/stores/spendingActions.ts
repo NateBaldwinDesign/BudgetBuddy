@@ -136,16 +136,23 @@ export async function ensureAllowanceForCategory(categoryId: string): Promise<st
 
 /**
  * Turns a planned expense in one paycheck (e.g. a date night) into allowance money: its amount
- * is added to that paycheck's allowance for its category, and it leaves the bills list.
- * If it was already paid, the payment is logged as spent from the allowance.
+ * is added to that paycheck's share of the allowance you pick (null = a new allowance named after
+ * it), and it leaves the bills list. If it was already paid, the payment is logged as spent.
  */
-export async function moveToAllowance(occurrenceId: string): Promise<MovedToAllowance | null> {
+export async function moveToAllowance(
+  occurrenceId: string,
+  pickedAllowanceId: string | null,
+): Promise<MovedToAllowance | null> {
   const occurrencesStore = useBillOccurrencesStore.getState();
   const occurrence = occurrencesStore.byId[occurrenceId];
   if (!occurrence || occurrence.deleted) return null;
   const { periodId } = occurrence;
   const amountCents = occurrence.actualAmountCents ?? occurrence.plannedAmountCents;
-  const allowanceId = await ensureAllowanceForCategory(occurrence.categoryId);
+  let allowanceId = pickedAllowanceId;
+  if (allowanceId === null) {
+    allowanceId = createId();
+    await useAllowancesStore.getState().save({ id: allowanceId, name: occurrence.name });
+  }
 
   const limits = Object.values(useSpendingLimitsStore.getState().byId);
   const plan = getMonthlyPlan();

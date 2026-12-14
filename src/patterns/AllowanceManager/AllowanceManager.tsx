@@ -5,10 +5,9 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { ChoiceGroup } from '../../components/ChoiceGroup';
 import { Button } from '../../components/Button';
 import { MoneyField } from '../../components/MoneyField';
-import { Select } from '../../components/Select';
 import { Switch } from '../../components/Switch';
 import { TextField } from '../../components/TextField';
-import type { Allowance, Category } from '../../data/schemas';
+import type { Allowance } from '../../data/schemas';
 import { formatMoney } from '../../functions/formatMoney';
 import {
   FREQUENCY_OPTIONS,
@@ -25,7 +24,6 @@ type MonthPaycheck = Allowance['monthPaycheck'];
 
 export interface AllowanceValues {
   name: string;
-  categoryId: string | null;
   flexible: boolean;
   frequency: AllowanceFrequency;
   /** For monthly allowances: which paycheck of the month it comes out of. */
@@ -36,8 +34,6 @@ export interface AllowanceValues {
 
 export interface AllowanceManagerProps {
   allowances: readonly Allowance[];
-  /** Categories an allowance can be tagged with. */
-  categories: readonly Category[];
   /** Allowances that purchases or limits use. These can be archived but not removed. */
   usedAllowanceIds: ReadonlySet<string>;
   /** Each allowance's usual amount (per paycheck or per month), by allowance id. */
@@ -54,12 +50,9 @@ export interface AllowanceManagerProps {
 
 type Editing = { mode: 'add' } | { mode: 'edit'; allowance: Allowance } | null;
 
-const NO_CATEGORY = 'none';
-
-/** The list of allowances with add, edit (name, category, usual amount, flexible), archive, and remove. */
+/** The list of allowances with add, edit (name, usual amount, flexible), archive, and remove. */
 export function AllowanceManager({
   allowances,
-  categories,
   usedAllowanceIds,
   usualAmounts,
   onAdd,
@@ -71,7 +64,6 @@ export function AllowanceManager({
 }: AllowanceManagerProps) {
   const [editing, setEditing] = useState<Editing>(null);
   const [name, setName] = useState('');
-  const [categoryId, setCategoryId] = useState<string | null>(null);
   const [usual, setUsual] = useState<number | null>(null);
   const [flexible, setFlexible] = useState(false);
   const [frequency, setFrequency] = useState<AllowanceFrequency>('paycheck');
@@ -83,20 +75,11 @@ export function AllowanceManager({
     : allowances;
   const current = editing?.mode === 'edit' ? editing.allowance : null;
   const isUsed = current ? usedAllowanceIds.has(current.id) : false;
-  const categoryName = new Map(categories.map((category) => [category.id, category.name]));
-  const categoryOptions = [
-    { value: NO_CATEGORY, label: 'No category' },
-    ...categories
-      .filter((category) => !category.archived || category.id === current?.categoryId)
-      .sort((first, second) => first.name.localeCompare(second.name))
-      .map((category) => ({ value: category.id, label: category.name })),
-  ];
 
   const open = (next: Editing) => {
     const allowance = next?.mode === 'edit' ? next.allowance : null;
     setEditing(next);
     setName(allowance?.name ?? '');
-    setCategoryId(allowance?.categoryId ?? null);
     setUsual(allowance ? (usualAmounts.get(allowance.id) ?? null) : null);
     setFlexible(allowance?.flexible ?? false);
     setFrequency(allowance?.frequency ?? 'paycheck');
@@ -107,7 +90,6 @@ export function AllowanceManager({
 
   const subtitle = (allowance: Allowance) => {
     const parts = [
-      allowance.categoryId ? categoryName.get(allowance.categoryId) : null,
       allowance.flexible ? 'Flexible' : null,
       allowance.frequency === 'month' ? MONTH_PAYCHECK_LABELS[allowance.monthPaycheck] : null,
       usedAllowanceIds.has(allowance.id) ? 'In use' : null,
@@ -128,7 +110,6 @@ export function AllowanceManager({
     }
     const values = {
       name: name.trim(),
-      categoryId,
       flexible,
       frequency,
       monthPaycheck,
@@ -178,13 +159,6 @@ export function AllowanceManager({
             setError(null);
           }}
           errorMessage={error ?? undefined}
-        />
-        <Select
-          label="Category"
-          options={categoryOptions}
-          value={categoryId ?? NO_CATEGORY}
-          onChange={(next) => setCategoryId(next === NO_CATEGORY ? null : next)}
-          description="Optional. Groups this with bills and debts of the same kind."
         />
         <ChoiceGroup
           label="How often"

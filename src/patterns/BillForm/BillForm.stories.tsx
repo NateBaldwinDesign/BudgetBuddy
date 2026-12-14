@@ -49,7 +49,6 @@ export const EditDebt: Story = {
     submitLabel: 'Save changes',
     initialValues: {
       name: 'Car loan',
-      categoryId: 'cat-internet',
       schedule: { kind: 'monthlyOnDay', day: 10 },
       balanceCents: 1_250_000,
       aprPercent: 6.5,
