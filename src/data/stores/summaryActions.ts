@@ -2,6 +2,7 @@ import { buildSummaryRows } from '../../functions/buildSummaryRows';
 import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import type { PlainDate } from '../../functions/plainDate';
 import { summarizeLimits } from '../../functions/summarizeLimits';
+import { withoutArchivedLimits } from '../../functions/withoutArchivedLimits';
 import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import { getMonthlyPlan } from './monthlyPlan';
 import {
@@ -33,6 +34,12 @@ export function buildCurrentSummaryRows(today: PlainDate): string[][] | null {
     byId: Record<string, Row>,
   ) => listVisible(byId).filter((row) => row.periodId === period.id);
 
+  const allowances = Object.values(useAllowancesStore.getState().byId);
+  const purchases = withoutMiniBudgetPurchases(
+    Object.values(usePurchasesStore.getState().byId),
+    allowances,
+  );
+  const plan = getMonthlyPlan();
   return buildSummaryRows({
     startDate: period.startDate,
     endDate: period.endDate,
@@ -51,14 +58,18 @@ export function buildCurrentSummaryRows(today: PlainDate): string[][] | null {
       isReceived: entry.isReceived,
     })),
     limits: summarizeLimits({
-      allowances: Object.values(useAllowancesStore.getState().byId),
-      limits: Object.values(useSpendingLimitsStore.getState().byId),
-      purchases: withoutMiniBudgetPurchases(
-        Object.values(usePurchasesStore.getState().byId),
-        Object.values(useAllowancesStore.getState().byId),
-      ),
+      allowances,
+      limits: withoutArchivedLimits({
+        limits: Object.values(useSpendingLimitsStore.getState().byId),
+        allowances,
+        purchases,
+        periodId: period.id,
+        hasEnded: false,
+        plan,
+      }),
+      purchases,
       periodId: period.id,
-      plan: getMonthlyPlan(),
+      plan,
     }),
   });
 }

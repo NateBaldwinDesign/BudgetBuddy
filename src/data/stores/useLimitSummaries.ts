@@ -2,10 +2,13 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { getLimitStatus, type LimitStatus } from '../../functions/getLimitStatus';
 import { summarizeLimits, type LimitSummary } from '../../functions/summarizeLimits';
+import { todayPlainDate } from '../../functions/plainDate';
+import { withoutArchivedLimits } from '../../functions/withoutArchivedLimits';
 import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import {
   useAllowances,
   useAllowancesStore,
+  usePayPeriodsStore,
   usePurchasesStore,
   useSpendingLimitsStore,
 } from './entityStores';
@@ -37,21 +40,28 @@ export function useLimitSummaries(periodId: string): LimitSummaryWithStatus[] {
   const allAllowances = useAllowancesStore(useShallow((state) => Object.values(state.byId)));
   const levels = useWarningLevels();
   const plan = useMonthlyPlan();
-  return useMemo(
-    () =>
-      summarizeLimits({
-        allowances,
+  const endDate = usePayPeriodsStore((state) => state.byId[periodId]?.endDate);
+  return useMemo(() => {
+    const counted = withoutMiniBudgetPurchases(purchases, allAllowances);
+    return summarizeLimits({
+      allowances,
+      limits: withoutArchivedLimits({
         limits,
-        purchases: withoutMiniBudgetPurchases(purchases, allAllowances),
+        allowances: allAllowances,
+        purchases: counted,
         periodId,
+        hasEnded: endDate !== undefined && endDate < todayPlainDate(),
         plan,
-      }).map((summary) => ({
-        summary,
-        status:
-          summary.limitCents === null
-            ? 'ok'
-            : getLimitStatus(summary.usedCents, summary.limitCents, levels),
-      })),
-    [allowances, allAllowances, limits, purchases, periodId, levels, plan],
-  );
+      }),
+      purchases: counted,
+      periodId,
+      plan,
+    }).map((summary) => ({
+      summary,
+      status:
+        summary.limitCents === null
+          ? 'ok'
+          : getLimitStatus(summary.usedCents, summary.limitCents, levels),
+    }));
+  }, [allowances, allAllowances, limits, purchases, periodId, levels, plan, endDate]);
 }

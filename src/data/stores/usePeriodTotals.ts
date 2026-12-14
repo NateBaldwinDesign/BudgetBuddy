@@ -5,6 +5,7 @@ import { totalGoalSavings } from '../../functions/planGoalSavings';
 import { summarizePeriod, type PeriodTotals } from '../../functions/summarizePeriod';
 import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
+import { withoutArchivedLimits } from '../../functions/withoutArchivedLimits';
 import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import { useCarryover } from './carryoverActions';
 import { useGoalSavingsForPeriod } from './goalSavings';
@@ -39,11 +40,18 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
     (state) => state.byId[periodId]?.balanceCorrectionCents ?? 0,
   );
   return useMemo(() => {
-    const limits = Object.values(limitsById);
     const purchases = withoutMiniBudgetPurchases(
       Object.values(purchasesById),
       Object.values(allowancesById),
     );
+    const limits = withoutArchivedLimits({
+      limits: Object.values(limitsById),
+      allowances: Object.values(allowancesById),
+      purchases,
+      periodId,
+      hasEnded: endDate !== undefined && endDate < todayPlainDate(),
+      plan,
+    });
     const nonBudgetSpendingCents = purchases.reduce(
       (sum, purchase) =>
         !purchase.deleted && purchase.periodId === periodId && purchase.allowanceId === null

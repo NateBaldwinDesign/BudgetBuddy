@@ -3,6 +3,7 @@ import { calculateCarryovers, type Carryover } from '../../functions/calculateCa
 import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
 import { totalGoalSavings } from '../../functions/planGoalSavings';
 import { summarizePeriod } from '../../functions/summarizePeriod';
+import { withoutArchivedLimits } from '../../functions/withoutArchivedLimits';
 import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
 import {
@@ -52,6 +53,7 @@ function readData() {
     occurrencesByPeriod: groupByPeriod(listVisible(useBillOccurrencesStore.getState().byId)),
     purchases,
     purchasesByPeriod: groupByPeriod(purchases),
+    allowances: Object.values(useAllowancesStore.getState().byId),
     limits: Object.values(useSpendingLimitsStore.getState().byId),
     periodsById: usePayPeriodsStore.getState().byId,
     plan: getMonthlyPlan(),
@@ -66,15 +68,23 @@ type Data = ReturnType<typeof readData>;
  */
 function leftBeforeCarryover(data: Data, periodId: string, hasEnded: boolean): number {
   const purchases = data.purchasesByPeriod.get(periodId) ?? [];
+  const limits = withoutArchivedLimits({
+    limits: data.limits,
+    allowances: data.allowances,
+    purchases: data.purchases,
+    periodId,
+    hasEnded,
+    plan: data.plan,
+  });
   const nonBudgetCents = (rows: typeof purchases) =>
     rows.reduce((sum, purchase) => sum + purchase.amountCents, 0);
   return summarizePeriod({
     income: data.incomeByPeriod.get(periodId) ?? [],
     occurrences: data.occurrencesByPeriod.get(periodId) ?? [],
-    allowancesCents: hasEnded ? 0 : totalLimitsForPeriod(data.limits, periodId, data.plan),
+    allowancesCents: hasEnded ? 0 : totalLimitsForPeriod(limits, periodId, data.plan),
     overagesCents: hasEnded
       ? 0
-      : totalOverspentForPeriod(data.limits, data.purchases, periodId, data.plan),
+      : totalOverspentForPeriod(limits, data.purchases, periodId, data.plan),
     nonBudgetSpendingCents: nonBudgetCents(
       hasEnded ? purchases : purchases.filter((purchase) => purchase.allowanceId === null),
     ),
