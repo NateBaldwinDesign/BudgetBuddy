@@ -6,7 +6,12 @@ import { useConnectionStore } from '../data/stores/connectionStore';
 import { loadAllStores } from '../data/stores/entityStores';
 import { applyAutoPay, markOccurrenceUnpaid } from '../data/stores/occurrenceActions';
 import { fillUpcoming } from '../data/stores/payPeriodActions';
-import { retrySync, syncScheduler } from '../data/sync/connection';
+import {
+  preloadGoogleSignIn,
+  reconnectOnTap,
+  retrySync,
+  syncScheduler,
+} from '../data/sync/connection';
 import { useSyncStatus, useSyncStatusStore } from '../data/sync/syncStatusStore';
 import { useOnlineStatus } from '../functions/useOnlineStatus';
 import { ToastRegion, toastQueue } from '../components/Toast';
@@ -48,12 +53,23 @@ function useDisplayPreferences() {
 function useSync(isOnline: boolean) {
   useEffect(() => {
     void loadAllStores();
+    preloadGoogleSignIn();
     return syncScheduler.start();
   }, []);
+  useReconnectOnTap();
   useEffect(() => {
     useSyncStatusStore.setState({ isOnline });
   }, [isOnline]);
   useFillAfterFirstSync();
+}
+
+/** Uses the next tap anywhere to reconnect to Google when needed (Google's window needs a tap). */
+function useReconnectOnTap() {
+  useEffect(() => {
+    const onTap = () => void reconnectOnTap();
+    document.addEventListener('click', onTap, { capture: true });
+    return () => document.removeEventListener('click', onTap, { capture: true });
+  }, []);
 }
 
 /**

@@ -8,6 +8,8 @@ export const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/drive.file openid 
 const IDENTITY_SCRIPT = 'https://accounts.google.com/gsi/client';
 const USER_INFO_URL = 'https://www.googleapis.com/oauth2/v3/userinfo';
 const RENEW_EARLY_MS = 60_000;
+/** A tap this close to the token running out renews it, since renewing later without a tap is often blocked. */
+const RENEW_ON_TAP_MS = 5 * 60_000;
 const RECONNECT_MESSAGE = 'Tap Reconnect to keep saving to Google.';
 const PRIVATE_MESSAGE =
   'This budget is private. Please sign in with one of the Google accounts it was set up for.';
@@ -68,11 +70,21 @@ export function createGoogleAuth({
 }: GoogleAuthOptions) {
   let token: { value: string; expiresAt: number } | null = null;
   let tokenRequest: ((prompt: string) => Promise<string>) | null = null;
+  let requesterLoading: Promise<(prompt: string) => Promise<string>> | null = null;
 
-  async function getRequester(): Promise<(prompt: string) => Promise<string>> {
-    if (tokenRequest) return tokenRequest;
+  function getRequester(): Promise<(prompt: string) => Promise<string>> {
+    if (tokenRequest) return Promise.resolve(tokenRequest);
+    requesterLoading ??= createRequester().catch((error: unknown) => {
+      requesterLoading = null;
+      throw error;
+    });
+    return requesterLoading;
+  }
+
+  async function createRequester(): Promise<(prompt: string) => Promise<string>> {
     const identity = await loadIdentity();
     let settle: { resolve: (value: string) => void; reject: (error: Error) => void } | null = null;
+    let pending: Promise<string> | null = null;
     const client = identity.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: GOOGLE_SCOPES,
@@ -89,13 +101,25 @@ export function createGoogleAuth({
       },
       error_callback: () => settle?.reject(new SheetsAuthError('Please sign in to Google again.')),
     });
-    tokenRequest = (prompt) =>
-      new Promise<string>((resolve, reject) => {
+    // Only one Google window at a time; a second request while one is open shares its answer.
+    tokenRequest = (prompt) => {
+      if (pending) return pending;
+      const request = new Promise<string>((resolve, reject) => {
         settle = { resolve, reject };
         const email = getCurrentUserEmail();
         client.requestAccessToken(email ? { prompt, login_hint: email } : { prompt });
       });
+      pending = request.finally(() => {
+        pending = null;
+      });
+      return pending;
+    };
     return tokenRequest;
+  }
+
+  /** Loads Google's sign-in script early so a later tap can open its window right away. */
+  async function preload(): Promise<void> {
+    await getRequester();
   }
 
   /** Opens Google's sign-in window. Call from a button tap so the browser allows the popup. */
@@ -128,11 +152,24 @@ export function createGoogleAuth({
     return request('');
   };
 
-  /** Gets a fresh token for the remembered account, without the account chooser. Call from a tap. */
-  async function reconnect(): Promise<void> {
-    if (!getCurrentUserEmail()) throw new SheetsAuthError('Please sign in to Google.');
-    const request = await getRequester();
-    await request('');
+  /**
+   * Gets a fresh token for the remembered account, without the account chooser. Call from a tap.
+   * Once Google's script is loaded, its window opens right away, inside the tap, so it isn't blocked.
+   */
+  function reconnect(): Promise<void> {
+    if (!getCurrentUserEmail())
+      return Promise.reject(new SheetsAuthError('Please sign in to Google.'));
+    const done = () => undefined;
+    if (tokenRequest) return tokenRequest('').then(done);
+    return getRequester()
+      .then((request) => request(''))
+      .then(done);
+  }
+
+  /** True when signed in but the next Google request would need a tap (no token, or it runs out soon). */
+  function needsTap(): boolean {
+    if (!getCurrentUserEmail()) return false;
+    return !token || token.expiresAt - RENEW_ON_TAP_MS <= now();
   }
 
   async function signOut(): Promise<void> {
@@ -148,7 +185,9 @@ export function createGoogleAuth({
   return {
     signIn,
     signOut,
+    preload,
     reconnect,
+    needsTap,
     getAccessToken,
     hasToken: () => token !== null,
     isSignedIn: () => getCurrentUserEmail() !== '',

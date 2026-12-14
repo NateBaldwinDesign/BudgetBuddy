@@ -8,13 +8,13 @@ import { todayPlainDate } from '../../functions/plainDate';
 import { createSummaryTabRefresher } from './refreshSummaryTab';
 import { createGoogleAuth } from './googleAuth';
 import { pickSpreadsheet, shareWithPartner } from './googleDrive';
+import { createReconnector } from './reconnectOnTap';
 import { createGoogleRequest } from './googleRequest';
 import { GoogleSheetsClient } from './GoogleSheetsClient';
 import { setUpNewBudget, type NewBudgetDetails } from './setUpNewBudget';
 import { createSyncController } from './syncController';
 import { createSyncEngine } from './syncEngine';
 import { createSyncScheduler } from './syncScheduler';
-import { useSyncStatusStore } from './syncStatusStore';
 
 /** The app's real connection to Google, built from the public IDs in .env (see docs/setup-google.md). */
 const env = import.meta.env;
@@ -62,10 +62,17 @@ async function ensureConnected(): Promise<void> {
   if (googleAuth.isSignedIn() && !googleAuth.hasToken()) await googleAuth.reconnect();
 }
 
-/** Retry button: reconnects to Google first when that's what went wrong (the tap lets Google open its window). */
-export async function retrySync(): Promise<void> {
-  if (useSyncStatusStore.getState().problem === 'signIn') await googleAuth.reconnect();
-  syncScheduler.syncNow();
+const reconnector = createReconnector({ auth: googleAuth, syncNow: syncScheduler.syncNow });
+
+/** Retry / Reconnect button: reconnects to Google first whenever needed (the tap lets Google open its window). */
+export const retrySync = reconnector.retry;
+
+/** Call from any tap: quietly reconnects to Google after the app reopens or before the token runs out. */
+export const reconnectOnTap = reconnector.onTap;
+
+/** Loads Google's sign-in early so the first tap can reconnect right away. */
+export function preloadGoogleSignIn(): void {
+  if (googleAuth.isSignedIn()) void googleAuth.preload().catch(() => undefined);
 }
 
 export async function startNewBudget(details: NewBudgetDetails): Promise<void> {

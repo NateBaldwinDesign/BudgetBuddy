@@ -121,6 +121,90 @@ describe('createGoogleAuth', () => {
     await expect(auth.getAccessToken()).resolves.toBe('token-1');
   });
 
+  it('loads Google’s sign-in ahead of time without opening its window', async () => {
+    localStorage.setItem('budget-buddy.user-email', 'nate@example.com');
+    const google = fakeGoogle([]);
+    const loadIdentity = vi.fn(() => Promise.resolve(google.identity));
+    const auth = createGoogleAuth({ clientId: 'client', loadIdentity });
+
+    await auth.preload();
+
+    expect(loadIdentity).toHaveBeenCalledTimes(1);
+    expect(google.requests).toHaveLength(0);
+  });
+
+  it('once loaded, Reconnect opens Google’s window right away, inside the tap', async () => {
+    localStorage.setItem('budget-buddy.user-email', 'nate@example.com');
+    const google = fakeGoogle([{ access_token: 'token-1', expires_in: 3600 }]);
+    const auth = createGoogleAuth({
+      clientId: 'client',
+      loadIdentity: () => Promise.resolve(google.identity),
+    });
+    await auth.preload();
+
+    const reconnecting = auth.reconnect();
+
+    expect(google.requests).toHaveLength(1);
+    await reconnecting;
+    expect(auth.hasToken()).toBe(true);
+  });
+
+  it('two reconnects at the same moment share one Google window', async () => {
+    localStorage.setItem('budget-buddy.user-email', 'nate@example.com');
+    let finish: () => void = () => undefined;
+    let config: Parameters<GoogleIdentity['accounts']['oauth2']['initTokenClient']>[0];
+    const requests: unknown[] = [];
+    const identity: GoogleIdentity = {
+      accounts: {
+        oauth2: {
+          initTokenClient: (options) => {
+            config = options;
+            return {
+              requestAccessToken: (request) => {
+                requests.push(request);
+                finish = () => config.callback({ access_token: 'token-1', expires_in: 3600 });
+              },
+            };
+          },
+          revoke: vi.fn(),
+        },
+      },
+    };
+    const auth = createGoogleAuth({
+      clientId: 'client',
+      loadIdentity: () => Promise.resolve(identity),
+    });
+    await auth.preload();
+
+    const first = auth.reconnect();
+    const second = auth.reconnect();
+    finish();
+
+    await expect(Promise.all([first, second])).resolves.toBeDefined();
+    expect(requests).toHaveLength(1);
+  });
+
+  it.each([
+    ['not signed in', '', null, false],
+    ['signed in with a fresh token', 'nate@example.com', 0, false],
+    ['signed in after a reload (no token)', 'nate@example.com', null, true],
+    ['token runs out within 5 minutes', 'nate@example.com', 3_400_000, true],
+  ])('needs a tap to reconnect when %s → %s', async (_case, email, elapsed, expected) => {
+    let time = 0;
+    const google = fakeGoogle([{ access_token: 'token-1', expires_in: 3600 }]);
+    const auth = createGoogleAuth({
+      clientId: 'client',
+      loadIdentity: () => Promise.resolve(google.identity),
+      fetchFn: userInfo,
+      now: () => time,
+    });
+    if (elapsed !== null) await auth.signIn();
+    localStorage.setItem('budget-buddy.user-email', email);
+    time = elapsed ?? 0;
+
+    expect(auth.needsTap()).toBe(expected);
+  });
+
   it('signing out revokes the token and forgets it', async () => {
     const google = fakeGoogle([
       { access_token: 'token-1', expires_in: 3600 },
