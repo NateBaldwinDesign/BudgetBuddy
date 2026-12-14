@@ -40,6 +40,7 @@ import {
 import { describeMiniBudgetWindow } from '../../functions/describeMiniBudgetWindow';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
+import { listFundingPaychecks } from '../../functions/listFundingPaychecks';
 import { fillToTotal, makeGroupEven, rescaleGroup } from '../../functions/planMiniBudgetLines';
 import { comparePlainDates, todayPlainDate } from '../../functions/plainDate';
 import { summarizeMiniBudget } from '../../functions/summarizeMiniBudget';
@@ -98,16 +99,12 @@ function useFundingChoices(budget: Allowance, funding: readonly MiniBudgetFundin
         row.source === 'paycheck' ? paycheckLabel(row.periodId) : `From ${goalName(row.goalId)}`,
       cents: row.amountCents,
     }));
-    const { endDate } = budget;
-    const paychecks = Object.values(periodsById)
-      .filter(
-        (period) =>
-          !period.deleted &&
-          (endDate === null || comparePlainDates(period.startDate, endDate) <= 0),
-      )
-      .sort((a, b) => comparePlainDates(b.startDate, a.startDate))
-      .slice(0, MAX_PAYCHECK_CHOICES)
-      .map((period) => ({ value: period.id, label: paycheckLabel(period.id) }));
+    const paychecks = listFundingPaychecks(
+      Object.values(periodsById),
+      budget.endDate,
+      todayPlainDate(),
+      MAX_PAYCHECK_CHOICES,
+    ).map((period) => ({ value: period.id, label: paycheckLabel(period.id) }));
     const goals = Object.values(goalsById)
       .filter((goal) => !goal.deleted)
       .sort((a, b) => a.name.localeCompare(b.name))
