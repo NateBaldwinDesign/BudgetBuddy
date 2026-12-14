@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  useAllowancesStore,
   useBillOccurrencesStore,
   useBillsStore,
   useIncomeEntriesStore,
@@ -126,6 +127,48 @@ describe('usePeriodTotals', () => {
     const { result } = renderHook(() => usePeriodTotals('p1'));
     expect(result.current.nonBudgetSpendingCents).toBe(1200);
     expect(result.current.leftInPaycheckCents).toBe(46300);
+  });
+
+  it('leaves mini budget purchases out, since that money was set aside already', () => {
+    useAllowancesStore.setState({
+      byId: {
+        xmas: {
+          ...meta,
+          id: 'xmas',
+          name: 'Christmas',
+          archived: false,
+          categoryId: null,
+          flexible: false,
+          frequency: 'paycheck',
+          monthPaycheck: 'split',
+          kind: 'miniBudget',
+          startDate: null,
+          endDate: null,
+          otherMoneyCents: 0,
+          splitMode: 'dollars',
+        },
+      },
+    });
+    usePurchasesStore.setState({
+      byId: {
+        a: {
+          ...meta,
+          id: 'a',
+          date: '2026-12-05',
+          amountCents: 1200,
+          allowanceId: 'xmas',
+          periodId: 'p1',
+          note: '',
+          enteredBy: 'nate@example.com',
+          miniBudgetLineId: null,
+          merchant: '',
+        },
+      },
+    });
+    const { result } = renderHook(() => usePeriodTotals('p1'));
+    expect(result.current.overagesCents).toBe(0);
+    expect(result.current.leftInPaycheckCents).toBe(47500);
+    useAllowancesStore.setState({ byId: {} });
   });
 
   it('takes money planned for savings goals out of what is left', () => {

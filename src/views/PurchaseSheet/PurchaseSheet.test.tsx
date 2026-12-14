@@ -2,7 +2,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Allowance, Purchase } from '../../data/schemas';
-import { useAllowancesStore, usePurchasesStore } from '../../data/stores/entityStores';
+import {
+  useAllowancesStore,
+  useMiniBudgetGroupsStore,
+  useMiniBudgetLinesStore,
+  usePurchasesStore,
+} from '../../data/stores/entityStores';
 import { AddPurchaseButton } from './AddPurchaseButton';
 import { PurchaseSheet } from './PurchaseSheet';
 
@@ -84,15 +89,45 @@ describe('PurchaseSheet', () => {
     expect(screen.getByRole('option', { name: 'Maverik' })).toBeInTheDocument();
   });
 
-  it('leaves mini budgets out of the allowance choices', async () => {
-    useAllowancesStore.setState({
+  it('offers an open mini budget and logs a purchase to one of its lines', async () => {
+    const xmas: Allowance = {
+      ...allowance('xmas', 'Christmas'),
+      kind: 'miniBudget',
+      startDate: '2026-11-15',
+      endDate: '2026-12-24',
+    };
+    useAllowancesStore.setState({ byId: { gas: allowance('gas', 'Gas'), xmas } });
+    useMiniBudgetGroupsStore.setState({
       byId: {
-        gas: allowance('gas', 'Gas'),
-        xmas: { ...allowance('xmas', 'Christmas'), kind: 'miniBudget' },
+        kids: { ...meta, id: 'kids', allowanceId: 'xmas', name: 'Kids', sortOrder: 0 },
       },
     });
+    const line = (id: string, name: string, sortOrder: number) => ({
+      ...meta,
+      id,
+      allowanceId: 'xmas',
+      groupId: 'kids',
+      name,
+      plannedCents: 2000,
+      sortOrder,
+    });
+    useMiniBudgetLinesStore.setState({
+      byId: { b: line('b', 'Ava → Dad', 1), a: line('a', 'Ava → Mom', 0) },
+    });
     render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={vi.fn()} />);
-    expect(screen.queryByRole('radio', { name: 'Christmas' })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Amount'), '15');
+    await userEvent.click(screen.getByRole('radio', { name: 'Christmas' }));
+    await userEvent.click(screen.getByRole('button', { name: /What’s it for\?/ }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Kids · Ava → Mom',
+      'Kids · Ava → Dad',
+      'Not planned yet',
+    ]);
+    await userEvent.click(screen.getByRole('option', { name: 'Kids · Ava → Dad' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(actions.savePurchase).toHaveBeenCalledWith(
+      expect.objectContaining({ allowanceId: 'xmas', miniBudgetLineId: 'b' }),
+    );
   });
 
   it('keeps the sheet open and shows a problem from saving', async () => {

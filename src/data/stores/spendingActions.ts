@@ -21,6 +21,8 @@ export interface PurchaseDetails {
   amountCents: number;
   /** null = an unassigned expense. */
   allowanceId: string | null;
+  /** Mini budgets only: the line, or null for "Not planned yet". Left out = keep it. */
+  miniBudgetLineId?: string | null;
   date: PlainDate;
   /** Where it was bought; blank = not filled in. */
   merchant?: string;
@@ -37,6 +39,12 @@ export async function savePurchase(details: PurchaseDetails): Promise<string | n
     id: existing?.id ?? createId(),
     amountCents: details.amountCents,
     allowanceId: details.allowanceId,
+    miniBudgetLineId:
+      details.miniBudgetLineId !== undefined
+        ? details.miniBudgetLineId
+        : existing?.allowanceId === details.allowanceId
+          ? existing.miniBudgetLineId
+          : null,
     date: details.date,
     periodId: period.id,
     merchant: details.merchant?.trim() ?? existing?.merchant ?? '',

@@ -18,6 +18,7 @@ import {
 } from './entityStores';
 import { listPeriods, listVisible } from './listPeriods';
 import { getGoalSavingsForPeriod } from './goalSavings';
+import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import { getMiniBudgetSetAside, totalSetAside } from './miniBudgetSetAside';
 import { getMonthlyPlan } from './monthlyPlan';
 
@@ -41,7 +42,10 @@ function groupByPeriod<Row extends { periodId: string | null }>(
 
 function readData() {
   const income = listVisible(useIncomeEntriesStore.getState().byId);
-  const purchases = listVisible(usePurchasesStore.getState().byId);
+  const purchases = withoutMiniBudgetPurchases(
+    listVisible(usePurchasesStore.getState().byId),
+    Object.values(useAllowancesStore.getState().byId),
+  );
   return {
     income,
     incomeByPeriod: groupByPeriod(income),

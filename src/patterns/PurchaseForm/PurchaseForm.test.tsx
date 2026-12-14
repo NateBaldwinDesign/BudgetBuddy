@@ -7,6 +7,18 @@ const allowances = [
   { id: 'food', name: 'Groceries' },
   { id: 'gas', name: 'Gas' },
 ];
+const miniBudgets = [
+  {
+    id: 'xmas',
+    name: 'Christmas',
+    startDate: '2026-11-15',
+    endDate: '2026-12-24',
+    lines: [
+      { id: 'ava-mom', label: 'Kids · Ava → Mom' },
+      { id: 'ava-dad', label: 'Kids · Ava → Dad' },
+    ],
+  },
+];
 
 describe('PurchaseForm', () => {
   it('logs a purchase dated today by default', async () => {
@@ -126,5 +138,93 @@ describe('PurchaseForm', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Gas' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ allowanceId: 'gas' }));
+  });
+
+  it('offers a mini budget only during its dates, then asks which line it’s for', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        miniBudgets={miniBudgets}
+        today="2026-12-20"
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /What’s it for/ })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Amount'), '25');
+    await userEvent.click(screen.getByRole('radio', { name: 'Christmas' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Pick what it’s for')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /What’s it for/ }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Kids · Ava → Mom',
+      'Kids · Ava → Dad',
+      'Not planned yet',
+    ]);
+    await userEvent.click(screen.getByRole('option', { name: 'Kids · Ava → Dad' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ allowanceId: 'xmas', miniBudgetLineId: 'ava-dad' }),
+    );
+  });
+
+  it('saves “Not planned yet” as no line, and hides the line picker for other allowances', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        miniBudgets={miniBudgets}
+        today="2026-12-20"
+        onSubmit={onSubmit}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText('Amount'), '25');
+    await userEvent.click(screen.getByRole('radio', { name: 'Christmas' }));
+    await userEvent.click(screen.getByRole('button', { name: /What’s it for/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Not planned yet' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ allowanceId: 'xmas', miniBudgetLineId: null }),
+    );
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Gas' }));
+    expect(screen.queryByRole('button', { name: /What’s it for/ })).not.toBeInTheDocument();
+  });
+
+  it('fills in the line when editing a mini budget purchase, even after its dates', () => {
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        miniBudgets={miniBudgets}
+        today="2027-01-10"
+        initialValues={{
+          amountCents: 2500,
+          allowanceId: 'xmas',
+          miniBudgetLineId: 'ava-mom',
+          date: '2026-12-20',
+          merchant: '',
+          note: '',
+        }}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('radio', { name: 'Christmas' })).toBeChecked();
+    expect(screen.getByRole('button', { name: /What’s it for/ })).toHaveTextContent(
+      'Kids · Ava → Mom',
+    );
+  });
+
+  it('leaves mini budgets out when the date is outside their window', () => {
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        miniBudgets={miniBudgets}
+        today="2027-01-10"
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('radio', { name: 'Christmas' })).not.toBeInTheDocument();
   });
 });

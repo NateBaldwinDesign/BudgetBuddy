@@ -2,7 +2,13 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { getLimitStatus, type LimitStatus } from '../../functions/getLimitStatus';
 import { summarizeLimits, type LimitSummary } from '../../functions/summarizeLimits';
-import { useAllowances, usePurchasesStore, useSpendingLimitsStore } from './entityStores';
+import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
+import {
+  useAllowances,
+  useAllowancesStore,
+  usePurchasesStore,
+  useSpendingLimitsStore,
+} from './entityStores';
 import { useMonthlyPlan } from './monthlyPlan';
 import { useSetting } from './settings';
 
@@ -27,17 +33,25 @@ export function useLimitSummaries(periodId: string): LimitSummaryWithStatus[] {
   const allowances = useAllowances();
   const limits = useSpendingLimitsStore(useShallow((state) => Object.values(state.byId)));
   const purchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
+  // All allowances, archived too, so an archived mini budget's purchases stay out.
+  const allAllowances = useAllowancesStore(useShallow((state) => Object.values(state.byId)));
   const levels = useWarningLevels();
   const plan = useMonthlyPlan();
   return useMemo(
     () =>
-      summarizeLimits({ allowances, limits, purchases, periodId, plan }).map((summary) => ({
+      summarizeLimits({
+        allowances,
+        limits,
+        purchases: withoutMiniBudgetPurchases(purchases, allAllowances),
+        periodId,
+        plan,
+      }).map((summary) => ({
         summary,
         status:
           summary.limitCents === null
             ? 'ok'
             : getLimitStatus(summary.usedCents, summary.limitCents, levels),
       })),
-    [allowances, limits, purchases, periodId, levels, plan],
+    [allowances, allAllowances, limits, purchases, periodId, levels, plan],
   );
 }

@@ -68,6 +68,26 @@ describe('savePurchase', () => {
     ]);
   });
 
+  it('saves the mini budget line, and clears it when moved to another allowance', async () => {
+    await savePurchase({
+      amountCents: 2500,
+      allowanceId: 'xmas',
+      miniBudgetLineId: 'ava',
+      date: '2026-12-20',
+      note: '',
+    });
+    const [saved] = purchases();
+    expect(saved?.miniBudgetLineId).toBe('ava');
+    await savePurchase({
+      id: saved?.id,
+      amountCents: 2500,
+      allowanceId: 'food',
+      date: '2026-12-20',
+      note: '',
+    });
+    expect(purchases()[0]?.miniBudgetLineId).toBeNull();
+  });
+
   it('logs a purchase in the pay period for its date, noting who entered it', async () => {
     const problem = await savePurchase({
       amountCents: 4250,

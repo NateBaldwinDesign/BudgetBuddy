@@ -5,6 +5,7 @@ import { totalGoalSavings } from '../../functions/planGoalSavings';
 import { summarizePeriod, type PeriodTotals } from '../../functions/summarizePeriod';
 import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
+import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import { useCarryover } from './carryoverActions';
 import { useGoalSavingsForPeriod } from './goalSavings';
 import { useMiniBudgetSetAside, totalSetAside } from './miniBudgetSetAside';
@@ -13,6 +14,7 @@ import {
   useIncomeEntriesStore,
   usePayPeriodsStore,
   useOccurrencesForPeriod,
+  useAllowancesStore,
   usePurchasesStore,
   useSpendingLimitsStore,
 } from './entityStores';
@@ -27,6 +29,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
   const occurrences = useOccurrencesForPeriod(periodId);
   const limitsById = useSpendingLimitsStore((state) => state.byId);
   const purchasesById = usePurchasesStore((state) => state.byId);
+  const allowancesById = useAllowancesStore((state) => state.byId);
   const { cents: carryoverCents } = useCarryover(periodId);
   const plan = useMonthlyPlan();
   const goalSavings = useGoalSavingsForPeriod(periodId);
@@ -37,7 +40,10 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
   );
   return useMemo(() => {
     const limits = Object.values(limitsById);
-    const purchases = Object.values(purchasesById);
+    const purchases = withoutMiniBudgetPurchases(
+      Object.values(purchasesById),
+      Object.values(allowancesById),
+    );
     const nonBudgetSpendingCents = purchases.reduce(
       (sum, purchase) =>
         !purchase.deleted && purchase.periodId === periodId && purchase.allowanceId === null
@@ -64,6 +70,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
     occurrences,
     limitsById,
     purchasesById,
+    allowancesById,
     periodId,
     carryoverCents,
     correctionCents,

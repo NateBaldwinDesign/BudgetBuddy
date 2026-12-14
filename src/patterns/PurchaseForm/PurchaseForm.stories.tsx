@@ -49,3 +49,32 @@ export const EditingUnassigned: Story = {
 export const SaveProblem: Story = {
   args: { errorMessage: 'Pick a date inside one of your pay periods.' },
 };
+
+const christmas = {
+  id: 'xmas',
+  name: 'Christmas',
+  startDate: '2026-11-15',
+  endDate: '2026-12-24',
+  lines: [
+    { id: 'ava-mom', label: 'Kids · Ava → Mom' },
+    { id: 'ava-dad', label: 'Kids · Ava → Dad' },
+  ],
+};
+/** A mini budget open on this date shows up; picking it asks what the purchase is for. */
+export const WithMiniBudget: Story = {
+  args: { miniBudgets: [christmas] },
+};
+export const EditingMiniBudgetPurchase: Story = {
+  args: {
+    miniBudgets: [christmas],
+    initialValues: {
+      amountCents: 1800,
+      allowanceId: 'xmas',
+      miniBudgetLineId: 'ava-dad',
+      date: '2026-12-19',
+      merchant: 'Target',
+      note: '',
+    },
+    onDelete: fn(),
+  },
+};

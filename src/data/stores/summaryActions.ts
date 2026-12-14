@@ -2,6 +2,7 @@ import { buildSummaryRows } from '../../functions/buildSummaryRows';
 import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import type { PlainDate } from '../../functions/plainDate';
 import { summarizeLimits } from '../../functions/summarizeLimits';
+import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import { getMonthlyPlan } from './monthlyPlan';
 import {
   useAllowancesStore,
@@ -52,7 +53,10 @@ export function buildCurrentSummaryRows(today: PlainDate): string[][] | null {
     limits: summarizeLimits({
       allowances: Object.values(useAllowancesStore.getState().byId),
       limits: Object.values(useSpendingLimitsStore.getState().byId),
-      purchases: Object.values(usePurchasesStore.getState().byId),
+      purchases: withoutMiniBudgetPurchases(
+        Object.values(usePurchasesStore.getState().byId),
+        Object.values(useAllowancesStore.getState().byId),
+      ),
       periodId: period.id,
       plan: getMonthlyPlan(),
     }),

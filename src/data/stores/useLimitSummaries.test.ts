@@ -66,4 +66,16 @@ describe('useLimitSummaries', () => {
       },
     ]);
   });
+
+  it('leaves out mini budgets, which are tracked on their own page', () => {
+    const gas = useAllowancesStore.getState().byId.gas;
+    const b1 = usePurchasesStore.getState().byId.b1;
+    if (!gas || !b1) throw new Error('missing fixtures');
+    useAllowancesStore.setState({
+      byId: { gas, xmas: { ...gas, id: 'xmas', name: 'Christmas', kind: 'miniBudget' } },
+    });
+    usePurchasesStore.setState({ byId: { b1, b2: { ...b1, id: 'b2', allowanceId: 'xmas' } } });
+    const { result } = renderHook(() => useLimitSummaries('p1'));
+    expect(result.current.map(({ summary }) => summary.allowanceName)).toEqual(['Gas']);
+  });
 });
