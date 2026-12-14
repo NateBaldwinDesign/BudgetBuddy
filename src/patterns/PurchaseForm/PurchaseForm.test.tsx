@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { PurchaseForm } from './PurchaseForm';
@@ -183,7 +183,11 @@ describe('PurchaseForm', () => {
     await userEvent.type(screen.getByLabelText('Amount'), '100.00');
     await userEvent.click(screen.getByRole('button', { name: 'Split this purchase' }));
     expect(screen.queryByRole('radio', { name: 'Groceries' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Part 1/ }));
+    await userEvent.click(
+      within(screen.getByRole('region', { name: 'Part 1' })).getByRole('button', {
+        name: /Line item/,
+      }),
+    );
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'Groceries',
       'Gas',
@@ -193,10 +197,19 @@ describe('PurchaseForm', () => {
       'Unassigned',
     ]);
     await userEvent.click(screen.getByRole('option', { name: 'Groceries' }));
-    await userEvent.type(screen.getByLabelText('Part 1 amount'), '60.00');
-    await userEvent.click(screen.getByRole('button', { name: /Part 2/ }));
+    await userEvent.type(
+      within(screen.getByRole('region', { name: 'Part 1' })).getByLabelText('Amount'),
+      '60.00',
+    );
+    await userEvent.click(
+      within(screen.getByRole('region', { name: 'Part 2' })).getByRole('button', {
+        name: /Line item/,
+      }),
+    );
     await userEvent.click(screen.getByRole('option', { name: 'Christmas · Kids · Ava → Dad' }));
-    expect(screen.getByText('Part 2 gets what’s left: $40.00')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Part 2' })).getByText('$40.00'),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
     expect(onSubmit).toHaveBeenCalledWith({
       amountCents: 10000,
@@ -217,15 +230,23 @@ describe('PurchaseForm', () => {
     await userEvent.type(screen.getByLabelText('Amount'), '50.00');
     await userEvent.click(screen.getByRole('button', { name: 'Split this purchase' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add a part' }));
-    await userEvent.type(screen.getByLabelText('Part 1 amount'), '30.00');
-    await userEvent.type(screen.getByLabelText('Part 2 amount'), '30.00');
+    await userEvent.type(
+      within(screen.getByRole('region', { name: 'Part 1' })).getByLabelText('Amount'),
+      '30.00',
+    );
+    await userEvent.type(
+      within(screen.getByRole('region', { name: 'Part 2' })).getByLabelText('Amount'),
+      '30.00',
+    );
     expect(screen.getByText('The parts add up to more than $50.00.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getAllByText('Pick what it’s for')).toHaveLength(3);
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove part 2' }));
-    expect(screen.getByText('Part 2 gets what’s left: $20.00')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Part 2' })).getByText('$20.00'),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Don’t split' }));
     expect(screen.getByRole('radio', { name: 'Groceries' })).toBeInTheDocument();
   });

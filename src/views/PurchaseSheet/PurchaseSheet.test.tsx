@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Allowance, Purchase } from '../../data/schemas';
@@ -184,10 +184,21 @@ describe('PurchaseSheet', () => {
       render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={vi.fn()} />);
       await userEvent.type(screen.getByLabelText('Amount'), '25.00');
       await userEvent.click(screen.getByRole('button', { name: 'Split this purchase' }));
-      await userEvent.click(screen.getByRole('button', { name: /Part 1/ }));
+      await userEvent.click(
+        within(screen.getByRole('region', { name: 'Part 1' })).getByRole('button', {
+          name: /Line item/,
+        }),
+      );
       await userEvent.click(screen.getByRole('option', { name: 'Groceries' }));
-      await userEvent.type(screen.getByLabelText('Part 1 amount'), '20.00');
-      await userEvent.click(screen.getByRole('button', { name: /Part 2/ }));
+      await userEvent.type(
+        within(screen.getByRole('region', { name: 'Part 1' })).getByLabelText('Amount'),
+        '20.00',
+      );
+      await userEvent.click(
+        within(screen.getByRole('region', { name: 'Part 2' })).getByRole('button', {
+          name: /Line item/,
+        }),
+      );
       await userEvent.click(screen.getByRole('option', { name: 'Gas' }));
       await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
       expect(actions.saveSplitPurchase).toHaveBeenCalledWith({
@@ -206,9 +217,13 @@ describe('PurchaseSheet', () => {
       usePurchasesStore.setState({ byId: parts });
       const onClose = vi.fn();
       render(<PurchaseSheet isOpen purchase={parts.s1} today="2026-12-20" onClose={onClose} />);
-      expect(screen.getByLabelText('Amount')).toHaveValue('100.00');
-      expect(screen.getByLabelText('Part 1 amount')).toHaveValue('60.00');
-      expect(screen.getByText('Part 2 gets what’s left: $40.00')).toBeInTheDocument();
+      expect(screen.getAllByLabelText('Amount')[0]).toHaveValue('100.00');
+      expect(
+        within(screen.getByRole('region', { name: 'Part 1' })).getByLabelText('Amount'),
+      ).toHaveValue('60.00');
+      expect(
+        within(screen.getByRole('region', { name: 'Part 2' })).getByText('$40.00'),
+      ).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
       expect(actions.saveSplitPurchase).toHaveBeenCalledWith(
         expect.objectContaining({

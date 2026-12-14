@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { ComboField } from '../../components/ComboField';
 import { DateField } from '../../components/DateField';
@@ -113,6 +113,7 @@ export function PurchaseForm({
   const [note, setNote] = useState(initialValues?.note ?? '');
   const [date, setDate] = useState(initialValues?.date ?? today);
   const [showErrors, setShowErrors] = useState(false);
+  const partIdPrefix = useId();
   // null = not split.
   const [parts, setParts] = useState<PartDraft[] | null>(
     initialValues?.splitParts ? toPartDrafts(initialValues.splitParts) : null,
@@ -237,44 +238,56 @@ export function PurchaseForm({
           {parts.map((part, index) => {
             const partNumber = index + 1;
             const isLast = index === parts.length - 1;
+            const headingId = `${partIdPrefix}-${index}`;
             return (
-              <div key={index} className="purchase-form__part">
-                <Select
-                  label={`Part ${partNumber}`}
-                  options={partOptions}
-                  value={part.choice}
-                  onChange={(choice) => updatePart(index, { choice })}
-                  placeholder="What’s it for?"
-                  errorMessage={
-                    showErrors && !partChoices.has(part.choice ?? '')
-                      ? 'Pick what it’s for'
-                      : undefined
-                  }
-                />
-                {isLast ? (
-                  <p className="purchase-form__leftover">
-                    Part {partNumber} gets what’s left: {formatMoney(Math.max(leftoverCents, 0))}
-                  </p>
-                ) : (
-                  <MoneyField
-                    label={`Part ${partNumber} amount`}
-                    valueCents={part.amountCents}
-                    onChange={(next) => updatePart(index, { amountCents: next })}
+              <section key={index} className="purchase-form__part" aria-labelledby={headingId}>
+                <div className="purchase-form__part-header">
+                  <h3 id={headingId} className="purchase-form__part-title">
+                    Part {partNumber}
+                  </h3>
+                  {parts.length > 2 && (
+                    <Button
+                      variant="quiet"
+                      aria-label={`Remove part ${partNumber}`}
+                      onPress={() => setParts(parts.filter((_, partIndex) => partIndex !== index))}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+                <div className="purchase-form__part-fields">
+                  <Select
+                    label="Line item"
+                    options={partOptions}
+                    value={part.choice}
+                    onChange={(choice) => updatePart(index, { choice })}
+                    placeholder="What’s it for?"
                     errorMessage={
-                      showErrors && part.amountCents === null ? 'Enter an amount' : undefined
+                      showErrors && !partChoices.has(part.choice ?? '')
+                        ? 'Pick what it’s for'
+                        : undefined
                     }
                   />
-                )}
-                {parts.length > 2 && (
-                  <Button
-                    variant="quiet"
-                    aria-label={`Remove part ${partNumber}`}
-                    onPress={() => setParts(parts.filter((_, partIndex) => partIndex !== index))}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </div>
+                  {isLast ? (
+                    <div className="purchase-form__leftover">
+                      <span className="purchase-form__leftover-label">Amount</span>
+                      <span className="purchase-form__leftover-value">
+                        {formatMoney(Math.max(leftoverCents, 0))}
+                      </span>
+                      <span className="purchase-form__leftover-hint">What’s left</span>
+                    </div>
+                  ) : (
+                    <MoneyField
+                      label="Amount"
+                      valueCents={part.amountCents}
+                      onChange={(next) => updatePart(index, { amountCents: next })}
+                      errorMessage={
+                        showErrors && part.amountCents === null ? 'Enter an amount' : undefined
+                      }
+                    />
+                  )}
+                </div>
+              </section>
             );
           })}
           {splitError && (

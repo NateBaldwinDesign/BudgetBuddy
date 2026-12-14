@@ -28,18 +28,76 @@
 .purchase-form__split {
   display: grid;
   gap: var(--space-16);
+  padding: var(--space-16);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  container-type: inline-size;
 }
 
 .purchase-form__part {
   display: grid;
   gap: var(--space-8);
   padding-block-end: var(--space-16);
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.purchase-form__part:last-of-type {
+  padding-block-end: 0;
+  border-block-end: none;
+}
+
+.purchase-form__part-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.purchase-form__part-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.purchase-form__part-fields {
+  display: grid;
+  gap: var(--space-12);
+  align-items: start;
+}
+
+@container (min-width: 20rem) {
+  .purchase-form__part-fields {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.purchase-form__part-fields .select__value {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .purchase-form__leftover {
-  margin: 0;
+  display: grid;
+  gap: var(--space-8);
+}
+
+.purchase-form__leftover-label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.purchase-form__leftover-value {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
   font-variant-numeric: tabular-nums;
+}
+
+.purchase-form__leftover-hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .purchase-form__split-actions {
