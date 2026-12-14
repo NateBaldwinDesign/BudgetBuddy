@@ -13,6 +13,7 @@ import { PurchaseSheet } from './PurchaseSheet';
 
 const actions = vi.hoisted(() => ({
   savePurchase: vi.fn(),
+  saveSplitPurchase: vi.fn(),
   removePurchase: vi.fn(),
   saveSpendingLimit: vi.fn(),
 }));
@@ -49,11 +50,13 @@ const purchase: Purchase = {
   enteredBy: 'nate@example.com',
   miniBudgetLineId: null,
   merchant: '',
+  splitId: null,
 };
 
 describe('PurchaseSheet', () => {
   beforeEach(() => {
     actions.savePurchase.mockReset().mockResolvedValue(null);
+    actions.saveSplitPurchase.mockReset().mockResolvedValue(null);
     actions.removePurchase.mockReset().mockResolvedValue(undefined);
     useAllowancesStore.setState({
       byId: { food: allowance('food', 'Groceries'), gas: allowance('gas', 'Gas') },
@@ -169,5 +172,56 @@ describe('PurchaseSheet', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(actions.removePurchase).toHaveBeenCalledWith('p1');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  describe('a split purchase', () => {
+    const parts = {
+      s1: { ...purchase, id: 's1', amountCents: 6000, allowanceId: 'food', splitId: 'split' },
+      s2: { ...purchase, id: 's2', amountCents: 4000, allowanceId: 'gas', splitId: 'split' },
+    };
+
+    it('logs a new split purchase as parts', async () => {
+      render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={vi.fn()} />);
+      await userEvent.type(screen.getByLabelText('Amount'), '25.00');
+      await userEvent.click(screen.getByRole('button', { name: 'Split this purchase' }));
+      await userEvent.click(screen.getByRole('button', { name: /Part 1/ }));
+      await userEvent.click(screen.getByRole('option', { name: 'Groceries' }));
+      await userEvent.type(screen.getByLabelText('Part 1 amount'), '20.00');
+      await userEvent.click(screen.getByRole('button', { name: /Part 2/ }));
+      await userEvent.click(screen.getByRole('option', { name: 'Gas' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+      expect(actions.saveSplitPurchase).toHaveBeenCalledWith({
+        ids: [],
+        date: '2026-12-20',
+        merchant: '',
+        note: '',
+        parts: [
+          { amountCents: 2000, allowanceId: 'food' },
+          { amountCents: 500, allowanceId: 'gas' },
+        ],
+      });
+    });
+
+    it('opens all of its parts, saves them together, and deletes them together', async () => {
+      usePurchasesStore.setState({ byId: parts });
+      const onClose = vi.fn();
+      render(<PurchaseSheet isOpen purchase={parts.s1} today="2026-12-20" onClose={onClose} />);
+      expect(screen.getByLabelText('Amount')).toHaveValue('100.00');
+      expect(screen.getByLabelText('Part 1 amount')).toHaveValue('60.00');
+      expect(screen.getByText('Part 2 gets what’s left: $40.00')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+      expect(actions.saveSplitPurchase).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ids: ['s1', 's2'],
+          parts: [
+            { amountCents: 6000, allowanceId: 'food' },
+            { amountCents: 4000, allowanceId: 'gas' },
+          ],
+        }),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(actions.removePurchase).toHaveBeenCalledWith('s1');
+      expect(actions.removePurchase).toHaveBeenCalledWith('s2');
+    });
   });
 });

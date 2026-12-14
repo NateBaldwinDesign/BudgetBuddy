@@ -203,6 +203,7 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
     ...allowanceColumns,
     { header: 'Mini Budget Line ID', field: 'miniBudgetLineId', type: 'text' },
     { header: 'Merchant', field: 'merchant', type: 'text' },
+    { header: 'Split ID', field: 'splitId', type: 'text' },
   ]),
   spendingLimits: tab('spendingLimits', 'Spending Limits', [
     allowanceCategoryColumn,

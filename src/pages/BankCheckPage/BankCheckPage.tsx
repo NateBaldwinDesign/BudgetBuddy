@@ -8,6 +8,7 @@ import { saveOccurrenceDetails } from '../../data/stores/occurrenceActions';
 import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatDateRange, formatShortDate } from '../../functions/formatShortDate';
+import { groupSplitPurchases } from '../../functions/groupSplitPurchases';
 import { matchBankToApp, type AppItem } from '../../functions/matchBankToApp';
 import {
   parseChaseCheckingCsv,
@@ -103,9 +104,18 @@ export function BankCheckPage() {
   };
 
   const bankRows = useMemo(() => bankFile?.rows.filter((row) => !row.isTransfer) ?? [], [bankFile]);
+  // The bank sees one charge for a split purchase, so compare its total.
+  const wholePurchases = useMemo(
+    () =>
+      groupSplitPurchases(purchases).map(({ purchase, totalCents }) => ({
+        ...purchase,
+        amountCents: totalCents,
+      })),
+    [purchases],
+  );
   const result = useMemo(
-    () => matchBankToApp({ bankRows, purchases, bills, incomeEntries }),
-    [bankRows, purchases, bills, incomeEntries],
+    () => matchBankToApp({ bankRows, purchases: wholePurchases, bills, incomeEntries }),
+    [bankRows, wholePurchases, bills, incomeEntries],
   );
   const dates = bankFile?.rows.map((row) => row.date).sort() ?? [];
   const firstDate = dates[0];

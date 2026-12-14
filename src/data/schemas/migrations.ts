@@ -112,6 +112,11 @@ export const MIGRATIONS: Migrations = {
     ...data,
     purchases: data.purchases?.map((row) => ({ merchant: '', ...row })),
   }),
+  /** One purchase can be split into parts that share a split id; existing ones aren't split. */
+  14: (data) => ({
+    ...data,
+    purchases: data.purchases?.map((row) => ({ splitId: null, ...row })),
+  }),
 };
 
 export function migrateSnapshot(

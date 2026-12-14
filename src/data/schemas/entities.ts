@@ -153,6 +153,8 @@ export const PurchaseSchema = EntityBaseSchema.extend({
   miniBudgetLineId: IdSchema.nullable().default(null),
   /** Where it was bought, e.g. "Maverik". Blank = not filled in. */
   merchant: z.string().default(''),
+  /** Parts of one split purchase share this id; null = not split. */
+  splitId: IdSchema.nullable().default(null),
 });
 
 /** A per-period spending limit. periodId null = the default for every period. */

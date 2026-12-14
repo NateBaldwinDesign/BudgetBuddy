@@ -51,6 +51,7 @@ const purchase = (id: string, amountCents: number, note: string): Purchase => ({
   enteredBy: 'nate@example.com',
   miniBudgetLineId: null,
   merchant: '',
+  splitId: null,
 });
 const groceriesLimit: SpendingLimit = {
   ...meta,
@@ -136,6 +137,20 @@ describe('SpendingTab', () => {
     expect(within(list).getByText('Dec 19 · Groceries · Fill up')).toBeInTheDocument();
     expect(within(list).getByText('Costco')).toBeInTheDocument();
     expect(within(list).getAllByText('Dec 19 · Groceries')).toHaveLength(1);
+  });
+
+  it('shows a split purchase once, with its total', () => {
+    usePurchasesStore.setState({
+      byId: {
+        a: { ...purchase('a', 6000, ''), merchant: 'Target', splitId: 's1' },
+        b: { ...purchase('b', 4000, ''), merchant: 'Target', splitId: 's1', allowanceId: null },
+      },
+    });
+    renderTab();
+    const list = screen.getByRole('region', { name: 'Purchases' });
+    expect(within(list).getAllByText('Target')).toHaveLength(1);
+    expect(within(list).getByText('Dec 19 · Split 2 ways')).toBeInTheDocument();
+    expect(within(list).getAllByText('$100.00')).toHaveLength(2);
   });
 
   it('labels purchases with no allowance as non-budget spending', () => {

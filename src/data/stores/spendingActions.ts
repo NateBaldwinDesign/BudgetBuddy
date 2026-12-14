@@ -27,6 +27,25 @@ export interface PurchaseDetails {
   /** Where it was bought; blank = not filled in. */
   merchant?: string;
   note: string;
+  /** Parts of one split purchase share this; null = not split. Left out = keep it. */
+  splitId?: string | null;
+}
+
+/** One part of a split purchase. */
+export interface PurchasePart {
+  amountCents: number;
+  /** null = unassigned. */
+  allowanceId: string | null;
+  miniBudgetLineId?: string | null;
+}
+
+export interface SplitPurchaseDetails {
+  /** The ids of the parts already saved (none for a new purchase). */
+  ids: readonly string[];
+  parts: readonly PurchasePart[];
+  date: PlainDate;
+  merchant: string;
+  note: string;
 }
 
 /** Logs or edits a purchase in the pay period its date falls in. Returns a problem to show, or null. */
@@ -50,7 +69,41 @@ export async function savePurchase(details: PurchaseDetails): Promise<string | n
     merchant: details.merchant?.trim() ?? existing?.merchant ?? '',
     note: details.note,
     enteredBy: existing?.enteredBy ?? getCurrentUserEmail(),
+    splitId: details.splitId !== undefined ? details.splitId : (existing?.splitId ?? null),
   });
+  return null;
+}
+
+/**
+ * Saves a purchase split into parts: each part is its own purchase sharing a split id, so every
+ * allowance's total stays right. Existing parts are reused in order and extra ones removed. One
+ * part saves as a normal, unsplit purchase.
+ */
+export async function saveSplitPurchase({
+  ids,
+  parts,
+  date,
+  merchant,
+  note,
+}: SplitPurchaseDetails): Promise<string | null> {
+  if (!findPeriodForDate(date, listPeriods())) return 'Pick a date inside one of your pay periods.';
+  const existingSplitId = ids
+    .map((id) => usePurchasesStore.getState().byId[id]?.splitId)
+    .find(Boolean);
+  const splitId = parts.length > 1 ? (existingSplitId ?? createId()) : null;
+  for (const [index, part] of parts.entries()) {
+    const problem = await savePurchase({
+      id: ids[index],
+      ...part,
+      miniBudgetLineId: part.miniBudgetLineId ?? null,
+      date,
+      merchant,
+      note,
+      splitId,
+    });
+    if (problem) return problem;
+  }
+  for (const id of ids.slice(parts.length)) await removePurchase(id);
   return null;
 }
 

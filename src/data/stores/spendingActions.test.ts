@@ -19,6 +19,7 @@ import {
   saveDefaultLimit,
   savePurchase,
   saveSpendingLimit,
+  saveSplitPurchase,
 } from './spendingActions';
 
 const meta = {
@@ -135,6 +136,82 @@ describe('savePurchase', () => {
     const [saved] = purchases();
     await removePurchase(saved?.id ?? '');
     expect(purchases()[0]?.deleted).toBe(true);
+  });
+});
+
+describe('saveSplitPurchase', () => {
+  const shared = { date: '2026-12-10', merchant: 'Target', note: '' };
+
+  it('saves each part as its own purchase sharing one split id', async () => {
+    await saveSplitPurchase({
+      ...shared,
+      ids: [],
+      parts: [
+        { amountCents: 6000, allowanceId: 'food' },
+        { amountCents: 4000, allowanceId: 'mini', miniBudgetLineId: 'line-1' },
+      ],
+    });
+    const saved = purchases();
+    expect(saved).toHaveLength(2);
+    expect(saved[0]?.splitId).toBeTruthy();
+    expect(saved[1]?.splitId).toBe(saved[0]?.splitId);
+    expect(
+      saved.map(({ amountCents, allowanceId, miniBudgetLineId, merchant, periodId }) => ({
+        amountCents,
+        allowanceId,
+        miniBudgetLineId,
+        merchant,
+        periodId,
+      })),
+    ).toEqual([
+      {
+        amountCents: 6000,
+        allowanceId: 'food',
+        miniBudgetLineId: null,
+        merchant: 'Target',
+        periodId: 'pay-2026-12-04',
+      },
+      {
+        amountCents: 4000,
+        allowanceId: 'mini',
+        miniBudgetLineId: 'line-1',
+        merchant: 'Target',
+        periodId: 'pay-2026-12-04',
+      },
+    ]);
+  });
+
+  it('rewrites the parts when edited, removing extra ones, and unsplits a single part', async () => {
+    await saveSplitPurchase({
+      ...shared,
+      ids: [],
+      parts: [
+        { amountCents: 5000, allowanceId: 'food' },
+        { amountCents: 3000, allowanceId: 'gas' },
+        { amountCents: 2000, allowanceId: null },
+      ],
+    });
+    const ids = purchases().map((purchase) => purchase.id);
+    await saveSplitPurchase({
+      ...shared,
+      ids,
+      parts: [{ amountCents: 10000, allowanceId: 'food' }],
+    });
+    const visible = purchases().filter((purchase) => !purchase.deleted);
+    expect(visible).toEqual([
+      expect.objectContaining({
+        id: ids[0],
+        amountCents: 10000,
+        allowanceId: 'food',
+        splitId: null,
+      }),
+    ]);
+  });
+
+  it('refuses a date outside every pay period', async () => {
+    expect(await saveSplitPurchase({ ...shared, date: '2020-01-01', ids: [], parts: [] })).toMatch(
+      /pay periods/,
+    );
   });
 });
 
@@ -374,6 +451,7 @@ describe('copyNotesToMerchants', () => {
     periodId: 'pay-2026-12-18',
     enteredBy: '',
     miniBudgetLineId: null,
+    splitId: null,
   });
 
   it('copies each note into an empty merchant, once per device', async () => {

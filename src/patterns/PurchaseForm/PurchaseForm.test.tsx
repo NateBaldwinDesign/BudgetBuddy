@@ -170,6 +170,66 @@ describe('PurchaseForm', () => {
     );
   });
 
+  it('splits one purchase across allowances and mini budget lines; the last part gets what’s left', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        miniBudgets={miniBudgets}
+        today="2026-12-20"
+        onSubmit={onSubmit}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText('Amount'), '100.00');
+    await userEvent.click(screen.getByRole('button', { name: 'Split this purchase' }));
+    expect(screen.queryByRole('radio', { name: 'Groceries' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Part 1/ }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Groceries',
+      'Gas',
+      'Christmas · Kids · Ava → Mom',
+      'Christmas · Kids · Ava → Dad',
+      'Christmas · Not planned yet',
+      'Unassigned',
+    ]);
+    await userEvent.click(screen.getByRole('option', { name: 'Groceries' }));
+    await userEvent.type(screen.getByLabelText('Part 1 amount'), '60.00');
+    await userEvent.click(screen.getByRole('button', { name: /Part 2/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Christmas · Kids · Ava → Dad' }));
+    expect(screen.getByText('Part 2 gets what’s left: $40.00')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      amountCents: 10000,
+      allowanceId: null,
+      date: '2026-12-20',
+      merchant: '',
+      note: '',
+      splitParts: [
+        { amountCents: 6000, allowanceId: 'food' },
+        { amountCents: 4000, allowanceId: 'xmas', miniBudgetLineId: 'ava-dad' },
+      ],
+    });
+  });
+
+  it('asks what each part is for, refuses parts over the total, and can stop splitting', async () => {
+    const onSubmit = vi.fn();
+    render(<PurchaseForm allowances={allowances} today="2026-12-20" onSubmit={onSubmit} />);
+    await userEvent.type(screen.getByLabelText('Amount'), '50.00');
+    await userEvent.click(screen.getByRole('button', { name: 'Split this purchase' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add a part' }));
+    await userEvent.type(screen.getByLabelText('Part 1 amount'), '30.00');
+    await userEvent.type(screen.getByLabelText('Part 2 amount'), '30.00');
+    expect(screen.getByText('The parts add up to more than $50.00.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getAllByText('Pick what it’s for')).toHaveLength(3);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove part 2' }));
+    expect(screen.getByText('Part 2 gets what’s left: $20.00')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Don’t split' }));
+    expect(screen.getByRole('radio', { name: 'Groceries' })).toBeInTheDocument();
+  });
+
   it('saves “Not planned yet” as no line, and hides the line picker for other allowances', async () => {
     const onSubmit = vi.fn();
     render(

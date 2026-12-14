@@ -42,6 +42,7 @@ const purchase: Purchase = {
   enteredBy: 'story',
   miniBudgetLineId: null,
   merchant: '',
+  splitId: null,
 };
 
 const paycheck = (expectedCents: number) => ({

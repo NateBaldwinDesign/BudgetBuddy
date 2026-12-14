@@ -24,3 +24,26 @@
   gap: var(--space-12);
   margin-block-start: var(--space-8);
 }
+
+.purchase-form__split {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.purchase-form__part {
+  display: grid;
+  gap: var(--space-8);
+  padding-block-end: var(--space-16);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.purchase-form__leftover {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.purchase-form__split-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}

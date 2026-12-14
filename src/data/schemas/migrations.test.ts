@@ -199,3 +199,10 @@ describe('version 13', () => {
     expect(v13.purchases).toEqual([{ id: 'p1', merchant: '', note: 'Costco' }]);
   });
 });
+
+describe('version 14', () => {
+  it('leaves existing purchases unsplit', () => {
+    const v14 = migrateSnapshot({ purchases: [{ id: 'p1' }] }, 13, { toVersion: 14 });
+    expect(v14.purchases).toEqual([{ id: 'p1', splitId: null }]);
+  });
+});

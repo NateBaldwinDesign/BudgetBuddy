@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { ComboField } from '../../components/ComboField';
 import { DateField } from '../../components/DateField';
+import { formatMoney } from '../../functions/formatMoney';
 import { FilterChips } from '../../components/FilterChips';
 import { MoneyField } from '../../components/MoneyField';
 import { Select } from '../../components/Select';
@@ -21,12 +22,40 @@ export interface PurchaseFormValues {
   /** Where it was bought; blank = not filled in. */
   merchant: string;
   note: string;
+  /** A split purchase: what each part is for. Present only when split (allowanceId is then null). */
+  splitParts?: PurchaseFormPart[];
+}
+
+/** One part of a split purchase. */
+export interface PurchaseFormPart {
+  amountCents: number;
+  /** null = unassigned. */
+  allowanceId: string | null;
+  /** Mini budgets only; null = "Not planned yet". */
+  miniBudgetLineId?: string | null;
+}
+
+interface PartDraft {
+  /** A key from the part choices; null = nothing picked yet. */
+  choice: string | null;
+  /** Ignored for the last part, which gets what's left. */
+  amountCents: number | null;
 }
 
 /** Chip id for "no allowance"; never a real allowance id. */
 const UNASSIGNED = '__unassigned';
 /** Line choice for "Not planned yet"; never a real line id. */
 const NOT_PLANNED = '__notPlanned';
+
+const choiceKey = (part: Omit<PurchaseFormPart, 'amountCents'>) =>
+  part.allowanceId === null
+    ? UNASSIGNED
+    : part.miniBudgetLineId === undefined
+      ? `allowance:${part.allowanceId}`
+      : `line:${part.allowanceId}:${part.miniBudgetLineId ?? NOT_PLANNED}`;
+
+const toPartDrafts = (parts: readonly PurchaseFormPart[]): PartDraft[] =>
+  parts.map((part) => ({ choice: choiceKey(part), amountCents: part.amountCents }));
 
 export interface PurchaseFormMiniBudget {
   id: string;
@@ -54,7 +83,10 @@ export interface PurchaseFormProps {
   onDelete?: () => void;
 }
 
-/** Log or edit a purchase: amount, allowance, where (optional), a note (optional), and the date. */
+/**
+ * Log or edit a purchase: amount, allowance, where (optional), a note (optional), and the date.
+ * A purchase can be split into parts for different allowances; the last part gets what's left.
+ */
 export function PurchaseForm({
   allowances,
   merchants = [],
@@ -81,6 +113,10 @@ export function PurchaseForm({
   const [note, setNote] = useState(initialValues?.note ?? '');
   const [date, setDate] = useState(initialValues?.date ?? today);
   const [showErrors, setShowErrors] = useState(false);
+  // null = not split.
+  const [parts, setParts] = useState<PartDraft[] | null>(
+    initialValues?.splitParts ? toPartDrafts(initialValues.splitParts) : null,
+  );
 
   const amountError = amountCents === null ? 'Enter an amount' : undefined;
   const allowanceError = allowanceId === null ? 'Pick an allowance' : undefined;
@@ -91,8 +127,89 @@ export function PurchaseForm({
   const miniBudget = miniBudgets.find((budget) => budget.id === allowanceId);
   const lineError = miniBudget && lineId === null ? 'Pick what it’s for' : undefined;
 
+  const partChoices = new Map<
+    string,
+    { label: string; part: Omit<PurchaseFormPart, 'amountCents'> }
+  >();
+  for (const allowance of allowances) {
+    partChoices.set(`allowance:${allowance.id}`, {
+      label: allowance.name,
+      part: { allowanceId: allowance.id },
+    });
+  }
+  const pickedChoices = new Set(parts?.map((part) => part.choice));
+  for (const budget of miniBudgets) {
+    const lines = [...budget.lines, { id: null, label: 'Not planned yet' }].map((line) => ({
+      label: `${budget.name} · ${line.label}`,
+      part: { allowanceId: budget.id, miniBudgetLineId: line.id },
+    }));
+    const isShown =
+      (date && isMiniBudgetOpen(budget, date)) ||
+      lines.some((line) => pickedChoices.has(choiceKey(line.part)));
+    if (isShown) for (const line of lines) partChoices.set(choiceKey(line.part), line);
+  }
+  partChoices.set(UNASSIGNED, { label: 'Unassigned', part: { allowanceId: null } });
+  const partOptions = [...partChoices].map(([value, { label }]) => ({ value, label }));
+
+  const earlierPartsCents = (parts ?? [])
+    .slice(0, -1)
+    .reduce((sum, part) => sum + (part.amountCents ?? 0), 0);
+  const leftoverCents = (amountCents ?? 0) - earlierPartsCents;
+  const splitError =
+    parts && amountCents !== null && leftoverCents <= 0
+      ? leftoverCents < 0
+        ? `The parts add up to more than ${formatMoney(amountCents)}.`
+        : `The last part gets nothing. Remove it or lower the others.`
+      : undefined;
+  const hasPartProblem = parts?.some(
+    (part, index) =>
+      !partChoices.has(part.choice ?? '') ||
+      (index < parts.length - 1 && part.amountCents === null),
+  );
+
+  const updatePart = (index: number, change: Partial<PartDraft>) =>
+    setParts(
+      (current) =>
+        current &&
+        current.map((part, partIndex) => (partIndex === index ? { ...part, ...change } : part)),
+    );
+
+  const startSplit = () => {
+    const firstChoice =
+      allowanceId === null
+        ? null
+        : allowanceId === UNASSIGNED
+          ? UNASSIGNED
+          : miniBudget
+            ? lineId &&
+              choiceKey({ allowanceId, miniBudgetLineId: lineId === NOT_PLANNED ? null : lineId })
+            : choiceKey({ allowanceId });
+    setParts([
+      { choice: firstChoice, amountCents: null },
+      { choice: null, amountCents: null },
+    ]);
+  };
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (parts) {
+      if (amountCents === null || dateError || splitError || hasPartProblem) {
+        setShowErrors(true);
+        return;
+      }
+      onSubmit({
+        amountCents,
+        allowanceId: null,
+        date,
+        merchant: merchant.trim(),
+        note: note.trim(),
+        splitParts: parts.map((part, index) => ({
+          amountCents: index < parts.length - 1 ? (part.amountCents ?? 0) : leftoverCents,
+          ...(partChoices.get(part.choice ?? '')?.part ?? { allowanceId: null }),
+        })),
+      });
+      return;
+    }
     if (amountCents === null || allowanceId === null || dateError || lineError) {
       setShowErrors(true);
       return;
@@ -115,36 +232,104 @@ export function PurchaseForm({
         onChange={setAmountCents}
         errorMessage={showErrors ? amountError : undefined}
       />
-      <div className="purchase-form__allowance">
-        <FilterChips
-          label="Allowance"
-          isLabelVisible
-          options={[
-            ...allowances.map((allowance) => ({ id: allowance.id, label: allowance.name })),
-            ...shownMiniBudgets.map((budget) => ({ id: budget.id, label: budget.name })),
-            { id: UNASSIGNED, label: 'Unassigned' },
-          ]}
-          value={allowanceId}
-          onChange={(next) => {
-            setAllowanceId(next);
-            setLineId(null);
-          }}
-        />
-        {showErrors && allowanceError && <p className="purchase-form__error">{allowanceError}</p>}
-      </div>
-      {miniBudget && (
-        <Select
-          label="What’s it for?"
-          options={[
-            ...miniBudget.lines.map((line) => ({ value: line.id, label: line.label })),
-            { value: NOT_PLANNED, label: 'Not planned yet' },
-          ]}
-          value={lineId}
-          onChange={setLineId}
-          placeholder="Pick a line"
-          description={`A line in ${miniBudget.name}.`}
-          errorMessage={showErrors ? lineError : undefined}
-        />
+      {parts ? (
+        <div className="purchase-form__split">
+          {parts.map((part, index) => {
+            const partNumber = index + 1;
+            const isLast = index === parts.length - 1;
+            return (
+              <div key={index} className="purchase-form__part">
+                <Select
+                  label={`Part ${partNumber}`}
+                  options={partOptions}
+                  value={part.choice}
+                  onChange={(choice) => updatePart(index, { choice })}
+                  placeholder="What’s it for?"
+                  errorMessage={
+                    showErrors && !partChoices.has(part.choice ?? '')
+                      ? 'Pick what it’s for'
+                      : undefined
+                  }
+                />
+                {isLast ? (
+                  <p className="purchase-form__leftover">
+                    Part {partNumber} gets what’s left: {formatMoney(Math.max(leftoverCents, 0))}
+                  </p>
+                ) : (
+                  <MoneyField
+                    label={`Part ${partNumber} amount`}
+                    valueCents={part.amountCents}
+                    onChange={(next) => updatePart(index, { amountCents: next })}
+                    errorMessage={
+                      showErrors && part.amountCents === null ? 'Enter an amount' : undefined
+                    }
+                  />
+                )}
+                {parts.length > 2 && (
+                  <Button
+                    variant="quiet"
+                    aria-label={`Remove part ${partNumber}`}
+                    onPress={() => setParts(parts.filter((_, partIndex) => partIndex !== index))}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+          {splitError && (
+            <p className="purchase-form__error" role="alert">
+              {splitError}
+            </p>
+          )}
+          <div className="purchase-form__split-actions">
+            <Button onPress={() => setParts([...parts, { choice: null, amountCents: null }])}>
+              Add a part
+            </Button>
+            <Button variant="quiet" onPress={() => setParts(null)}>
+              Don’t split
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="purchase-form__allowance">
+            <FilterChips
+              label="Allowance"
+              isLabelVisible
+              options={[
+                ...allowances.map((allowance) => ({ id: allowance.id, label: allowance.name })),
+                ...shownMiniBudgets.map((budget) => ({ id: budget.id, label: budget.name })),
+                { id: UNASSIGNED, label: 'Unassigned' },
+              ]}
+              value={allowanceId}
+              onChange={(next) => {
+                setAllowanceId(next);
+                setLineId(null);
+              }}
+            />
+            {showErrors && allowanceError && (
+              <p className="purchase-form__error">{allowanceError}</p>
+            )}
+          </div>
+          {miniBudget && (
+            <Select
+              label="What’s it for?"
+              options={[
+                ...miniBudget.lines.map((line) => ({ value: line.id, label: line.label })),
+                { value: NOT_PLANNED, label: 'Not planned yet' },
+              ]}
+              value={lineId}
+              onChange={setLineId}
+              placeholder="Pick a line"
+              description={`A line in ${miniBudget.name}.`}
+              errorMessage={showErrors ? lineError : undefined}
+            />
+          )}
+          <Button variant="quiet" onPress={startSplit}>
+            Split this purchase
+          </Button>
+        </>
       )}
       <ComboField
         label="Where (optional)"

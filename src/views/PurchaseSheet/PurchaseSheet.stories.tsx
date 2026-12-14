@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
-import { useAllowancesStore } from '../../data/stores/entityStores';
+import { useAllowancesStore, usePurchasesStore } from '../../data/stores/entityStores';
 import { AddPurchaseButton } from './AddPurchaseButton';
 import { PurchaseSheet } from './PurchaseSheet';
 
@@ -55,7 +55,34 @@ export const EditPurchase: Story = {
       enteredBy: 'story',
       miniBudgetLineId: null,
       merchant: '',
+      splitId: null,
     },
+  },
+};
+const splitPart = (id: string, amountCents: number, allowanceId: string) => ({
+  ...meta,
+  id,
+  date: '2026-12-19',
+  amountCents,
+  allowanceId,
+  periodId: 'pay-2026-12-18',
+  note: '',
+  enteredBy: 'story',
+  miniBudgetLineId: null,
+  merchant: 'Target',
+  splitId: 'split',
+});
+/** Opening one part of a split purchase shows every part. */
+export const EditSplitPurchase: Story = {
+  args: { purchase: splitPart('s1', 6000, 'Groceries') },
+  beforeEach: () => {
+    seedAllowances();
+    usePurchasesStore.setState({
+      byId: {
+        s1: splitPart('s1', 6000, 'Groceries'),
+        s2: splitPart('s2', 4000, 'Household needs'),
+      },
+    });
   },
 };
 export const FloatingButton: Story = { render: () => <AddPurchaseButton today="2026-12-20" /> };

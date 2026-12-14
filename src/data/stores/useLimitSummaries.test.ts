@@ -52,6 +52,7 @@ describe('useLimitSummaries', () => {
           enteredBy: 'nate@example.com',
           miniBudgetLineId: null,
           merchant: '',
+          splitId: null,
         },
       },
     });

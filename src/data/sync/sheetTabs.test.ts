@@ -136,6 +136,7 @@ describe('describeField', () => {
       enteredBy: 'nate@example.com',
       miniBudgetLineId: null,
       merchant: '',
+      splitId: null,
     };
 
     it('writes the allowance name and its category name', () => {

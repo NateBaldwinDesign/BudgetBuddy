@@ -25,6 +25,7 @@ const purchase = (id: string, extra: Partial<Purchase>): Purchase => ({
   enteredBy: '',
   miniBudgetLineId: null,
   merchant: '',
+  splitId: null,
   ...extra,
 });
 const occurrence = (id: string, extra: Partial<BillOccurrence>): BillOccurrence => ({
@@ -125,6 +126,19 @@ describe('BankCheckPage', () => {
       ).getByText('Hardware Store'),
     ).toBeInTheDocument();
     expect(screen.getByText('2 matched')).toBeInTheDocument();
+  });
+
+  it('matches a split purchase by its total', async () => {
+    usePurchasesStore.setState({
+      byId: {
+        food: purchase('food', { date: '2026-12-07', amountCents: 4000, splitId: 'split' }),
+        gift: purchase('gift', { date: '2026-12-07', amountCents: 2125, splitId: 'split' }),
+      },
+    });
+    const { container } = render(<BankCheckPage />);
+    await chooseFile(container, csv('DEBIT,12/07/2026,GROCERY MART,-61.25,DEBIT_CARD,838.75,,'));
+    expect(screen.getByText('1 matched')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /not in the app/ })).not.toBeInTheDocument();
   });
 
   it('adds a bank-only charge as a purchase, filled in from the bank', async () => {

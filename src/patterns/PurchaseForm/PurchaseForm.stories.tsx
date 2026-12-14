@@ -78,3 +78,22 @@ export const EditingMiniBudgetPurchase: Story = {
     onDelete: fn(),
   },
 };
+/** One purchase split across an allowance and a mini budget line; the last part gets what's left. */
+export const SplitPurchase: Story = {
+  args: {
+    miniBudgets: [christmas],
+    initialValues: {
+      amountCents: 10000,
+      allowanceId: null,
+      date: '2026-12-19',
+      merchant: 'Target',
+      note: '',
+      splitParts: [
+        { amountCents: 6000, allowanceId: 'groceries' },
+        { amountCents: 3000, allowanceId: 'xmas', miniBudgetLineId: 'ava-dad' },
+        { amountCents: 1000, allowanceId: null },
+      ],
+    },
+    onDelete: fn(),
+  },
+};

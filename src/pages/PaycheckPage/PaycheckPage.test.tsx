@@ -122,6 +122,7 @@ describe('PaycheckPage', () => {
           enteredBy: '',
           miniBudgetLineId: null,
           merchant: '',
+          splitId: null,
         },
       },
     });

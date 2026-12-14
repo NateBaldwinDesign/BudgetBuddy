@@ -12,6 +12,7 @@ import { useLimitSummaries, useWarningLevels } from '../../data/stores/useLimitS
 import { getLimitStatus } from '../../functions/getLimitStatus';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
+import { groupSplitPurchases } from '../../functions/groupSplitPurchases';
 import type { PlainDate } from '../../functions/plainDate';
 import { PeriodLimitSheet, type LimitSheetAllowance } from '../PeriodLimitSheet';
 import { useMonthlyPlan } from '../../data/stores/monthlyPlan';
@@ -133,15 +134,19 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
           <EmptyState title="No purchases in this pay period" message="Tap Purchase to log one." />
         ) : (
           <ul className="spending-tab__list">
-            {purchases.map((purchase) => (
-              <ListRow
-                key={purchase.id}
-                title={purchase.merchant || purchase.note || nameOf(purchase.allowanceId)}
-                subtitle={describePurchase(purchase, nameOf(purchase.allowanceId))}
-                end={formatMoney(purchase.amountCents)}
-                onPress={() => setEditingId(purchase.id)}
-              />
-            ))}
+            {groupSplitPurchases(purchases).map(({ purchase, totalCents, partIds }) => {
+              const label =
+                partIds.length > 1 ? `Split ${partIds.length} ways` : nameOf(purchase.allowanceId);
+              return (
+                <ListRow
+                  key={purchase.id}
+                  title={purchase.merchant || purchase.note || label}
+                  subtitle={describePurchase(purchase, label)}
+                  end={formatMoney(totalCents)}
+                  onPress={() => setEditingId(purchase.id)}
+                />
+              );
+            })}
           </ul>
         )}
       </section>

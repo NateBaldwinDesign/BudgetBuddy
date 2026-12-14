@@ -9,7 +9,7 @@ import {
   useMiniBudgetLinesStore,
   usePurchasesStore,
 } from '../../data/stores/entityStores';
-import { removePurchase, savePurchase } from '../../data/stores/spendingActions';
+import { removePurchase, savePurchase, saveSplitPurchase } from '../../data/stores/spendingActions';
 import { listMerchants } from '../../functions/listMerchants';
 import type { PlainDate } from '../../functions/plainDate';
 import { sortAllowancesByUse } from '../../functions/sortAllowancesByUse';
@@ -36,34 +36,43 @@ export function PurchaseSheet({ isOpen, purchase, draft, today, onClose }: Purch
   const allAllowances = useAllowancesStore(useShallow((state) => Object.values(state.byId)));
   const groups = useMiniBudgetGroupsStore(useShallow((state) => Object.values(state.byId)));
   const lines = useMiniBudgetLinesStore(useShallow((state) => Object.values(state.byId)));
-  const miniBudgets = useMemo<PurchaseFormMiniBudget[]>(
+  // Every part of the purchase being edited (just the one when it isn't split).
+  const parts = useMemo(
     () =>
-      allAllowances
-        .filter(
-          (allowance) =>
-            allowance.kind === 'miniBudget' &&
-            !allowance.deleted &&
-            (!allowance.archived || allowance.id === purchase?.allowanceId),
-        )
-        .map((budget) => {
-          const budgetGroups = groups
-            .filter((group) => group.allowanceId === budget.id && !group.deleted)
-            .sort((a, b) => a.sortOrder - b.sortOrder);
-          return {
-            id: budget.id,
-            name: budget.name,
-            startDate: budget.startDate,
-            endDate: budget.endDate,
-            lines: budgetGroups.flatMap((group) =>
-              lines
-                .filter((line) => line.groupId === group.id && !line.deleted)
-                .sort((a, b) => a.sortOrder - b.sortOrder)
-                .map((line) => ({ id: line.id, label: `${group.name} · ${line.name}` })),
-            ),
-          };
-        }),
-    [allAllowances, groups, lines, purchase?.allowanceId],
+      purchase?.splitId
+        ? purchases.filter((part) => part.splitId === purchase.splitId && !part.deleted)
+        : purchase
+          ? [purchase]
+          : [],
+    [purchase, purchases],
   );
+  const miniBudgets = useMemo<PurchaseFormMiniBudget[]>(() => {
+    const usedAllowanceIds = new Set(parts.map((part) => part.allowanceId));
+    return allAllowances
+      .filter(
+        (allowance) =>
+          allowance.kind === 'miniBudget' &&
+          !allowance.deleted &&
+          (!allowance.archived || usedAllowanceIds.has(allowance.id)),
+      )
+      .map((budget) => {
+        const budgetGroups = groups
+          .filter((group) => group.allowanceId === budget.id && !group.deleted)
+          .sort((a, b) => a.sortOrder - b.sortOrder);
+        return {
+          id: budget.id,
+          name: budget.name,
+          startDate: budget.startDate,
+          endDate: budget.endDate,
+          lines: budgetGroups.flatMap((group) =>
+            lines
+              .filter((line) => line.groupId === group.id && !line.deleted)
+              .sort((a, b) => a.sortOrder - b.sortOrder)
+              .map((line) => ({ id: line.id, label: `${group.name} · ${line.name}` })),
+          ),
+        };
+      });
+  }, [allAllowances, groups, lines, parts]);
   const ordered = useMemo(
     () =>
       sortAllowancesByUse(
@@ -80,14 +89,26 @@ export function PurchaseSheet({ isOpen, purchase, draft, today, onClose }: Purch
     onClose();
   };
 
-  const handleSubmit = async (values: PurchaseFormValues) => {
-    const result = await savePurchase({ id: purchase?.id, ...values });
+  const isMiniBudget = (allowanceId: string | null) =>
+    miniBudgets.some((budget) => budget.id === allowanceId);
+
+  const handleSubmit = async ({ splitParts, ...values }: PurchaseFormValues) => {
+    const result =
+      splitParts || purchase?.splitId
+        ? await saveSplitPurchase({
+            ids: parts.map((part) => part.id),
+            parts: splitParts ?? [values],
+            date: values.date,
+            merchant: values.merchant,
+            note: values.note,
+          })
+        : await savePurchase({ id: purchase?.id, ...values });
     setProblem(result);
     if (!result) close();
   };
 
-  const handleDelete = async (id: string) => {
-    await removePurchase(id);
+  const handleDelete = async () => {
+    for (const part of parts) await removePurchase(part.id);
     close();
   };
 
@@ -112,16 +133,26 @@ export function PurchaseSheet({ isOpen, purchase, draft, today, onClose }: Purch
         {...(!purchase && draft && { initialValues: draft })}
         {...(purchase && {
           initialValues: {
-            amountCents: purchase.amountCents,
-            allowanceId: purchase.allowanceId,
-            ...(miniBudgets.some((budget) => budget.id === purchase.allowanceId) && {
-              miniBudgetLineId: purchase.miniBudgetLineId,
-            }),
+            amountCents: parts.reduce((sum, part) => sum + part.amountCents, 0),
+            allowanceId: parts.length > 1 ? null : purchase.allowanceId,
+            ...(parts.length > 1
+              ? {
+                  splitParts: parts.map((part) => ({
+                    amountCents: part.amountCents,
+                    allowanceId: part.allowanceId,
+                    ...(isMiniBudget(part.allowanceId) && {
+                      miniBudgetLineId: part.miniBudgetLineId,
+                    }),
+                  })),
+                }
+              : isMiniBudget(purchase.allowanceId) && {
+                  miniBudgetLineId: purchase.miniBudgetLineId,
+                }),
             date: purchase.date,
             merchant: purchase.merchant,
             note: purchase.note,
           },
-          onDelete: () => void handleDelete(purchase.id),
+          onDelete: () => void handleDelete(),
         })}
         onSubmit={(values) => void handleSubmit(values)}
         onCancel={close}
