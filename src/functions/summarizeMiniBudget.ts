@@ -122,3 +122,13 @@ export function isMiniBudgetOpen(
   if (budget.endDate && comparePlainDates(date, budget.endDate) > 0) return false;
   return true;
 }
+
+/** Whether any day of a paycheck falls in a mini budget's spending window. */
+export function doesMiniBudgetOverlap(
+  budget: Pick<Allowance, 'startDate' | 'endDate'>,
+  period: { startDate: PlainDate; endDate: PlainDate },
+): boolean {
+  if (budget.startDate && comparePlainDates(period.endDate, budget.startDate) < 0) return false;
+  if (budget.endDate && comparePlainDates(period.startDate, budget.endDate) > 0) return false;
+  return true;
+}

@@ -42,6 +42,7 @@ describe('summarizePeriod', () => {
       overagesCents: 16300,
       nonBudgetSpendingCents: 4500,
       savingsCents: 0,
+      setAsideCents: 0,
       leftInPaycheckCents: 129200,
       payoffCents: 0,
       leftIfPaidOffCents: 129200,
@@ -53,6 +54,13 @@ describe('summarizePeriod', () => {
       input({ income: [paycheck(320000)], occurrences: [bill(120000)], savingsCents: 20000 }),
     );
     expect(totals).toMatchObject({ savingsCents: 20000, leftInPaycheckCents: 180000 });
+  });
+
+  it('takes money set aside for mini budgets out of what’s left', () => {
+    const totals = summarizePeriod(
+      input({ income: [paycheck(320000)], occurrences: [bill(120000)], setAsideCents: 20000 }),
+    );
+    expect(totals).toMatchObject({ setAsideCents: 20000, leftInPaycheckCents: 180000 });
   });
 
   it('counts all money in, received or not, and notes what hasn’t arrived', () => {

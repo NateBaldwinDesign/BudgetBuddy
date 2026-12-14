@@ -12,29 +12,36 @@ import { StatCard } from '../../components/StatCard';
 import { StatusBanner } from '../../components/StatusBanner';
 import { TextField } from '../../components/TextField';
 import { toastQueue } from '../../components/Toast/toastQueue';
-import type { Allowance } from '../../data/schemas';
+import type { Allowance, MiniBudgetFunding as MiniBudgetFundingRow } from '../../data/schemas';
 import {
   useAllowancesStore,
   useMiniBudgetFundingStore,
   useMiniBudgetGroupsStore,
   useMiniBudgetLinesStore,
+  usePayPeriodsStore,
   usePurchasesStore,
+  useSavingsGoalsStore,
 } from '../../data/stores/entityStores';
 import {
   addMiniBudgetGroup,
   addMiniBudgetLine,
+  removeMiniBudgetFunding,
   removeMiniBudgetGroup,
   removeMiniBudgetLine,
   renameMiniBudgetGroup,
   saveMiniBudgetLine,
+  setPaycheckFunding,
   setPlannedAmounts,
+  setSavingsFunding,
 } from '../../data/stores/miniBudgetActions';
 import { describeMiniBudgetWindow } from '../../functions/describeMiniBudgetWindow';
 import { formatMoney } from '../../functions/formatMoney';
+import { formatShortDate } from '../../functions/formatShortDate';
 import { fillToTotal, makeGroupEven, rescaleGroup } from '../../functions/planMiniBudgetLines';
-import { comparePlainDates } from '../../functions/plainDate';
+import { comparePlainDates, todayPlainDate } from '../../functions/plainDate';
 import { summarizeMiniBudget } from '../../functions/summarizeMiniBudget';
 import { useDraftValue } from '../../functions/useDraftValue';
+import { MiniBudgetFunding, type FundingRow } from '../../patterns/MiniBudgetFunding';
 import { MiniBudgetGroup } from '../../patterns/MiniBudgetGroup';
 import './MiniBudgetPage.css';
 
@@ -48,6 +55,7 @@ const SPLIT_OPTIONS = [
 ] as const;
 
 const UNDO_TIMEOUT_MS = 8000;
+const MAX_PAYCHECK_CHOICES = 12;
 
 /** Plans many planned amounts at once, then offers to put the old ones back. */
 async function applyWithUndo(plan: ReadonlyMap<string, number>, message: string) {
@@ -67,6 +75,45 @@ function useMiniBudgetRows(id: string) {
   const funding = useMiniBudgetFundingStore(useShallow((state) => forBudget(state.byId)));
   const purchases = usePurchasesStore(useShallow((state) => forBudget(state.byId)));
   return { groups, lines, funding, purchases };
+}
+
+/** Money in from paychecks and savings goals, with the choices for adding more. */
+function useFundingChoices(budget: Allowance, funding: readonly MiniBudgetFundingRow[]) {
+  const periodsById = usePayPeriodsStore((state) => state.byId);
+  const goalsById = useSavingsGoalsStore((state) => state.byId);
+  return useMemo(() => {
+    const paycheckLabel = (id: string | null) => {
+      const period = id ? periodsById[id] : undefined;
+      return period ? `${formatShortDate(period.startDate)} paycheck` : 'A paycheck';
+    };
+    const goalName = (id: string | null) => (id ? goalsById[id]?.name : undefined) ?? 'savings';
+    const rows: FundingRow[] = funding.map((row) => ({
+      id: row.id,
+      source: row.source,
+      sourceId: (row.source === 'paycheck' ? row.periodId : row.goalId) ?? '',
+      label:
+        row.source === 'paycheck' ? paycheckLabel(row.periodId) : `From ${goalName(row.goalId)}`,
+      cents: row.amountCents,
+    }));
+    const { endDate } = budget;
+    const paychecks = Object.values(periodsById)
+      .filter(
+        (period) =>
+          !period.deleted &&
+          (endDate === null || comparePlainDates(period.startDate, endDate) <= 0),
+      )
+      .sort((a, b) => comparePlainDates(b.startDate, a.startDate))
+      .slice(0, MAX_PAYCHECK_CHOICES)
+      .map((period) => ({ value: period.id, label: paycheckLabel(period.id) }));
+    const goals = Object.values(goalsById)
+      .filter((goal) => !goal.deleted)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((goal) => ({
+        value: goal.id,
+        label: `${goal.name} (${formatMoney(goal.balanceCents)} saved)`,
+      }));
+    return { rows, paychecks, goals };
+  }, [budget, funding, periodsById, goalsById]);
 }
 
 /** A mini budget (like Christmas gifts) on its own page: money in, groups, lines, and spending. */
@@ -102,6 +149,7 @@ function MiniBudgetEditor({ budget, backLink }: { budget: Allowance; backLink: R
     () => summarizeMiniBudget({ budget, funding, groups, lines, purchases }),
     [budget, funding, groups, lines, purchases],
   );
+  const fundingChoices = useFundingChoices(budget, funding);
   const { save } = useAllowancesStore.getState();
   const [otherMoney, setOtherMoney] = useDraftValue<number | null>(budget.otherMoneyCents);
   const [isAddingGroup, setIsAddingGroup] = useState(false);
@@ -129,6 +177,14 @@ function MiniBudgetEditor({ budget, backLink }: { budget: Allowance; backLink: R
 
       <section className="mini-budget-page__section" aria-labelledby="mini-budget-money">
         <h2 id="mini-budget-money">Money</h2>
+        <MiniBudgetFunding
+          {...fundingChoices}
+          onSave={({ source, sourceId, cents }) => {
+            if (source === 'paycheck') void setPaycheckFunding(budget.id, sourceId, cents);
+            else void setSavingsFunding(budget.id, sourceId, cents, todayPlainDate());
+          }}
+          onRemove={(id) => void removeMiniBudgetFunding(id)}
+        />
         <MoneyField
           label="Other money"
           valueCents={otherMoney}

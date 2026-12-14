@@ -10,6 +10,7 @@
 }
 
 .limit-card .progress-meter,
+.limit-card__note,
 .limit-card__status {
   grid-column: 1 / -1;
 }
@@ -20,6 +21,11 @@
 
 .limit-card__amounts {
   font-variant-numeric: tabular-nums;
+}
+
+.limit-card__note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .limit-card__status {

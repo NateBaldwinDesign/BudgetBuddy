@@ -56,6 +56,7 @@ export function PeriodSummary({
   if (carryover) rows.push([CARRYOVER_LABEL, totals.carryoverCents]);
   rows.push(['Bills', -totals.billsCents], ['Allowances', -totals.allowancesCents]);
   if (totals.savingsCents > 0) rows.push(['Savings', -totals.savingsCents]);
+  if (totals.setAsideCents > 0) rows.push(['Set aside', -totals.setAsideCents]);
   if (totals.overagesCents > 0) rows.push(['Overages', -totals.overagesCents]);
   if (totals.nonBudgetSpendingCents > 0)
     rows.push(['Non-budget spending', -totals.nonBudgetSpendingCents]);

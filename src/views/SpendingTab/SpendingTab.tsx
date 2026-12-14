@@ -6,7 +6,9 @@ import { EmptyState } from '../../components/EmptyState';
 import { LimitCard } from '../../components/LimitCard';
 import { ListRow } from '../../components/ListRow';
 import { useAllowances, usePurchasesStore } from '../../data/stores/entityStores';
-import { useLimitSummaries } from '../../data/stores/useLimitSummaries';
+import { useMiniBudgetCards } from '../../data/stores/miniBudgetCards';
+import { useLimitSummaries, useWarningLevels } from '../../data/stores/useLimitSummaries';
+import { getLimitStatus } from '../../functions/getLimitStatus';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatShortDate } from '../../functions/formatShortDate';
 import type { PlainDate } from '../../functions/plainDate';
@@ -30,6 +32,8 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
   const allowances = useAllowances();
   const allPurchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
   const summaries = useLimitSummaries(periodId);
+  const miniBudgets = useMiniBudgetCards(periodId);
+  const levels = useWarningLevels();
   const [editingId, setEditingId] = useState<string | null>(null);
   const plan = useMonthlyPlan();
   const [limitAllowance, setLimitAllowance] = useState<LimitSheetAllowance | null>(null);
@@ -83,6 +87,28 @@ export function SpendingTab({ periodId, periodLabel, today }: SpendingTabProps) 
           </ul>
         )}
       </section>
+      {miniBudgets.length > 0 && (
+        <section className="spending-tab__section" aria-labelledby="mini-budgets-heading">
+          <h2 id="mini-budgets-heading">Mini budgets</h2>
+          <ul className="spending-tab__cards">
+            {miniBudgets.map(({ allowanceId, name, summary }) => (
+              <LimitCard
+                key={allowanceId}
+                summary={{
+                  allowanceId,
+                  allowanceName: name,
+                  limitCents: summary.totalCents,
+                  usedCents: summary.spentCents,
+                }}
+                status={getLimitStatus(summary.spentCents, summary.totalCents, levels)}
+                note={`Mini budget · ${formatMoney(summary.plannedCents)} planned`}
+                pressLabel={`Open ${name}`}
+                onPress={() => navigate(`/allowances/${allowanceId}`)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="spending-tab__section" aria-labelledby="purchases-heading">
         <div className="spending-tab__heading-row">
           <h2 id="purchases-heading">Purchases</h2>

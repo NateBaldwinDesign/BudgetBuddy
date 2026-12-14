@@ -2,9 +2,12 @@ import { createId } from '../../functions/createId';
 import type { PlainDate } from '../../functions/plainDate';
 import {
   useAllowancesStore,
+  useMiniBudgetFundingStore,
   useMiniBudgetGroupsStore,
   useMiniBudgetLinesStore,
   usePurchasesStore,
+  useSavingsActivityStore,
+  useSavingsGoalsStore,
 } from './entityStores';
 
 export interface NewMiniBudget {
@@ -111,4 +114,86 @@ export async function removeMiniBudgetGroup(id: string): Promise<void> {
   await moveLinePurchasesToNotPlanned(lineIds);
   for (const lineId of lineIds) await lines.remove(lineId);
   await useMiniBudgetGroupsStore.getState().remove(id);
+}
+
+/** Predictable ids so the same paycheck or goal funds a mini budget once (no duplicates). */
+export const paycheckFundingId = (allowanceId: string, periodId: string) =>
+  `fund_${allowanceId}_${periodId}`;
+export const savingsFundingId = (allowanceId: string, goalId: string) =>
+  `fund_${allowanceId}_${goalId}`;
+
+/** Sets how much one paycheck puts into a mini budget. Returns the funding row's id. */
+export async function setPaycheckFunding(
+  allowanceId: string,
+  periodId: string,
+  amountCents: number,
+): Promise<string> {
+  const id = paycheckFundingId(allowanceId, periodId);
+  await useMiniBudgetFundingStore.getState().save({
+    id,
+    allowanceId,
+    source: 'paycheck',
+    periodId,
+    goalId: null,
+    amountCents,
+    deleted: false,
+  });
+  return id;
+}
+
+/**
+ * Sets how much a mini budget pulls from a savings goal. The pull is also a withdrawal in the
+ * goal's activity (same id); the goal's balance moves by the difference. Returns null when the
+ * goal doesn't exist.
+ */
+export async function setSavingsFunding(
+  allowanceId: string,
+  goalId: string,
+  amountCents: number,
+  today: PlainDate,
+): Promise<string | null> {
+  const goal = useSavingsGoalsStore.getState().byId[goalId];
+  if (!goal || goal.deleted) return null;
+  const id = savingsFundingId(allowanceId, goalId);
+  const existing = useSavingsActivityStore.getState().byId[id];
+  const previousCents = existing && !existing.deleted ? -existing.amountCents : 0;
+  const name = useAllowancesStore.getState().byId[allowanceId]?.name ?? 'a mini budget';
+  await useMiniBudgetFundingStore.getState().save({
+    id,
+    allowanceId,
+    source: 'savings',
+    periodId: null,
+    goalId,
+    amountCents,
+    deleted: false,
+  });
+  await useSavingsActivityStore.getState().save({
+    id,
+    goalId,
+    amountCents: -amountCents,
+    date: today,
+    note: `For ${name}`,
+    periodId: null,
+    deleted: false,
+  });
+  await useSavingsGoalsStore
+    .getState()
+    .save({ ...goal, balanceCents: goal.balanceCents - amountCents + previousCents });
+  return id;
+}
+
+/** Removes money in. Money pulled from savings goes back into the goal. */
+export async function removeMiniBudgetFunding(id: string): Promise<void> {
+  const row = useMiniBudgetFundingStore.getState().byId[id];
+  if (!row || row.deleted) return;
+  await useMiniBudgetFundingStore.getState().remove(id);
+  if (row.source !== 'savings') return;
+  const activity = useSavingsActivityStore.getState().byId[id];
+  if (!activity || activity.deleted) return;
+  await useSavingsActivityStore.getState().remove(id);
+  const goal = row.goalId ? useSavingsGoalsStore.getState().byId[row.goalId] : undefined;
+  if (!goal || goal.deleted) return;
+  await useSavingsGoalsStore
+    .getState()
+    .save({ ...goal, balanceCents: goal.balanceCents - activity.amountCents });
 }

@@ -1,16 +1,22 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   useAllowancesStore,
+  useMiniBudgetFundingStore,
   useMiniBudgetGroupsStore,
   useMiniBudgetLinesStore,
   usePurchasesStore,
+  useSavingsActivityStore,
+  useSavingsGoalsStore,
 } from './entityStores';
 import {
   addMiniBudgetGroup,
   addMiniBudgetLine,
   createMiniBudget,
+  removeMiniBudgetFunding,
   removeMiniBudgetGroup,
   removeMiniBudgetLine,
+  setPaycheckFunding,
+  setSavingsFunding,
   saveMiniBudgetLine,
   setPlannedAmounts,
 } from './miniBudgetActions';
@@ -23,6 +29,9 @@ beforeEach(() => {
   useMiniBudgetGroupsStore.setState({ byId: {} });
   useMiniBudgetLinesStore.setState({ byId: {} });
   usePurchasesStore.setState({ byId: {} });
+  useMiniBudgetFundingStore.setState({ byId: {} });
+  useSavingsActivityStore.setState({ byId: {} });
+  useSavingsGoalsStore.setState({ byId: {} });
 });
 
 const newBudget = () =>
@@ -112,5 +121,79 @@ describe('mini budgets', () => {
     expect(line(mom)?.deleted).toBe(false);
     expect(usePurchasesStore.getState().byId['p-1']?.miniBudgetLineId).toBeNull();
     expect(usePurchasesStore.getState().byId['p-2']?.miniBudgetLineId).toBe(mom);
+  });
+});
+
+describe('mini budget money in', () => {
+  const funding = (id: string) => useMiniBudgetFundingStore.getState().byId[id];
+  const goal = () => useSavingsGoalsStore.getState().byId.g1;
+  const addGoal = () =>
+    useSavingsGoalsStore.getState().save({ id: 'g1', name: 'Christmas fund', balanceCents: 50000 });
+
+  it('sets money from a paycheck, and setting it again changes the amount', async () => {
+    const id = await newBudget();
+    const fundingId = await setPaycheckFunding(id, 'p1', 20000);
+    expect(funding(fundingId)).toMatchObject({
+      allowanceId: id,
+      source: 'paycheck',
+      periodId: 'p1',
+      goalId: null,
+      amountCents: 20000,
+    });
+    expect(await setPaycheckFunding(id, 'p1', 25000)).toBe(fundingId);
+    expect(funding(fundingId)?.amountCents).toBe(25000);
+  });
+
+  it('pulls money from savings as a withdrawal, lowering the goal balance', async () => {
+    const id = await newBudget();
+    await addGoal();
+    const fundingId = (await setSavingsFunding(id, 'g1', 30000, '2026-12-01')) ?? '';
+    expect(funding(fundingId)).toMatchObject({
+      source: 'savings',
+      goalId: 'g1',
+      amountCents: 30000,
+    });
+    expect(useSavingsActivityStore.getState().byId[fundingId]).toMatchObject({
+      goalId: 'g1',
+      amountCents: -30000,
+      date: '2026-12-01',
+      note: 'For Christmas',
+      periodId: null,
+    });
+    expect(goal()?.balanceCents).toBe(20000);
+  });
+
+  it('changing a savings pull moves the goal balance by the difference only', async () => {
+    const id = await newBudget();
+    await addGoal();
+    await setSavingsFunding(id, 'g1', 30000, '2026-12-01');
+    await setSavingsFunding(id, 'g1', 10000, '2026-12-02');
+    expect(goal()?.balanceCents).toBe(40000);
+  });
+
+  it('removing a savings pull puts the money back in the goal', async () => {
+    const id = await newBudget();
+    await addGoal();
+    const fundingId = (await setSavingsFunding(id, 'g1', 30000, '2026-12-01')) ?? '';
+    await removeMiniBudgetFunding(fundingId);
+    expect(funding(fundingId)?.deleted).toBe(true);
+    expect(useSavingsActivityStore.getState().byId[fundingId]?.deleted).toBe(true);
+    expect(goal()?.balanceCents).toBe(50000);
+  });
+
+  it('removes paycheck money without touching savings', async () => {
+    const id = await newBudget();
+    await addGoal();
+    const fundingId = await setPaycheckFunding(id, 'p1', 20000);
+    await removeMiniBudgetFunding(fundingId);
+    expect(funding(fundingId)?.deleted).toBe(true);
+    expect(goal()?.balanceCents).toBe(50000);
+  });
+
+  it('pulls nothing from a goal that does not exist', async () => {
+    const id = await newBudget();
+    const fundingId = await setSavingsFunding(id, 'missing', 30000, '2026-12-01');
+    expect(fundingId).toBeNull();
+    expect(Object.keys(useMiniBudgetFundingStore.getState().byId)).toHaveLength(0);
   });
 });

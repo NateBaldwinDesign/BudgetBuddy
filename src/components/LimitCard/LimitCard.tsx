@@ -14,6 +14,8 @@ export interface LimitCardProps {
   onPress?: () => void;
   /** Accessible name of the tap action. Defaults to "Change {category} for this paycheck". */
   pressLabel?: string;
+  /** Extra line under the name, e.g. "Mini budget · $800.00 planned". */
+  note?: string;
 }
 
 const STATUS_TEXT: Record<LimitStatus, { label: string; Icon: typeof Info }> = {
@@ -24,11 +26,12 @@ const STATUS_TEXT: Record<LimitStatus, { label: string; Icon: typeof Info }> = {
 };
 
 /** One category's spending this pay period against its limit, with color, icon, and words. */
-export function LimitCard({ summary, status, onPress, pressLabel }: LimitCardProps) {
+export function LimitCard({ summary, status, onPress, pressLabel, note }: LimitCardProps) {
   const { allowanceName, usedCents, limitCents, monthLabel } = summary;
   const title = monthLabel ? `${allowanceName} · ${monthLabel}` : allowanceName;
   const leftWhen = monthLabel ? ' this month' : '';
   const pressable = onPress ? ' limit-card--pressable' : '';
+  const noteLine = note && <span className="limit-card__note">{note}</span>;
   const press = onPress && (
     <Button
       className="limit-card__press"
@@ -43,6 +46,7 @@ export function LimitCard({ summary, status, onPress, pressLabel }: LimitCardPro
         {press}
         <span className="limit-card__name">{title}</span>
         <span className="limit-card__amounts">{formatMoney(usedCents)} spent</span>
+        {noteLine}
         <span className="limit-card__status">No limit set</span>
       </li>
     );
@@ -57,6 +61,7 @@ export function LimitCard({ summary, status, onPress, pressLabel }: LimitCardPro
       {press}
       <span className="limit-card__name">{title}</span>
       <span className="limit-card__amounts">{valueLabel}</span>
+      {noteLine}
       <ProgressMeter
         label={allowanceName}
         isLabelHidden

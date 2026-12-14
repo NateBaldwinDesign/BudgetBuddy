@@ -3,6 +3,9 @@ import type { PayPeriod, Purchase, SpendingLimit } from '../../data/schemas';
 import {
   useAllowancesStore,
   useIncomeEntriesStore,
+  useMiniBudgetFundingStore,
+  useMiniBudgetGroupsStore,
+  useMiniBudgetLinesStore,
   usePayPeriodsStore,
   usePurchasesStore,
   useSpendingLimitsStore,
@@ -96,6 +99,9 @@ const setUp = (withData: boolean, incomeCents = 200000) => {
   });
   usePurchasesStore.setState({ byId: withData ? { a: purchase } : {} });
   useIncomeEntriesStore.setState({ byId: { pay: paycheck(incomeCents) } });
+  useMiniBudgetFundingStore.setState({ byId: {} });
+  useMiniBudgetGroupsStore.setState({ byId: {} });
+  useMiniBudgetLinesStore.setState({ byId: {} });
 };
 
 const storyMeta = {
@@ -110,3 +116,60 @@ export const WithSpending: Story = { beforeEach: () => setUp(true) };
 export const Empty: Story = { beforeEach: () => setUp(false) };
 /** Bills and allowances add up to more than the paycheck, so fun money is suggested for trimming. */
 export const ShortPaycheck: Story = { beforeEach: () => setUp(true, 50000) };
+
+/** A Christmas mini budget is open during this paycheck, so it gets its own card. */
+export const WithMiniBudget: Story = {
+  beforeEach: () => {
+    setUp(true);
+    const allowances = useAllowancesStore.getState().byId;
+    useAllowancesStore.setState({
+      byId: {
+        ...allowances,
+        xmas: {
+          ...meta,
+          id: 'xmas',
+          name: 'Christmas',
+          categoryId: null,
+          flexible: false,
+          frequency: 'paycheck',
+          monthPaycheck: 'split',
+          kind: 'miniBudget',
+          startDate: '2026-12-01',
+          endDate: '2026-12-24',
+          otherMoneyCents: 20000,
+          splitMode: 'dollars',
+          archived: false,
+        },
+      },
+    });
+    useMiniBudgetFundingStore.setState({
+      byId: {
+        f1: {
+          ...meta,
+          id: 'f1',
+          allowanceId: 'xmas',
+          source: 'paycheck',
+          periodId: period.id,
+          goalId: null,
+          amountCents: 30000,
+        },
+      },
+    });
+    useMiniBudgetGroupsStore.setState({
+      byId: { kids: { ...meta, id: 'kids', allowanceId: 'xmas', name: 'Kids', sortOrder: 0 } },
+    });
+    useMiniBudgetLinesStore.setState({
+      byId: {
+        ava: {
+          ...meta,
+          id: 'ava',
+          allowanceId: 'xmas',
+          groupId: 'kids',
+          name: 'Ava',
+          plannedCents: 40000,
+          sortOrder: 0,
+        },
+      },
+    });
+  },
+};

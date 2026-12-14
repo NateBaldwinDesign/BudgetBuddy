@@ -10,7 +10,9 @@ import {
   useMiniBudgetFundingStore,
   useMiniBudgetGroupsStore,
   useMiniBudgetLinesStore,
+  usePayPeriodsStore,
   usePurchasesStore,
+  useSavingsGoalsStore,
 } from '../../data/stores/entityStores';
 import { MiniBudgetPage } from './MiniBudgetPage';
 
@@ -22,6 +24,9 @@ const actions = vi.hoisted(() => ({
   setPlannedAmounts: vi.fn(() => Promise.resolve(new Map([['ava', 10000]]))),
   removeMiniBudgetLine: vi.fn(),
   removeMiniBudgetGroup: vi.fn(),
+  setPaycheckFunding: vi.fn(),
+  setSavingsFunding: vi.fn(),
+  removeMiniBudgetFunding: vi.fn(),
 }));
 vi.mock('../../data/stores/miniBudgetActions', () => actions);
 
@@ -108,6 +113,16 @@ describe('MiniBudgetPage', () => {
     });
     useMiniBudgetFundingStore.setState({ byId: {} });
     usePurchasesStore.setState({ byId: { p1: purchase('p1', 4500, 'ava') } });
+    usePayPeriodsStore.setState({
+      byId: {
+        p1: { ...meta, id: 'p1', startDate: '2026-12-04', endDate: '2026-12-17' },
+        p2: { ...meta, id: 'p2', startDate: '2026-12-18', endDate: '2026-12-31' },
+        p3: { ...meta, id: 'p3', startDate: '2027-01-01', endDate: '2027-01-14' },
+      },
+    } as never);
+    useSavingsGoalsStore.setState({
+      byId: { g1: { ...meta, id: 'g1', name: 'Christmas fund', balanceCents: 50000 } },
+    } as never);
   });
 
   it('says when it is loading, and when it can’t be found', () => {
@@ -142,6 +157,65 @@ describe('MiniBudgetPage', () => {
     await user.type(field, '50000');
     await user.tab();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ otherMoneyCents: 50000 }));
+  });
+
+  it('lists money in from paychecks and savings', () => {
+    useMiniBudgetFundingStore.setState({
+      byId: {
+        f1: {
+          ...meta,
+          id: 'f1',
+          allowanceId: 'xmas',
+          source: 'paycheck',
+          periodId: 'p1',
+          goalId: null,
+          amountCents: 20000,
+        },
+        f2: {
+          ...meta,
+          id: 'f2',
+          allowanceId: 'xmas',
+          source: 'savings',
+          periodId: null,
+          goalId: 'g1',
+          amountCents: 30000,
+        },
+      },
+    });
+    renderPage();
+    const list = screen.getByRole('list', { name: 'Money in' });
+    expect(within(list).getByText('Dec 4 paycheck')).toBeInTheDocument();
+    expect(within(list).getByText('From Christmas fund')).toBeInTheDocument();
+  });
+
+  it('adds money from a paycheck that starts by the end of the window', async () => {
+    const { user } = renderPage();
+    await user.click(screen.getByRole('button', { name: 'Add money' }));
+    await user.click(screen.getByRole('button', { name: /Paycheck/ }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Dec 18 paycheck',
+      'Dec 4 paycheck',
+    ]);
+    await user.click(screen.getByRole('option', { name: 'Dec 18 paycheck' }));
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '20000');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(actions.setPaycheckFunding).toHaveBeenCalledWith('xmas', 'p2', 20000);
+  });
+
+  it('pulls money from a savings goal', async () => {
+    const { user } = renderPage();
+    await user.click(screen.getByRole('button', { name: 'Add money' }));
+    await user.click(screen.getByRole('radio', { name: 'Savings' }));
+    await user.click(screen.getByRole('button', { name: /Savings goal/ }));
+    await user.click(screen.getByRole('option', { name: 'Christmas fund ($500.00 saved)' }));
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '30000');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(actions.setSavingsFunding).toHaveBeenCalledWith(
+      'xmas',
+      'g1',
+      30000,
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    );
   });
 
   it('warns when more is planned than the money in', () => {

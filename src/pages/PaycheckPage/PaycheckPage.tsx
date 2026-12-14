@@ -29,6 +29,7 @@ import { CarryoverSheet } from './CarryoverSheet';
 import { PaycheckAlerts } from './PaycheckAlerts';
 import { PeriodBills } from './PeriodBills';
 import { PeriodSavings } from './PeriodSavings';
+import { PeriodSetAside } from './PeriodSetAside';
 import './PaycheckPage.css';
 
 function useIncomeForPeriod(periodId: string): IncomeEntry[] {
@@ -190,6 +191,7 @@ export function PaycheckPage() {
               <>
                 <PeriodBills periodId={periodId} periods={periods} today={today} />
                 <PeriodSavings periodId={periodId} today={today} />
+                <PeriodSetAside periodId={periodId} />
               </>
             ),
           },

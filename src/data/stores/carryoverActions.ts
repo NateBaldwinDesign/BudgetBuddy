@@ -9,6 +9,7 @@ import {
   useAllowancesStore,
   useBillOccurrencesStore,
   useSavingsActivityStore,
+  useMiniBudgetFundingStore,
   useSavingsGoalsStore,
   useIncomeEntriesStore,
   usePayPeriodsStore,
@@ -17,6 +18,7 @@ import {
 } from './entityStores';
 import { listPeriods, listVisible } from './listPeriods';
 import { getGoalSavingsForPeriod } from './goalSavings';
+import { getMiniBudgetSetAside, totalSetAside } from './miniBudgetSetAside';
 import { getMonthlyPlan } from './monthlyPlan';
 
 /** Old "Roll over" choices added the leftover as an income entry with this id prefix. */
@@ -73,6 +75,7 @@ function leftBeforeCarryover(data: Data, periodId: string, hasEnded: boolean): n
       hasEnded ? purchases : purchases.filter((purchase) => purchase.allowanceId === null),
     ),
     savingsCents: totalGoalSavings(getGoalSavingsForPeriod(periodId), hasEnded),
+    setAsideCents: totalSetAside(getMiniBudgetSetAside(periodId)),
     correctionCents: data.periodsById[periodId]?.balanceCorrectionCents ?? 0,
   }).leftInPaycheckCents;
 }
@@ -104,6 +107,7 @@ export function useCarryover(periodId: string): Carryover {
   const allowancesById = useAllowancesStore((state) => state.byId);
   const goalsById = useSavingsGoalsStore((state) => state.byId);
   const savingsById = useSavingsActivityStore((state) => state.byId);
+  const fundingById = useMiniBudgetFundingStore((state) => state.byId);
   return useMemo(
     () => getCarryovers()[periodId] ?? NO_CARRYOVER,
     // getCarryovers reads these stores directly; listing them recomputes when they change.
@@ -118,6 +122,7 @@ export function useCarryover(periodId: string): Carryover {
       allowancesById,
       goalsById,
       savingsById,
+      fundingById,
     ],
   );
 }

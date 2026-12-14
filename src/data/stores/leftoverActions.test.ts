@@ -6,6 +6,7 @@ import {
   useBillsStore,
   useIncomeEntriesStore,
   useIncomeSourcesStore,
+  useMiniBudgetFundingStore,
   usePayPeriodsStore,
   usePurchasesStore,
   useSavingsActivityStore,
@@ -16,6 +17,7 @@ import { addOneOffIncome, fillUpcoming } from './payPeriodActions';
 import { saveBill } from './billActions';
 import { savePurchase } from './spendingActions';
 import { markGoalSaved, saveSavingsGoal } from './savingsActions';
+import { createMiniBudget, setPaycheckFunding } from './miniBudgetActions';
 
 const FIRST = 'pay-2026-12-04';
 const SECOND = 'pay-2026-12-18';
@@ -37,6 +39,7 @@ beforeEach(async () => {
   usePurchasesStore.setState({ byId: {} });
   useSavingsGoalsStore.setState({ byId: {} });
   useSavingsActivityStore.setState({ byId: {} });
+  useMiniBudgetFundingStore.setState({ byId: {} });
   useSettingsStore.setState({
     byId: { anchorPayday: { ...meta, id: 'anchorPayday', value: '2026-12-04' } },
   });
@@ -105,6 +108,14 @@ describe('savings goals in the leftover', () => {
   it('a paycheck still going counts the planned amount', async () => {
     await addGoal();
     expect(getCarryovers('2026-12-10')[SECOND]?.calculatedCents).toBe(50000);
+  });
+});
+
+describe('mini budgets in the leftover', () => {
+  it('money a paycheck sets aside for a mini budget is not left over', async () => {
+    const id = await createMiniBudget({ name: 'Christmas', startDate: null, endDate: null });
+    await setPaycheckFunding(id, FIRST, 20000);
+    expect(calculateLeftover(FIRST)).toBe(60000 - 20000);
   });
 });
 

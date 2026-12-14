@@ -7,6 +7,9 @@ import type { PayPeriod, Purchase, SpendingLimit } from '../../data/schemas';
 import {
   useAllowancesStore,
   useIncomeEntriesStore,
+  useMiniBudgetFundingStore,
+  useMiniBudgetGroupsStore,
+  useMiniBudgetLinesStore,
   usePayPeriodsStore,
   usePurchasesStore,
   useSpendingLimitsStore,
@@ -91,6 +94,9 @@ describe('SpendingTab', () => {
     useSpendingLimitsStore.setState({ byId: {} });
     usePurchasesStore.setState({ byId: {} });
     useIncomeEntriesStore.setState({ byId: {} });
+    useMiniBudgetFundingStore.setState({ byId: {} });
+    useMiniBudgetGroupsStore.setState({ byId: {} });
+    useMiniBudgetLinesStore.setState({ byId: {} });
   });
 
   it('explains what to do when there are no allowances or purchases', async () => {
@@ -124,6 +130,59 @@ describe('SpendingTab', () => {
     const list = screen.getByRole('region', { name: 'Purchases' });
     expect(within(list).getByText('Parking')).toBeInTheDocument();
     expect(within(list).getByText(/Non-budget spending/)).toBeInTheDocument();
+  });
+
+  describe('mini budgets', () => {
+    const christmas = (startDate: string, endDate: string) => ({
+      ...meta,
+      id: 'xmas',
+      name: 'Christmas',
+      categoryId: null,
+      flexible: false,
+      frequency: 'paycheck' as const,
+      monthPaycheck: 'split' as const,
+      kind: 'miniBudget' as const,
+      startDate,
+      endDate,
+      otherMoneyCents: 100000,
+      splitMode: 'dollars' as const,
+      archived: false,
+    });
+
+    it('shows a card for a mini budget open during this paycheck, and opens it', async () => {
+      useAllowancesStore.setState({ byId: { xmas: christmas('2026-12-01', '2026-12-24') } });
+      useMiniBudgetGroupsStore.setState({
+        byId: { g: { ...meta, id: 'g', allowanceId: 'xmas', name: 'Kids', sortOrder: 0 } },
+      });
+      useMiniBudgetLinesStore.setState({
+        byId: {
+          l1: {
+            ...meta,
+            id: 'l1',
+            allowanceId: 'xmas',
+            groupId: 'g',
+            name: 'Ava',
+            plannedCents: 90000,
+            sortOrder: 0,
+          },
+        },
+      });
+      usePurchasesStore.setState({
+        byId: { a: { ...purchase('a', 42000, 'Toys'), allowanceId: 'xmas' } },
+      });
+      const location = renderTab();
+      const section = screen.getByRole('region', { name: 'Mini budgets' });
+      expect(within(section).getByText('42% · $420.00 of $1,000.00')).toBeInTheDocument();
+      expect(within(section).getByText('Mini budget · $900.00 planned')).toBeInTheDocument();
+      await userEvent.click(within(section).getByRole('button', { name: 'Open Christmas' }));
+      expect(location.history.at(-1)).toBe('/allowances/xmas');
+    });
+
+    it('leaves out mini budgets whose window misses this paycheck', () => {
+      useAllowancesStore.setState({ byId: { xmas: christmas('2027-01-01', '2027-01-10') } });
+      renderTab();
+      expect(screen.queryByRole('region', { name: 'Mini budgets' })).not.toBeInTheDocument();
+    });
   });
 
   it('opens a purchase to edit it', async () => {

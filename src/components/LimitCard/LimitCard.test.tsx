@@ -70,6 +70,11 @@ describe('LimitCard', () => {
     expect(onPress).toHaveBeenCalledOnce();
   });
 
+  it('shows an extra note under the name, e.g. for a mini budget', () => {
+    renderCard({ note: 'Mini budget · $800.00 planned' });
+    expect(screen.getByText('Mini budget · $800.00 planned')).toBeInTheDocument();
+  });
+
   it('is not a button without an action', () => {
     renderCard();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();

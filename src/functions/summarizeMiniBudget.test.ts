@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isMiniBudgetOpen, summarizeMiniBudget } from './summarizeMiniBudget';
+import {
+  doesMiniBudgetOverlap,
+  isMiniBudgetOpen,
+  summarizeMiniBudget,
+} from './summarizeMiniBudget';
 
 const budget = {
   id: 'xmas',
@@ -99,5 +103,26 @@ describe('isMiniBudgetOpen', () => {
 
   it('is always open when it has no dates', () => {
     expect(isMiniBudgetOpen({ startDate: null, endDate: null }, '2030-01-01')).toBe(true);
+  });
+});
+
+describe('doesMiniBudgetOverlap', () => {
+  it.each([
+    ['2026-11-13', '2026-11-26', false],
+    ['2026-11-27', '2026-12-10', true],
+    ['2026-12-11', '2026-12-24', true],
+    ['2026-12-24', '2027-01-06', true],
+    ['2026-12-25', '2027-01-07', false],
+  ])('paycheck %s – %s → %s', (startDate, endDate, expected) => {
+    expect(doesMiniBudgetOverlap(budget, { startDate, endDate })).toBe(expected);
+  });
+
+  it('an open-ended window overlaps every paycheck', () => {
+    expect(
+      doesMiniBudgetOverlap(
+        { startDate: null, endDate: null },
+        { startDate: '2030-01-01', endDate: '2030-01-14' },
+      ),
+    ).toBe(true);
   });
 });

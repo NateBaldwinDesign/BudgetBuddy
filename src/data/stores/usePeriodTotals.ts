@@ -7,6 +7,7 @@ import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
 import { useCarryover } from './carryoverActions';
 import { useGoalSavingsForPeriod } from './goalSavings';
+import { useMiniBudgetSetAside, totalSetAside } from './miniBudgetSetAside';
 import { useMonthlyPlan } from './monthlyPlan';
 import {
   useIncomeEntriesStore,
@@ -29,6 +30,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
   const { cents: carryoverCents } = useCarryover(periodId);
   const plan = useMonthlyPlan();
   const goalSavings = useGoalSavingsForPeriod(periodId);
+  const setAside = useMiniBudgetSetAside(periodId);
   const endDate = usePayPeriodsStore((state) => state.byId[periodId]?.endDate);
   const correctionCents = usePayPeriodsStore(
     (state) => state.byId[periodId]?.balanceCorrectionCents ?? 0,
@@ -53,6 +55,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
         goalSavings,
         endDate !== undefined && endDate < todayPlainDate(),
       ),
+      setAsideCents: totalSetAside(setAside),
       carryoverCents,
       correctionCents,
     });
@@ -66,6 +69,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
     correctionCents,
     plan,
     goalSavings,
+    setAside,
     endDate,
   ]);
 }

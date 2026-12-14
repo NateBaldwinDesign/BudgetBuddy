@@ -42,3 +42,11 @@ export const ZeroAllowance: Story = {
 export const NoLimit: Story = { args: { summary: { ...summary, limitCents: null } } };
 export const Monthly: Story = { args: { summary: { ...summary, monthLabel: 'December' } } };
 export const Tappable: Story = { args: { onPress: () => undefined } };
+export const MiniBudget: Story = {
+  args: {
+    summary: { ...summary, allowanceName: 'Christmas', limitCents: 100000, usedCents: 42000 },
+    note: 'Mini budget · $900.00 planned',
+    pressLabel: 'Open Christmas',
+    onPress: () => {},
+  },
+};

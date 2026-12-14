@@ -1,0 +1,27 @@
+.mini-budget-funding,
+.mini-budget-funding__form,
+.mini-budget-funding__actions {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.mini-budget-funding {
+  justify-items: start;
+}
+
+.mini-budget-funding__list {
+  justify-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mini-budget-funding__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.mini-budget-funding__actions {
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}

@@ -14,6 +14,7 @@ const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
   overagesCents: 0,
   nonBudgetSpendingCents: 0,
   savingsCents: 0,
+  setAsideCents: 0,
   leftInPaycheckCents: 150000,
   payoffCents: 0,
   leftIfPaidOffCents: 150000,
@@ -93,6 +94,21 @@ describe('PeriodSummary', () => {
     rerender(<PeriodSummary totals={totals({ savingsCents: 20000 })} />);
     expect(labels()).toEqual(['Money in', 'Bills', 'Allowances', 'Savings', 'Left in paycheck']);
     expect(screen.getByText('-$200.00')).toBeInTheDocument();
+  });
+
+  it('shows a set aside line after savings only when a mini budget gets money', () => {
+    const { rerender } = render(<PeriodSummary totals={totals()} />);
+    expect(labels()).not.toContain('Set aside');
+    rerender(<PeriodSummary totals={totals({ savingsCents: 20000, setAsideCents: 5000 })} />);
+    expect(labels()).toEqual([
+      'Money in',
+      'Bills',
+      'Allowances',
+      'Savings',
+      'Set aside',
+      'Left in paycheck',
+    ]);
+    expect(screen.getByText('-$50.00')).toBeInTheDocument();
   });
 
   it('shows a balance correction line only when there is one', () => {
