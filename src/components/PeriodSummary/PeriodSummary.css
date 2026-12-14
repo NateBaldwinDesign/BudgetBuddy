@@ -71,6 +71,18 @@
   font-size: var(--text-sm);
 }
 
+.period-summary__note--pending {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--color-warning-text);
+  font-weight: 500;
+}
+
+.period-summary__note--pending svg {
+  flex-shrink: 0;
+}
+
 .period-summary__row dd {
   margin: 0;
   font-variant-numeric: tabular-nums;

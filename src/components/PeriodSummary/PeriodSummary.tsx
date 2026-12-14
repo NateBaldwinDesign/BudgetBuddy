@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleAlert } from 'lucide-react';
 import type { Carryover } from '../../functions/calculateCarryovers';
 import { formatMoney } from '../../functions/formatMoney';
 import type { PeriodTotals } from '../../functions/summarizePeriod';
@@ -92,7 +92,8 @@ export function PeriodSummary({
               </p>
             )}
             {label === 'Money in' && totals.incomeNotReceivedCents > 0 && (
-              <p className="period-summary__note">
+              <p className="period-summary__note period-summary__note--pending">
+                <CircleAlert aria-hidden="true" size={16} />
                 Includes {formatMoney(totals.incomeNotReceivedCents)} not received yet
               </p>
             )}
