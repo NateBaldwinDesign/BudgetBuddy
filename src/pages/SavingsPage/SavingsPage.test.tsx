@@ -17,6 +17,9 @@ const goal = {
   balanceCents: 30000,
   targetCents: 120000,
   targetDate: '2027-06-01',
+  regularAmountCents: 20000,
+  frequency: 'paycheck' as const,
+  monthPaycheck: 'split' as const,
   deleted: false,
   updatedAt: '2026-12-01T00:00:00.000Z',
   updatedBy: 'nate@example.com',
@@ -45,7 +48,38 @@ describe('SavingsPage', () => {
       balanceCents: 5000,
       targetCents: null,
       targetDate: null,
+      regularAmountCents: 0,
+      frequency: 'paycheck',
+      monthPaycheck: 'split',
     });
+  });
+
+  it('sets a regular amount once a month, on the first paycheck', async () => {
+    const user = userEvent.setup();
+    render(<SavingsPage />);
+    await user.click(screen.getAllByRole('button', { name: 'Add a goal' })[0] as HTMLElement);
+    await user.type(screen.getByRole('textbox', { name: /Name/ }), 'Trip');
+    await user.click(screen.getByRole('radio', { name: 'Each month' }));
+    await user.click(screen.getByRole('radio', { name: '1st paycheck' }));
+    await user.type(screen.getByRole('textbox', { name: /Save each month/ }), '30000');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(actions.saveSavingsGoal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        regularAmountCents: 30000,
+        frequency: 'month',
+        monthPaycheck: 'first',
+      }),
+    );
+  });
+
+  it('shows the regular amount and links each goal to its own page', () => {
+    useSavingsGoalsStore.setState({ byId: { trip: goal } });
+    render(<SavingsPage />);
+    expect(screen.getByRole('link', { name: 'Beach trip' })).toHaveAttribute(
+      'href',
+      '/savings/trip',
+    );
+    expect(screen.getByText('Saving $200.00 each paycheck')).toBeInTheDocument();
   });
 
   it('takes money out of a goal', async () => {

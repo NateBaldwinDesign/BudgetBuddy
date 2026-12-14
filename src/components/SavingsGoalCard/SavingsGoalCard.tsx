@@ -1,3 +1,4 @@
+import { Link } from 'wouter';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatMonthYear } from '../../functions/formatShortDate';
 import type { PlainDate } from '../../functions/plainDate';
@@ -12,6 +13,10 @@ export interface SavingsGoalCardProps {
   targetDate: PlainDate | null;
   onMoveMoney?: () => void;
   onEdit?: () => void;
+  /** Where the goal's name links to, such as its own page. */
+  href?: string;
+  /** How much is set aside regularly, e.g. "Saving $200.00 each paycheck". */
+  planLabel?: string;
 }
 
 function describeTarget(
@@ -33,11 +38,19 @@ export function SavingsGoalCard({
   targetDate,
   onMoveMoney,
   onEdit,
+  href,
+  planLabel,
 }: SavingsGoalCardProps) {
   const isReached = targetCents !== null && balanceCents >= targetCents;
   return (
     <li className={`savings-goal-card${isReached ? ' savings-goal-card--reached' : ''}`}>
-      <span className="savings-goal-card__name">{name}</span>
+      {href ? (
+        <Link href={href} className="savings-goal-card__name savings-goal-card__link">
+          {name}
+        </Link>
+      ) : (
+        <span className="savings-goal-card__name">{name}</span>
+      )}
       {onEdit && (
         <Button variant="quiet" onPress={onEdit} aria-label={`Edit ${name}`}>
           Edit
@@ -57,6 +70,7 @@ export function SavingsGoalCard({
       <span className="savings-goal-card__target">
         {describeTarget(balanceCents, targetCents, targetDate)}
       </span>
+      {planLabel && <span className="savings-goal-card__plan">{planLabel}</span>}
       {onMoveMoney && (
         <Button
           variant="secondary"

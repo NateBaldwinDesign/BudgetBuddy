@@ -10,6 +10,7 @@ const healthy = {
   allowancesCents: 90000,
   overagesCents: 0,
   nonBudgetSpendingCents: 0,
+  savingsCents: 0,
   leftInPaycheckCents: 87500,
   payoffCents: 0,
   leftIfPaidOffCents: 87500,
@@ -63,4 +64,7 @@ export const FromLastPaycheckCorrected: Story = {
 };
 export const WithBalanceCorrection: Story = {
   args: { totals: { ...healthy, correctionCents: -4000, leftInPaycheckCents: 83500 } },
+};
+export const WithSavings: Story = {
+  args: { totals: { ...healthy, savingsCents: 20000, leftInPaycheckCents: 67500 } },
 };

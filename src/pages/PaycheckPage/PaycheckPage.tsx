@@ -28,6 +28,7 @@ import { BalanceCorrection } from './BalanceCorrection';
 import { CarryoverSheet } from './CarryoverSheet';
 import { PaycheckAlerts } from './PaycheckAlerts';
 import { PeriodBills } from './PeriodBills';
+import { PeriodSavings } from './PeriodSavings';
 import './PaycheckPage.css';
 
 function useIncomeForPeriod(periodId: string): IncomeEntry[] {
@@ -185,7 +186,12 @@ export function PaycheckPage() {
           {
             id: 'bills',
             label: 'Bills',
-            content: <PeriodBills periodId={periodId} periods={periods} today={today} />,
+            content: (
+              <>
+                <PeriodBills periodId={periodId} periods={periods} today={today} />
+                <PeriodSavings periodId={periodId} today={today} />
+              </>
+            ),
           },
           {
             id: 'spending',

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
@@ -51,6 +52,7 @@ export function IncomePage() {
 
   return (
     <>
+      <Link href="/more">← More</Link>
       <div className="income-page__heading-row">
         <h1>Income</h1>
         <Button variant="secondary" onPress={() => setEditing({ kind: 'new' })}>

@@ -12,6 +12,7 @@
 
 .savings-goal-card .progress-meter,
 .savings-goal-card__target,
+.savings-goal-card__plan,
 .savings-goal-card .button {
   grid-column: 1 / -1;
 }
@@ -39,4 +40,17 @@
 
 .savings-goal-card--reached .savings-goal-card__target {
   color: var(--color-success-text);
+}
+
+.savings-goal-card__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-target);
+  color: inherit;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 0.2em;
+}
+
+.savings-goal-card__plan {
+  font-size: var(--text-sm);
 }

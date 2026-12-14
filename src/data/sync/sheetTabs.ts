@@ -240,6 +240,19 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
     { header: 'Balance', field: 'balanceCents', type: 'money' },
     { header: 'Target', field: 'targetCents', type: 'money' },
     { header: 'Target Date', field: 'targetDate', type: 'date' },
+    { header: 'Regular Amount', field: 'regularAmountCents', type: 'money' },
+    {
+      header: 'Per',
+      field: 'frequency',
+      type: 'choice',
+      choices: { paycheck: 'Paycheck', month: 'Month' },
+    },
+    {
+      header: 'Month Paycheck',
+      field: 'monthPaycheck',
+      type: 'choice',
+      choices: { split: 'Split', first: '1st', second: '2nd' },
+    },
   ]),
   savingsActivity: tab('savingsActivity', 'Savings Activity', [
     { header: 'Goal ID', field: 'goalId', type: 'text' },

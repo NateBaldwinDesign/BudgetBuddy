@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { todayPlainDate } from '../../functions/plainDate';
+import { totalGoalSavings } from '../../functions/planGoalSavings';
 import { summarizePeriod, type PeriodTotals } from '../../functions/summarizePeriod';
 import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
 import { useCarryover } from './carryoverActions';
+import { useGoalSavingsForPeriod } from './goalSavings';
 import { useMonthlyPlan } from './monthlyPlan';
 import {
   useIncomeEntriesStore,
@@ -25,6 +28,8 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
   const purchasesById = usePurchasesStore((state) => state.byId);
   const { cents: carryoverCents } = useCarryover(periodId);
   const plan = useMonthlyPlan();
+  const goalSavings = useGoalSavingsForPeriod(periodId);
+  const endDate = usePayPeriodsStore((state) => state.byId[periodId]?.endDate);
   const correctionCents = usePayPeriodsStore(
     (state) => state.byId[periodId]?.balanceCorrectionCents ?? 0,
   );
@@ -44,6 +49,10 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
       allowancesCents: totalLimitsForPeriod(limits, periodId, plan),
       overagesCents: totalOverspentForPeriod(limits, purchases, periodId, plan),
       nonBudgetSpendingCents,
+      savingsCents: totalGoalSavings(
+        goalSavings,
+        endDate !== undefined && endDate < todayPlainDate(),
+      ),
       carryoverCents,
       correctionCents,
     });
@@ -56,5 +65,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
     carryoverCents,
     correctionCents,
     plan,
+    goalSavings,
+    endDate,
   ]);
 }

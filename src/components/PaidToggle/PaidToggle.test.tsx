@@ -17,4 +17,9 @@ describe('PaidToggle', () => {
     await userEvent.click(toggle);
     expect(onChange).toHaveBeenCalledWith(false);
   });
+
+  it('can use another action word, like "saved"', () => {
+    render(<PaidToggle name="Beach trip" action="saved" isPaid={false} onChange={() => {}} />);
+    expect(screen.getByRole('checkbox', { name: 'Mark Beach trip saved' })).toBeInTheDocument();
+  });
 });

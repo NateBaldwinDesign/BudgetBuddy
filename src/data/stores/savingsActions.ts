@@ -1,5 +1,7 @@
 import { createId } from '../../functions/createId';
+import type { MonthPaycheck } from '../../functions/monthlyAllowances';
 import type { PlainDate } from '../../functions/plainDate';
+import { goalPaymentId } from '../../functions/planGoalSavings';
 import {
   useMoneyLocationsStore,
   useSavingsActivityStore,
@@ -13,6 +15,9 @@ export interface SavingsGoalDetails {
   balanceCents: number;
   targetCents: number | null;
   targetDate: PlainDate | null;
+  regularAmountCents?: number;
+  frequency?: 'paycheck' | 'month';
+  monthPaycheck?: MonthPaycheck;
 }
 
 /** Adds or edits a savings goal. Returns its id. */
@@ -54,6 +59,52 @@ export async function addSavingsActivity(details: SavingsActivityDetails): Promi
   await useSavingsGoalsStore
     .getState()
     .save({ ...goal, balanceCents: goal.balanceCents + details.amountCents });
+}
+
+export interface GoalSavedDetails {
+  goalId: string;
+  periodId: string;
+  amountCents: number;
+  date: PlainDate;
+}
+
+/**
+ * Checks off a goal's savings for one paycheck. Saving again changes the amount; the goal's
+ * balance moves by the difference. Only this device adjusts the balance (like debt payments).
+ */
+export async function markGoalSaved(details: GoalSavedDetails): Promise<void> {
+  const goal = useSavingsGoalsStore.getState().byId[details.goalId];
+  if (!goal || goal.deleted) return;
+  const id = goalPaymentId(details.goalId, details.periodId);
+  const existing = useSavingsActivityStore.getState().byId[id];
+  const previousCents = existing && !existing.deleted ? existing.amountCents : 0;
+  if (existing && !existing.deleted && previousCents === details.amountCents) return;
+  await useSavingsActivityStore.getState().save({
+    id,
+    goalId: details.goalId,
+    amountCents: details.amountCents,
+    date: details.date,
+    note: 'Saved from paycheck',
+    periodId: details.periodId,
+    deleted: false,
+  });
+  await useSavingsGoalsStore.getState().save({
+    ...goal,
+    balanceCents: goal.balanceCents + details.amountCents - previousCents,
+  });
+}
+
+/** Unchecks a goal's savings for one paycheck and takes the money back out of its balance. */
+export async function markGoalUnsaved(goalId: string, periodId: string): Promise<void> {
+  const id = goalPaymentId(goalId, periodId);
+  const existing = useSavingsActivityStore.getState().byId[id];
+  if (!existing || existing.deleted) return;
+  await useSavingsActivityStore.getState().remove(id);
+  const goal = useSavingsGoalsStore.getState().byId[goalId];
+  if (!goal || goal.deleted) return;
+  await useSavingsGoalsStore
+    .getState()
+    .save({ ...goal, balanceCents: goal.balanceCents - existing.amountCents });
 }
 
 export interface MoneyLocationDetails {

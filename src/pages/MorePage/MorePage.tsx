@@ -86,9 +86,9 @@ export function MorePage() {
           onPress={() => navigate('/more/categories')}
         />
         <ListRow
-          title="Savings goals"
-          subtitle="Trips, rainy-day funds, and leftover money"
-          onPress={() => navigate('/more/savings')}
+          title="Income"
+          subtitle="Paychecks and other money coming in"
+          onPress={() => navigate('/more/income')}
         />
         <ListRow
           title="Where our money is"

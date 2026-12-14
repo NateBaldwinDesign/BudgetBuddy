@@ -1,6 +1,5 @@
 import { PiggyBank } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
@@ -8,6 +7,7 @@ import { SavingsGoalCard } from '../../components/SavingsGoalCard';
 import type { SavingsGoal } from '../../data/schemas';
 import { useSavingsGoalsStore } from '../../data/stores/entityStores';
 import { listVisible } from '../../data/stores/listPeriods';
+import { describeGoalPlan } from '../../functions/planGoalSavings';
 import { GoalSheet } from './GoalSheet';
 import { MoveMoneySheet } from './MoveMoneySheet';
 import './SavingsPage.css';
@@ -26,7 +26,6 @@ export function SavingsPage() {
 
   return (
     <>
-      <Link href="/more">← More</Link>
       <h1>Savings goals</h1>
       {goals.length === 0 ? (
         <EmptyState
@@ -45,6 +44,8 @@ export function SavingsPage() {
                 balanceCents={goal.balanceCents}
                 targetCents={goal.targetCents}
                 targetDate={goal.targetDate}
+                href={`/savings/${goal.id}`}
+                planLabel={describeGoalPlan(goal) ?? undefined}
                 onMoveMoney={() => setSheet({ kind: 'move', goal })}
                 onEdit={() => setSheet({ kind: 'goal', goal })}
               />

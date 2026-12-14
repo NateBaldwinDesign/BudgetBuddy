@@ -84,6 +84,16 @@ export const MIGRATIONS: Migrations = {
     ...data,
     payPeriods: data.payPeriods?.map((row) => ({ balanceCorrectionCents: null, ...row })),
   }),
+  /** Savings goals can have a regular amount; existing ones have none, per paycheck. */
+  11: (data) => ({
+    ...data,
+    savingsGoals: data.savingsGoals?.map((row) => ({
+      regularAmountCents: 0,
+      frequency: 'paycheck',
+      monthPaycheck: 'split',
+      ...row,
+    })),
+  }),
 };
 
 export function migrateSnapshot(

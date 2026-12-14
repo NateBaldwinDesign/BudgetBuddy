@@ -154,6 +154,11 @@ export const SavingsGoalSchema = EntityBaseSchema.extend({
   balanceCents: CentsSchema,
   targetCents: NonNegativeCentsSchema.nullable().default(null),
   targetDate: NullableDateSchema,
+  /** How much to set aside each paycheck or month (0 = no regular amount). */
+  regularAmountCents: NonNegativeCentsSchema.default(0),
+  frequency: z.enum(['paycheck', 'month']).default('paycheck'),
+  /** For monthly goals: which paycheck of the month sets the money aside. */
+  monthPaycheck: z.enum(['split', 'first', 'second']).default('split'),
 });
 
 export const SavingsActivitySchema = EntityBaseSchema.extend({

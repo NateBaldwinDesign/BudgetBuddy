@@ -28,3 +28,6 @@ export const WithTarget: Story = {};
 export const NoTarget: Story = { args: { name: 'Rainy day', targetCents: null, targetDate: null } };
 export const Reached: Story = { args: { balanceCents: 125000 } };
 export const ReadOnly: Story = { args: { onMoveMoney: undefined, onEdit: undefined } };
+export const WithLinkAndPlan: Story = {
+  args: { href: '/savings/trip', planLabel: 'Saving $200.00 each paycheck' },
+};

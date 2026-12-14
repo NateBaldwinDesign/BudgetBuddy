@@ -13,3 +13,4 @@ type Story = StoryObj<typeof meta>;
 export const Unpaid: Story = {};
 export const Paid: Story = { args: { isPaid: true } };
 export const Disabled: Story = { args: { isDisabled: true } };
+export const SavedGoal: Story = { args: { name: 'Beach trip', action: 'saved', isPaid: true } };

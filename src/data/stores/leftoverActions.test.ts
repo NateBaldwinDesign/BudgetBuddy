@@ -15,7 +15,7 @@ import {
 import { addOneOffIncome, fillUpcoming } from './payPeriodActions';
 import { saveBill } from './billActions';
 import { savePurchase } from './spendingActions';
-import { saveSavingsGoal } from './savingsActions';
+import { markGoalSaved, saveSavingsGoal } from './savingsActions';
 
 const FIRST = 'pay-2026-12-04';
 const SECOND = 'pay-2026-12-18';
@@ -82,6 +82,29 @@ describe('calculateLeftover', () => {
   it('adds what the paycheck carried in', async () => {
     await saveCarryoverCorrection(FIRST, 2500);
     expect(calculateLeftover(FIRST)).toBe(300000 - 200000 - 40000 + 2500);
+  });
+});
+
+describe('savings goals in the leftover', () => {
+  const addGoal = () =>
+    saveSavingsGoal({
+      name: 'Trip',
+      balanceCents: 0,
+      targetCents: null,
+      targetDate: null,
+      regularAmountCents: 10000,
+    });
+
+  it('a finished paycheck counts only what was really saved', async () => {
+    const id = await addGoal();
+    expect(calculateLeftover(FIRST)).toBe(60000);
+    await markGoalSaved({ goalId: id, periodId: FIRST, amountCents: 12000, date: '2026-12-05' });
+    expect(calculateLeftover(FIRST)).toBe(48000);
+  });
+
+  it('a paycheck still going counts the planned amount', async () => {
+    await addGoal();
+    expect(getCarryovers('2026-12-10')[SECOND]?.calculatedCents).toBe(50000);
   });
 });
 

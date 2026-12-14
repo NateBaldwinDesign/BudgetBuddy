@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   addSavingsActivity,
+  markGoalSaved,
+  markGoalUnsaved,
   removeMoneyLocation,
   removeSavingsGoal,
   saveMoneyLocation,
@@ -51,6 +53,62 @@ describe('savings goals', () => {
     const id = await newGoal();
     await removeSavingsGoal(id);
     expect(goal(id)?.deleted).toBe(true);
+  });
+});
+
+describe('saving toward a goal from a paycheck', () => {
+  const activity = () =>
+    Object.values(useSavingsActivityStore.getState().byId).filter((row) => !row.deleted);
+
+  it('keeps the regular amount and how often', async () => {
+    const id = await saveSavingsGoal({
+      name: 'Trip',
+      balanceCents: 0,
+      targetCents: 100000,
+      targetDate: null,
+      regularAmountCents: 5000,
+      frequency: 'month',
+      monthPaycheck: 'first',
+    });
+    expect(goal(id)).toMatchObject({
+      regularAmountCents: 5000,
+      frequency: 'month',
+      monthPaycheck: 'first',
+    });
+  });
+
+  it('checking "Saved" records it once and adds it to the balance', async () => {
+    const id = await newGoal();
+    await markGoalSaved({ goalId: id, periodId: 'dec4', amountCents: 2000, date: '2026-12-05' });
+    await markGoalSaved({ goalId: id, periodId: 'dec4', amountCents: 2000, date: '2026-12-05' });
+    expect(goal(id)?.balanceCents).toBe(7000);
+    expect(activity()).toEqual([
+      expect.objectContaining({
+        id: `goal_${id}_dec4`,
+        amountCents: 2000,
+        periodId: 'dec4',
+        note: 'Saved from paycheck',
+      }),
+    ]);
+  });
+
+  it('changing the saved amount moves the balance by the difference', async () => {
+    const id = await newGoal();
+    await markGoalSaved({ goalId: id, periodId: 'dec4', amountCents: 2000, date: '2026-12-05' });
+    await markGoalSaved({ goalId: id, periodId: 'dec4', amountCents: 3500, date: '2026-12-05' });
+    expect(goal(id)?.balanceCents).toBe(8500);
+    expect(activity().map((row) => row.amountCents)).toEqual([3500]);
+  });
+
+  it('unchecking takes it back out, and it can be saved again', async () => {
+    const id = await newGoal();
+    await markGoalSaved({ goalId: id, periodId: 'dec4', amountCents: 2000, date: '2026-12-05' });
+    await markGoalUnsaved(id, 'dec4');
+    expect(goal(id)?.balanceCents).toBe(5000);
+    expect(activity()).toEqual([]);
+    await markGoalSaved({ goalId: id, periodId: 'dec4', amountCents: 1000, date: '2026-12-06' });
+    expect(goal(id)?.balanceCents).toBe(6000);
+    expect(activity().map((row) => row.amountCents)).toEqual([1000]);
   });
 });
 

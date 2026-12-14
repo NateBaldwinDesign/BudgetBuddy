@@ -162,3 +162,12 @@ describe('version 10', () => {
     expect(v10.payPeriods).toEqual([{ id: 'dec4', balanceCorrectionCents: null }]);
   });
 });
+
+describe('version 11', () => {
+  it('gives existing savings goals no regular amount, per paycheck', () => {
+    const v11 = migrateSnapshot({ savingsGoals: [{ id: 'trip' }] }, 10, { toVersion: 11 });
+    expect(v11.savingsGoals).toEqual([
+      { id: 'trip', regularAmountCents: 0, frequency: 'paycheck', monthPaycheck: 'split' },
+    ]);
+  });
+});

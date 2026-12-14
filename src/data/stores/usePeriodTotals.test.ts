@@ -5,6 +5,8 @@ import {
   useBillsStore,
   useIncomeEntriesStore,
   usePurchasesStore,
+  useSavingsActivityStore,
+  useSavingsGoalsStore,
   useSpendingLimitsStore,
 } from './entityStores';
 import { usePeriodTotals } from './usePeriodTotals';
@@ -81,6 +83,8 @@ describe('usePeriodTotals', () => {
       },
     });
     usePurchasesStore.setState({ byId: {} });
+    useSavingsGoalsStore.setState({ byId: {} });
+    useSavingsActivityStore.setState({ byId: {} });
     useSpendingLimitsStore.setState({
       byId: {
         food: { ...meta, id: 'food', allowanceId: 'food', amountCents: 40000, periodId: null },
@@ -120,5 +124,26 @@ describe('usePeriodTotals', () => {
     const { result } = renderHook(() => usePeriodTotals('p1'));
     expect(result.current.nonBudgetSpendingCents).toBe(1200);
     expect(result.current.leftInPaycheckCents).toBe(46300);
+  });
+
+  it('takes money planned for savings goals out of what is left', () => {
+    useSavingsGoalsStore.setState({
+      byId: {
+        trip: {
+          ...meta,
+          id: 'trip',
+          name: 'Trip',
+          balanceCents: 0,
+          targetCents: null,
+          targetDate: null,
+          regularAmountCents: 10000,
+          frequency: 'paycheck',
+          monthPaycheck: 'split',
+        },
+      },
+    });
+    const { result } = renderHook(() => usePeriodTotals('p1'));
+    expect(result.current.savingsCents).toBe(10000);
+    expect(result.current.leftInPaycheckCents).toBe(37500);
   });
 });

@@ -11,8 +11,12 @@ export function formatDateRange(startDate: PlainDate, endDate: PlainDate): strin
   if (startDate.slice(0, 4) === endDate.slice(0, 4)) {
     return `${formatShortDate(startDate)} – ${formatShortDate(endDate)}`;
   }
-  const withYear = (date: PlainDate) => format(fromPlainDate(date), 'MMM d, yyyy');
-  return `${withYear(startDate)} – ${withYear(endDate)}`;
+  return `${formatLongDate(startDate)} – ${formatLongDate(endDate)}`;
+}
+
+/** "2027-03-12" → "Mar 12, 2027". */
+export function formatLongDate(date: PlainDate): string {
+  return format(fromPlainDate(date), 'MMM d, yyyy');
 }
 
 /** "2029-03-10" → "Mar 2029". */

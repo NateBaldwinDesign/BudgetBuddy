@@ -55,6 +55,7 @@ export function PeriodSummary({
   const rows: Row[] = [['Money in', totals.incomeInCents]];
   if (carryover) rows.push([CARRYOVER_LABEL, totals.carryoverCents]);
   rows.push(['Bills', -totals.billsCents], ['Allowances', -totals.allowancesCents]);
+  if (totals.savingsCents > 0) rows.push(['Savings', -totals.savingsCents]);
   if (totals.overagesCents > 0) rows.push(['Overages', -totals.overagesCents]);
   if (totals.nonBudgetSpendingCents > 0)
     rows.push(['Non-budget spending', -totals.nonBudgetSpendingCents]);

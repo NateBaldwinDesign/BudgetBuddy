@@ -1,18 +1,22 @@
 import { useMemo } from 'react';
 import { calculateCarryovers, type Carryover } from '../../functions/calculateCarryovers';
 import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
+import { totalGoalSavings } from '../../functions/planGoalSavings';
 import { summarizePeriod } from '../../functions/summarizePeriod';
 import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
 import {
   useAllowancesStore,
   useBillOccurrencesStore,
+  useSavingsActivityStore,
+  useSavingsGoalsStore,
   useIncomeEntriesStore,
   usePayPeriodsStore,
   usePurchasesStore,
   useSpendingLimitsStore,
 } from './entityStores';
 import { listPeriods, listVisible } from './listPeriods';
+import { getGoalSavingsForPeriod } from './goalSavings';
 import { getMonthlyPlan } from './monthlyPlan';
 
 /** Old "Roll over" choices added the leftover as an income entry with this id prefix. */
@@ -68,6 +72,7 @@ function leftBeforeCarryover(data: Data, periodId: string, hasEnded: boolean): n
     nonBudgetSpendingCents: nonBudgetCents(
       hasEnded ? purchases : purchases.filter((purchase) => purchase.allowanceId === null),
     ),
+    savingsCents: totalGoalSavings(getGoalSavingsForPeriod(periodId), hasEnded),
     correctionCents: data.periodsById[periodId]?.balanceCorrectionCents ?? 0,
   }).leftInPaycheckCents;
 }
@@ -97,11 +102,23 @@ export function useCarryover(periodId: string): Carryover {
   const purchasesById = usePurchasesStore((state) => state.byId);
   const limitsById = useSpendingLimitsStore((state) => state.byId);
   const allowancesById = useAllowancesStore((state) => state.byId);
+  const goalsById = useSavingsGoalsStore((state) => state.byId);
+  const savingsById = useSavingsActivityStore((state) => state.byId);
   return useMemo(
     () => getCarryovers()[periodId] ?? NO_CARRYOVER,
     // getCarryovers reads these stores directly; listing them recomputes when they change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [periodId, periodsById, incomeById, occurrencesById, purchasesById, limitsById, allowancesById],
+    [
+      periodId,
+      periodsById,
+      incomeById,
+      occurrencesById,
+      purchasesById,
+      limitsById,
+      allowancesById,
+      goalsById,
+      savingsById,
+    ],
   );
 }
 

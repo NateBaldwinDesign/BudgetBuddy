@@ -13,8 +13,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/paycheck', label: 'Paycheck', icon: CalendarDays },
   { path: '/bills', label: 'Bills', icon: ReceiptText },
   { path: '/debts', label: 'Debts', icon: Landmark },
-  { path: '/income', label: 'Income', icon: Wallet },
-  { path: '/allowances', label: 'Allowances', icon: PiggyBank },
+  { path: '/savings', label: 'Savings', icon: PiggyBank },
+  { path: '/allowances', label: 'Allowances', icon: Wallet },
   { path: '/more', label: 'More', icon: Ellipsis },
 ];
 

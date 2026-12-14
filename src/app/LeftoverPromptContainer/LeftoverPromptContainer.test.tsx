@@ -48,6 +48,9 @@ describe('LeftoverPromptContainer', () => {
           balanceCents: 0,
           targetCents: null,
           targetDate: null,
+          regularAmountCents: 0,
+          frequency: 'paycheck',
+          monthPaycheck: 'split',
         },
       },
     });

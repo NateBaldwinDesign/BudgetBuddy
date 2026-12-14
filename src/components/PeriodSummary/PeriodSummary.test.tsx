@@ -13,6 +13,7 @@ const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
   allowancesCents: 50000,
   overagesCents: 0,
   nonBudgetSpendingCents: 0,
+  savingsCents: 0,
   leftInPaycheckCents: 150000,
   payoffCents: 0,
   leftIfPaidOffCents: 150000,
@@ -84,6 +85,14 @@ describe('PeriodSummary', () => {
     expect(screen.queryByText(/not received yet/)).not.toBeInTheDocument();
     rerender(<PeriodSummary totals={totals({ incomeNotReceivedCents: 160000 })} />);
     expect(screen.getByText('Includes $1,600.00 not received yet')).toBeInTheDocument();
+  });
+
+  it('shows a savings line after allowances only when goals have money set aside', () => {
+    const { rerender } = render(<PeriodSummary totals={totals()} />);
+    expect(labels()).not.toContain('Savings');
+    rerender(<PeriodSummary totals={totals({ savingsCents: 20000 })} />);
+    expect(labels()).toEqual(['Money in', 'Bills', 'Allowances', 'Savings', 'Left in paycheck']);
+    expect(screen.getByText('-$200.00')).toBeInTheDocument();
   });
 
   it('shows a balance correction line only when there is one', () => {

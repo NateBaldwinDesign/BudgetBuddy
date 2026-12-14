@@ -13,6 +13,12 @@ describe('MorePage', () => {
     expect(screen.getByRole('button', { name: /Past paychecks/ })).toBeInTheDocument();
   });
 
+  it('links to income, now that Savings has its own tab', () => {
+    render(<MorePage />);
+    expect(screen.getByRole('button', { name: /Income/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Savings goals/ })).not.toBeInTheDocument();
+  });
+
   it('links to balancing bills', () => {
     render(<MorePage />);
     expect(screen.getByRole('button', { name: /Balance my bills/ })).toBeInTheDocument();
