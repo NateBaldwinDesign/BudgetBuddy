@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { EntityInput, EntityName, EntityOf } from '../schemas';
+import { ENTITY_SCHEMAS } from '../schemas/entities';
 import { getCurrentUserEmail } from '../storage/currentUser';
 import { getDatabase, type BudgetDatabase } from '../storage/database';
 import { removeEntity, saveEntity } from '../storage/saveEntity';
@@ -52,7 +53,9 @@ export function createEntityStore<Name extends EntityName>(
       load: async () => {
         set({ status: 'loading', error: null });
         try {
-          const rows = await database().entityTable(entity).toArray();
+          const rows = (await database().entityTable(entity).toArray()).map(
+            (row) => (ENTITY_SCHEMAS[entity].safeParse(row).data ?? row) as EntityOf<Name>,
+          );
           set({ byId: Object.fromEntries(rows.map((row) => [row.id, row])), status: 'ready' });
         } catch (error) {
           set({ status: 'error', error: error instanceof Error ? error.message : String(error) });

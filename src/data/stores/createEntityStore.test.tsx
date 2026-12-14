@@ -42,6 +42,18 @@ describe('createEntityStore', () => {
     ).toEqual(['a']);
   });
 
+  it('fills in fields added since a row was saved, and keeps rows it cannot read', async () => {
+    const seed = { updatedAt: '2026-12-04T10:00:00.000Z', updatedBy: 'x', deleted: false };
+    await database.categories.bulkPut([
+      { ...seed, id: 'old', name: 'Gas' } as never,
+      { ...seed, id: 'odd', name: '' } as never,
+    ]);
+    const store = makeStore();
+    await store.getState().load();
+    expect(store.getState().byId.old).toMatchObject({ archived: false });
+    expect(store.getState().byId.odd?.id).toBe('odd');
+  });
+
   it('updates the screen right away and saves to the device', async () => {
     const store = makeStore();
     await store.getState().load();
