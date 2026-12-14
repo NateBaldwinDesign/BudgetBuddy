@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { FakeSheet, useConnectedBudget, useFakeGoogle } from './fakeGoogle.js';
+import { FakeSheet, reconnect, useConnectedBudget, useFakeGoogle } from './fakeGoogle.js';
 
 const NOW = new Date('2026-12-05T10:00:00');
 const billRow = (sheet: FakeSheet) => sheet.rows('Bills')[0] ?? [];
@@ -33,6 +33,7 @@ async function editOffline(
 async function goOnline(context: BrowserContext, page: Page) {
   await context.setOffline(false);
   await page.reload();
+  await reconnect(page);
   await expect(page.getByRole('status').getByText(/Saved|Needs your choice/)).toBeVisible();
 }
 
@@ -54,14 +55,14 @@ test('two people editing the same bill: different fields merge, the same field a
   await nate.goto('./');
   await nate.getByRole('button', { name: 'Sign in with Google' }).click();
   await nate.getByRole('button', { name: 'Start a new budget' }).click();
-  await nate.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200');
+  await nate.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200.00');
   await nate.getByRole('button', { name: 'Create our budget' }).click();
   await expect(nate.getByRole('heading', { level: 1, name: 'This paycheck' })).toBeAttached();
   await nate.goto('./#/bills');
   await nate.getByRole('button', { name: 'Add bill' }).click();
   const addSheet = nate.getByRole('dialog');
   await addSheet.getByRole('textbox', { name: 'Name' }).fill('Internet');
-  await addSheet.getByRole('textbox', { name: 'Amount' }).fill('75');
+  await addSheet.getByRole('textbox', { name: 'Amount' }).fill('75.00');
   await addSheet.getByRole('button', { name: 'Add bill' }).click();
   await expect(nate.getByRole('status').getByText('Saved')).toBeVisible();
   await expect.poll(() => sharedSheet.rows('Bills').length).toBe(1);
@@ -69,7 +70,8 @@ test('two people editing the same bill: different fields merge, the same field a
   // His wife's phone is already connected to the same sheet and sees the bill.
   await useConnectedBudget(wife, 'wife@example.com');
   await wife.goto('./#/bills');
-  await expect(wife.getByText('Internet')).toBeVisible();
+  await reconnect(wife);
+  await expect(wife.getByRole('button', { name: /^Internet / })).toBeVisible();
   await wife.evaluate('navigator.serviceWorker.ready.then(() => true)');
   await nate.evaluate('navigator.serviceWorker.ready.then(() => true)');
 
@@ -81,6 +83,7 @@ test('two people editing the same bill: different fields merge, the same field a
   await goOnline(wifeContext, wife);
   await expect.poll(() => billRow(sharedSheet)).toContain('Home internet');
   await nate.reload();
+  await reconnect(nate);
   for (const page of [nate, wife]) {
     const sheet = await openBill(page, 'Home internet');
     await expect(sheet.getByRole('textbox', { name: 'Notes (optional)' })).toHaveValue(
@@ -105,6 +108,7 @@ test('two people editing the same bill: different fields merge, the same field a
 
   await expect.poll(() => billRow(sharedSheet)).toContain('Ask about Wi-Fi');
   await nate.reload();
+  await reconnect(nate);
   const natesCopy = await openBill(nate, 'Home internet');
   await expect(natesCopy.getByRole('textbox', { name: 'Notes (optional)' })).toHaveValue(
     'Ask about Wi-Fi',

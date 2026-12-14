@@ -129,3 +129,8 @@ export async function useConnectedBudget(page: Page, email = 'nate@example.com')
     localStorage.setItem('budget-buddy.spreadsheet-id', 'fake-sheet');
   }, email);
 }
+
+/** After a page load there's no Google token in memory, so sync waits for one Reconnect tap. */
+export async function reconnect(page: Page) {
+  await page.getByRole('button', { name: 'Reconnect to Google' }).click();
+}

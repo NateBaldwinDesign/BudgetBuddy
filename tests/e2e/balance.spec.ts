@@ -5,7 +5,7 @@ async function createBudget(page: Page) {
   await page.goto('./');
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await page.getByRole('button', { name: 'Start a new budget' }).click();
-  await page.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200');
+  await page.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200.00');
   await page.getByRole('button', { name: 'Create our budget' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'This paycheck' })).toBeAttached();
 }
@@ -30,12 +30,12 @@ test('we review a bill balance suggestion, skip one change, and apply the rest',
 
   // The first paycheck is Dec 18. Both bills are due Jan 5, so the Jan 1 paycheck carries them all.
   await page.goto('./#/bills');
-  await addMonthlyBill(page, 'Mortgage', '1500');
-  await addMonthlyBill(page, 'Phone', '100');
+  await addMonthlyBill(page, 'Mortgage', '1500.00');
+  await addMonthlyBill(page, 'Phone', '100.00');
 
   await page.getByRole('button', { name: 'Balance my bills' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Balance my bills' })).toBeVisible();
-  const moves = page.getByRole('checkbox');
+  const moves = page.getByRole('region', { name: 'Suggested changes' }).getByRole('checkbox');
   await expect(moves.first()).toBeChecked();
   const count = await moves.count();
   const firstName = (

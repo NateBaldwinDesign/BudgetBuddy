@@ -9,7 +9,7 @@ test('first run: sign in, create a budget, and land on this paycheck', async ({ 
   ).toBeVisible();
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await page.getByRole('button', { name: 'Start a new budget' }).click();
-  await page.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200');
+  await page.getByRole('textbox', { name: /Paycheck amount/ }).fill('3200.00');
   await page.getByRole('button', { name: 'Create our budget' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'This paycheck' })).toBeAttached();
