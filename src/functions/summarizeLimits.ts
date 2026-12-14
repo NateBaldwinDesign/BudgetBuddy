@@ -1,5 +1,10 @@
 import type { Allowance } from '../data/schemas';
-import { formatMonthName, listMonthPeriodIds, type MonthlyPlan } from './monthlyAllowances';
+import {
+  formatMonthName,
+  isChosenPaycheck,
+  listMonthPeriodIds,
+  type MonthlyPlan,
+} from './monthlyAllowances';
 import { listLimitsForPeriod, listMonthLimits, type LimitFields } from './totalLimitsForPeriod';
 import { sumSpendingByAllowance, type PurchaseFields } from './totalOverspentForPeriod';
 
@@ -49,8 +54,17 @@ export function summarizeLimits({
   const nameOf = (id: string) =>
     allowances.find((allowance) => allowance.id === id)?.name ?? 'Other';
   const ids = new Set([...limitByAllowance.keys(), ...usedByAllowance.keys()]);
+  const monthPeriodIds = plan ? listMonthPeriodIds(plan.periods, periodId) : [periodId];
+  const index = Math.max(0, monthPeriodIds.indexOf(periodId));
+  // A "first"/"second" paycheck allowance shows on other paychecks only while they have purchases for it.
+  const usedHere = sumSpendingByAllowance(purchases, new Set([periodId]));
   const monthIds = new Set(
-    [...monthLimits.keys(), ...monthUsed.keys()].filter((id) => monthlyIds.has(id)),
+    [...monthLimits.keys(), ...monthUsed.keys()].filter(
+      (id) =>
+        monthlyIds.has(id) &&
+        (isChosenPaycheck(monthPeriodIds.length, index, plan?.paycheckById?.get(id) ?? 'split') ||
+          usedHere.has(id)),
+    ),
   );
   return [
     ...[...ids].map((allowanceId) => ({

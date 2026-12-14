@@ -43,6 +43,16 @@ export function splitEvenly(totalCents: number, parts: number): number[] {
   return Array.from({ length: parts }, (_, index) => sign * (base + (index < extra ? 1 : 0)) || 0);
 }
 
+/** Whether this paycheck is the one a "first"/"second" monthly allowance lands on ("split" is all). */
+export function isChosenPaycheck(
+  paycheckCount: number,
+  index: number,
+  paycheck: MonthPaycheck,
+): boolean {
+  if (paycheck === 'split') return true;
+  return index === Math.min(paycheck === 'first' ? 0 : 1, paycheckCount - 1);
+}
+
 /**
  * A paycheck's part of a monthly amount. "first"/"second" put it all on that paycheck (the last
  * one, if the month has no second yet); a third paycheck in the month gets nothing.
@@ -54,6 +64,5 @@ export function shareForPaycheck(
   paycheck: MonthPaycheck,
 ): number {
   if (paycheck === 'split') return splitEvenly(monthCents, paycheckCount)[index] ?? 0;
-  const chosen = Math.min(paycheck === 'first' ? 0 : 1, paycheckCount - 1);
-  return index === chosen ? monthCents : 0;
+  return isChosenPaycheck(paycheckCount, index, paycheck) ? monthCents : 0;
 }

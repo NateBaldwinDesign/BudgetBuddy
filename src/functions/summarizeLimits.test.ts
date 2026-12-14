@@ -54,4 +54,33 @@ describe('summarizeLimits for monthly allowances', () => {
       monthLabel: 'January',
     });
   });
+
+  describe('set to one paycheck', () => {
+    const periods = [
+      { id: 'p1', startDate: '2026-01-02' },
+      { id: 'p2', startDate: '2026-01-16' },
+    ];
+    const secondOnly = {
+      monthlyIds: new Set(['gas']),
+      periods,
+      paycheckById: new Map([['gas', 'second' as const]]),
+    };
+    const hasGas = (periodId: string, rows = purchases) =>
+      summarizeLimits({ allowances, limits, purchases: rows, periodId, plan: secondOnly }).some(
+        (summary) => summary.allowanceId === 'gas',
+      );
+
+    it('shows only on its chosen paycheck', () => {
+      expect(hasGas('p1')).toBe(false);
+      expect(hasGas('p2')).toBe(true);
+    });
+
+    it('also shows on another paycheck while that paycheck has purchases for it', () => {
+      const withGas = [
+        ...purchases,
+        { ...row, allowanceId: 'gas', amountCents: 3000, periodId: 'p1' },
+      ];
+      expect(hasGas('p1', withGas)).toBe(true);
+    });
+  });
 });
