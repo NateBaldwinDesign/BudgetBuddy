@@ -20,6 +20,11 @@
   color: var(--color-text-muted);
 }
 
+.mini-budget-page__view {
+  display: grid;
+  gap: var(--space-32);
+}
+
 .mini-budget-page__section {
   display: grid;
   gap: var(--space-24);

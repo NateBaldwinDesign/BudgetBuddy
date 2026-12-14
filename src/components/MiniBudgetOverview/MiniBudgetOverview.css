@@ -1,0 +1,57 @@
+.mini-budget-overview {
+  display: grid;
+  gap: var(--space-24);
+}
+
+.mini-budget-overview h3,
+.mini-budget-overview p,
+.mini-budget-overview dl,
+.mini-budget-overview dd {
+  margin: 0;
+}
+
+.mini-budget-overview__heading {
+  font-size: var(--text-lg);
+}
+
+.mini-budget-overview__group {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.mini-budget-overview__muted {
+  color: var(--color-text-muted);
+}
+
+.mini-budget-overview__totals {
+  display: grid;
+  gap: var(--space-8);
+  margin-block-start: var(--space-8);
+}
+
+.mini-budget-overview__total,
+.mini-budget-overview__line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-16);
+}
+
+.mini-budget-overview__total dd,
+.mini-budget-overview__amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-budget-overview__total--over,
+.mini-budget-overview__over {
+  color: var(--color-danger-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mini-budget-overview__lines {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

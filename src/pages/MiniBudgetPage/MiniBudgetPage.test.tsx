@@ -286,6 +286,16 @@ describe('MiniBudgetPage', () => {
     expect(screen.getByText('Not planned yet: $25.00 spent')).toBeInTheDocument();
   });
 
+  it('switches to a simple, read-only view and back', async () => {
+    const { user } = renderPage();
+    await user.click(screen.getByRole('tab', { name: 'Simple view' }));
+    const kids = screen.getByRole('region', { name: 'Kids' });
+    expect(within(kids).getByText('$45.00 spent of $400.00')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Other money' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Edit' }));
+    expect(screen.getByRole('textbox', { name: 'Other money' })).toBeInTheDocument();
+  });
+
   it('edits the name and dates, and archives it', async () => {
     const { user, location } = renderPage();
     await user.click(screen.getByRole('button', { name: 'Edit details' }));

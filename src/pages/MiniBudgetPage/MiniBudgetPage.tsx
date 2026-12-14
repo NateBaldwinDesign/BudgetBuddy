@@ -5,11 +5,13 @@ import { useShallow } from 'zustand/react/shallow';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { ChoiceGroup } from '../../components/ChoiceGroup';
+import { MiniBudgetOverview } from '../../components/MiniBudgetOverview';
 import { DateField } from '../../components/DateField';
 import { MoneyField } from '../../components/MoneyField';
 import { ProportionBar } from '../../components/ProportionBar';
 import { StatCard } from '../../components/StatCard';
 import { StatusBanner } from '../../components/StatusBanner';
+import { Tabs } from '../../components/Tabs';
 import { TextField } from '../../components/TextField';
 import { toastQueue } from '../../components/Toast/toastQueue';
 import type { Allowance, MiniBudgetFunding as MiniBudgetFundingRow } from '../../data/schemas';
@@ -154,6 +156,7 @@ function MiniBudgetEditor({ budget, backLink }: { budget: Allowance; backLink: R
   const [otherMoney, setOtherMoney] = useDraftValue<number | null>(budget.otherMoneyCents);
   const [isAddingGroup, setIsAddingGroup] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [view, setView] = useState('edit');
   const plannedLines = summary.groups.flatMap((group) =>
     group.lines.map((line) => ({ ...line, groupId: group.id })),
   );
@@ -175,122 +178,145 @@ function MiniBudgetEditor({ budget, backLink }: { budget: Allowance; backLink: R
         </Button>
       </div>
 
-      <section className="mini-budget-page__section" aria-labelledby="mini-budget-money">
-        <h2 id="mini-budget-money">Money</h2>
-        <MiniBudgetFunding
-          {...fundingChoices}
-          onSave={({ source, sourceId, cents }) => {
-            if (source === 'paycheck') void setPaycheckFunding(budget.id, sourceId, cents);
-            else void setSavingsFunding(budget.id, sourceId, cents, todayPlainDate());
-          }}
-          onRemove={(id) => void removeMiniBudgetFunding(id)}
-        />
-        <MoneyField
-          label="Other money"
-          valueCents={otherMoney}
-          onChange={setOtherMoney}
-          onBlur={() => {
-            const next = otherMoney ?? 0;
-            setOtherMoney(next);
-            if (next !== budget.otherMoneyCents) void save({ ...budget, otherMoneyCents: next });
-          }}
-          description="Money from anywhere else, like gift cards or cash."
-        />
-        <div className="mini-budget-page__stats">
-          <StatCard label="Money in" value={formatMoney(summary.totalCents)} />
-          <StatCard label="Planned" value={formatMoney(summary.plannedCents)} />
-          <StatCard
-            label="Spent"
-            value={formatMoney(summary.spentCents)}
-            detail={
-              summary.leftToSpendCents < 0
-                ? `${formatMoney(-summary.leftToSpendCents)} over`
-                : `${formatMoney(summary.leftToSpendCents)} left`
-            }
-          />
-        </div>
-      </section>
+      <Tabs
+        label="Mini budget views"
+        selectedId={view}
+        onChange={setView}
+        items={[
+          {
+            id: 'edit',
+            label: 'Edit',
+            content: (
+              <div className="mini-budget-page__view">
+                <section className="mini-budget-page__section" aria-labelledby="mini-budget-money">
+                  <h2 id="mini-budget-money">Money</h2>
+                  <MiniBudgetFunding
+                    {...fundingChoices}
+                    onSave={({ source, sourceId, cents }) => {
+                      if (source === 'paycheck')
+                        void setPaycheckFunding(budget.id, sourceId, cents);
+                      else void setSavingsFunding(budget.id, sourceId, cents, todayPlainDate());
+                    }}
+                    onRemove={(id) => void removeMiniBudgetFunding(id)}
+                  />
+                  <MoneyField
+                    label="Other money"
+                    valueCents={otherMoney}
+                    onChange={setOtherMoney}
+                    onBlur={() => {
+                      const next = otherMoney ?? 0;
+                      setOtherMoney(next);
+                      if (next !== budget.otherMoneyCents)
+                        void save({ ...budget, otherMoneyCents: next });
+                    }}
+                    description="Money from anywhere else, like gift cards or cash."
+                  />
+                  <div className="mini-budget-page__stats">
+                    <StatCard label="Money in" value={formatMoney(summary.totalCents)} />
+                    <StatCard label="Planned" value={formatMoney(summary.plannedCents)} />
+                    <StatCard
+                      label="Spent"
+                      value={formatMoney(summary.spentCents)}
+                      detail={
+                        summary.leftToSpendCents < 0
+                          ? `${formatMoney(-summary.leftToSpendCents)} over`
+                          : `${formatMoney(summary.leftToSpendCents)} left`
+                      }
+                    />
+                  </div>
+                </section>
 
-      <section className="mini-budget-page__section" aria-labelledby="mini-budget-plan">
-        <h2 id="mini-budget-plan">Plan</h2>
-        <ProportionBar
-          label="How the money is planned"
-          totalCents={summary.totalCents}
-          segments={summary.groups.map((group) => ({
-            id: group.id,
-            label: group.name,
-            cents: group.plannedCents,
-          }))}
-        />
-        {summary.leftToPlanCents < 0 && (
-          <StatusBanner
-            level="watch"
-            reasons={[]}
-            title={`${formatMoney(-summary.leftToPlanCents)} more is planned than you have`}
-            message="Lower some lines, add more money, or use the full total to scale everything to fit."
-          />
-        )}
-        <div className="mini-budget-page__plan-controls">
-          <ChoiceGroup
-            label="Plan in"
-            options={SPLIT_OPTIONS}
-            value={budget.splitMode}
-            onChange={(splitMode) => void save({ ...budget, splitMode })}
-            isDisabled={summary.totalCents === 0}
-            description={
-              summary.totalCents === 0 ? 'Add money first to plan in percentages.' : undefined
-            }
-          />
-          <Button
-            isDisabled={!canFill}
-            onPress={() =>
-              void applyWithUndo(
-                fillToTotal(plannedLines, summary.totalCents),
-                `Planned the full ${formatMoney(summary.totalCents)}`,
-              )
-            }
-          >
-            Use the full total
-          </Button>
-        </div>
+                <section className="mini-budget-page__section" aria-labelledby="mini-budget-plan">
+                  <h2 id="mini-budget-plan">Plan</h2>
+                  <ProportionBar
+                    label="How the money is planned"
+                    totalCents={summary.totalCents}
+                    segments={summary.groups.map((group) => ({
+                      id: group.id,
+                      label: group.name,
+                      cents: group.plannedCents,
+                    }))}
+                  />
+                  {summary.leftToPlanCents < 0 && (
+                    <StatusBanner
+                      level="watch"
+                      reasons={[]}
+                      title={`${formatMoney(-summary.leftToPlanCents)} more is planned than you have`}
+                      message="Lower some lines, add more money, or use the full total to scale everything to fit."
+                    />
+                  )}
+                  <div className="mini-budget-page__plan-controls">
+                    <ChoiceGroup
+                      label="Plan in"
+                      options={SPLIT_OPTIONS}
+                      value={budget.splitMode}
+                      onChange={(splitMode) => void save({ ...budget, splitMode })}
+                      isDisabled={summary.totalCents === 0}
+                      description={
+                        summary.totalCents === 0
+                          ? 'Add money first to plan in percentages.'
+                          : undefined
+                      }
+                    />
+                    <Button
+                      isDisabled={!canFill}
+                      onPress={() =>
+                        void applyWithUndo(
+                          fillToTotal(plannedLines, summary.totalCents),
+                          `Planned the full ${formatMoney(summary.totalCents)}`,
+                        )
+                      }
+                    >
+                      Use the full total
+                    </Button>
+                  </div>
 
-        {summary.groups.map((group) => (
-          <MiniBudgetGroup
-            key={group.id}
-            group={group}
-            totalCents={summary.totalCents}
-            splitMode={budget.splitMode}
-            onRename={(name) => void renameMiniBudgetGroup(group.id, name)}
-            onRemove={() => void removeMiniBudgetGroup(group.id)}
-            onMakeEven={() =>
-              void applyWithUndo(makeGroupEven(plannedLines, group.id), `Made ${group.name} even`)
-            }
-            onSetTotal={(cents) =>
-              void applyWithUndo(
-                rescaleGroup(plannedLines, group.id, cents),
-                `Rescaled ${group.name} to ${formatMoney(cents)}`,
-              )
-            }
-            onAddLine={(name) => void addMiniBudgetLine(budget.id, group.id, name)}
-            onSaveLine={(id, changes) => void saveMiniBudgetLine(id, changes)}
-            onRemoveLine={(id) => void removeMiniBudgetLine(id)}
-          />
-        ))}
-        {summary.groups.length === 0 && (
-          <p className="mini-budget-page__hint">
-            Add groups to plan by, like “Kids” or “Travel”. Each group holds lines, like one per
-            person.
-          </p>
-        )}
-        <Button variant="primary" onPress={() => setIsAddingGroup(true)}>
-          <Plus aria-hidden="true" size={20} /> Add a group
-        </Button>
-        {summary.notPlannedYetSpentCents > 0 && (
-          <p className="mini-budget-page__hint">
-            Not planned yet: {formatMoney(summary.notPlannedYetSpentCents)} spent
-          </p>
-        )}
-      </section>
+                  {summary.groups.map((group) => (
+                    <MiniBudgetGroup
+                      key={group.id}
+                      group={group}
+                      totalCents={summary.totalCents}
+                      splitMode={budget.splitMode}
+                      onRename={(name) => void renameMiniBudgetGroup(group.id, name)}
+                      onRemove={() => void removeMiniBudgetGroup(group.id)}
+                      onMakeEven={() =>
+                        void applyWithUndo(
+                          makeGroupEven(plannedLines, group.id),
+                          `Made ${group.name} even`,
+                        )
+                      }
+                      onSetTotal={(cents) =>
+                        void applyWithUndo(
+                          rescaleGroup(plannedLines, group.id, cents),
+                          `Rescaled ${group.name} to ${formatMoney(cents)}`,
+                        )
+                      }
+                      onAddLine={(name) => void addMiniBudgetLine(budget.id, group.id, name)}
+                      onSaveLine={(id, changes) => void saveMiniBudgetLine(id, changes)}
+                      onRemoveLine={(id) => void removeMiniBudgetLine(id)}
+                    />
+                  ))}
+                  {summary.groups.length === 0 && (
+                    <p className="mini-budget-page__hint">
+                      Add groups to plan by, like “Kids” or “Travel”. Each group holds lines, like
+                      one per person.
+                    </p>
+                  )}
+                  <Button variant="primary" onPress={() => setIsAddingGroup(true)}>
+                    <Plus aria-hidden="true" size={20} /> Add a group
+                  </Button>
+                  {summary.notPlannedYetSpentCents > 0 && (
+                    <p className="mini-budget-page__hint">
+                      Not planned yet: {formatMoney(summary.notPlannedYetSpentCents)} spent
+                    </p>
+                  )}
+                </section>
+              </div>
+            ),
+          },
+          { id: 'simple', label: 'Simple view', content: <MiniBudgetOverview summary={summary} /> },
+        ]}
+      />
 
       <AddGroupSheet
         isOpen={isAddingGroup}
