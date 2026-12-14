@@ -53,6 +53,7 @@ describe('savePurchase', () => {
         amountCents: 4250,
         periodId: 'pay-2026-12-18',
         enteredBy: 'kate@example.com',
+        miniBudgetLineId: null,
         note: 'Costco',
       }),
     ]);
@@ -149,6 +150,11 @@ describe('saveDefaultLimit', () => {
           flexible: false,
           frequency: 'month',
           monthPaycheck: 'split',
+          kind: 'regular',
+          startDate: null,
+          endDate: null,
+          otherMoneyCents: 0,
+          splitMode: 'dollars',
           archived: false,
         },
       },
@@ -213,6 +219,11 @@ describe('moveToAllowance', () => {
     frequency: 'paycheck' as const,
     monthPaycheck: 'split' as const,
     archived: false,
+    kind: 'regular' as const,
+    startDate: null,
+    endDate: null,
+    otherMoneyCents: 0,
+    splitMode: 'dollars' as const,
   };
 
   beforeEach(() => {

@@ -120,6 +120,7 @@ describe('PaycheckPage', () => {
           periodId: 'pay-2026-12-18',
           note: '',
           enteredBy: '',
+          miniBudgetLineId: null,
         },
       },
     });

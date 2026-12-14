@@ -1,0 +1,7 @@
+# 0043 – Mini budgets are allowances with groups, lines, and their own money in
+
+**Decision:** A **mini budget** (for example Christmas gifts or a vacation) is an allowance with `kind: 'miniBudget'`. It has an optional spending window (start and end dates), **groups** that hold **lines** (each with a planned amount), and money in from any mix of paychecks, savings goals, and "Other money". Purchases are logged from the paycheck Spending view and point to a line. A purchase with no line (or a deleted line) counts as **Not planned yet**. Going over shows only on the mini budget, never in a paycheck's math.
+
+**Data:** Schema version 12 adds `kind`, `startDate`, `endDate`, `otherMoneyCents`, and `splitMode` (`dollars` | `percent`) to allowances (sheet columns **Type**, **Start Date**, **End Date**, **Other Money**, **Split By** at the end of the Allowances tab) and `miniBudgetLineId` to purchases (**Mini Budget Line ID**). New tabs: **Mini Budget Groups**, **Mini Budget Lines**, and **Mini Budget Funding** (From: Paycheck or Savings, Pay Period, Savings Goal ID, Amount). "Not planned yet" is not stored; it's `miniBudgetLineId: null`. Deleting a line or group moves its purchases to Not planned yet. Splits are exact to the cent (largest remainder).
+
+**Rejected alternative:** Storing paycheck money as per-paycheck spending limits. About ten per-paycheck calculations (overspend, carryover, leftover prompt, shortfall, totals) would count it as ordinary allowance money, so mini budgets get their own funding tab and are left out of per-paycheck limit math.

@@ -14,6 +14,9 @@ export const usePurchasesStore = createEntityStore('purchases');
 export const useSpendingLimitsStore = createEntityStore('spendingLimits');
 export const useSavingsGoalsStore = createEntityStore('savingsGoals');
 export const useSavingsActivityStore = createEntityStore('savingsActivity');
+export const useMiniBudgetGroupsStore = createEntityStore('miniBudgetGroups');
+export const useMiniBudgetLinesStore = createEntityStore('miniBudgetLines');
+export const useMiniBudgetFundingStore = createEntityStore('miniBudgetFunding');
 export const useMoneyLocationsStore = createEntityStore('moneyLocations');
 export const useSettingsStore = createEntityStore('settings');
 
@@ -30,6 +33,9 @@ export const ENTITY_STORES = {
   spendingLimits: useSpendingLimitsStore,
   savingsGoals: useSavingsGoalsStore,
   savingsActivity: useSavingsActivityStore,
+  miniBudgetGroups: useMiniBudgetGroupsStore,
+  miniBudgetLines: useMiniBudgetLinesStore,
+  miniBudgetFunding: useMiniBudgetFundingStore,
   moneyLocations: useMoneyLocationsStore,
   settings: useSettingsStore,
 } satisfies { [Name in EntityName]: ReturnType<typeof createEntityStore<Name>> };

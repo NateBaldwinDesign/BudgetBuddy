@@ -6,6 +6,8 @@ import {
   CategorySchema,
   DebtSchema,
   ENTITY_SCHEMAS,
+  MiniBudgetFundingSchema,
+  MiniBudgetLineSchema,
   MoneyLocationSchema,
   PurchaseSchema,
   ScheduleSchema,
@@ -164,6 +166,56 @@ describe('entity schemas', () => {
     ).toBe(true);
   });
 
+  it('treats existing allowances as regular allowances, not mini budgets', () => {
+    expect(AllowanceSchema.parse({ ...base, name: 'Groceries' })).toMatchObject({
+      kind: 'regular',
+      startDate: null,
+      endDate: null,
+      otherMoneyCents: 0,
+      splitMode: 'dollars',
+    });
+  });
+
+  it('gives purchases no mini budget line unless set', () => {
+    expect(
+      PurchaseSchema.parse({ ...base, date: '2026-12-04', amountCents: 500, periodId: 'p1' })
+        .miniBudgetLineId,
+    ).toBeNull();
+  });
+
+  it.each([
+    ['paycheck', { periodId: 'p1', goalId: null }],
+    ['savings', { periodId: null, goalId: 'g1' }],
+  ])('accepts %s funding', (source, extra) => {
+    expect(
+      MiniBudgetFundingSchema.safeParse({
+        ...base,
+        allowanceId: 'x',
+        source,
+        amountCents: 100,
+        ...extra,
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects paycheck funding without a paycheck and savings funding without a goal', () => {
+    const fund = { ...base, allowanceId: 'x', amountCents: 100, periodId: null, goalId: null };
+    expect(MiniBudgetFundingSchema.safeParse({ ...fund, source: 'paycheck' }).success).toBe(false);
+    expect(MiniBudgetFundingSchema.safeParse({ ...fund, source: 'savings' }).success).toBe(false);
+  });
+
+  it('rejects a mini budget line with a negative planned amount', () => {
+    expect(
+      MiniBudgetLineSchema.safeParse({
+        ...base,
+        allowanceId: 'x',
+        groupId: 'g',
+        name: 'Ava',
+        plannedCents: -1,
+      }).success,
+    ).toBe(false);
+  });
+
   it('has a schema for every stored entity', () => {
     expect(Object.keys(ENTITY_SCHEMAS).sort()).toEqual(
       [
@@ -174,6 +226,9 @@ describe('entity schemas', () => {
         'debts',
         'incomeEntries',
         'incomeSources',
+        'miniBudgetFunding',
+        'miniBudgetGroups',
+        'miniBudgetLines',
         'moneyLocations',
         'payPeriods',
         'purchases',

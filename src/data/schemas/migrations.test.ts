@@ -171,3 +171,22 @@ describe('version 11', () => {
     ]);
   });
 });
+
+describe('version 12', () => {
+  it('keeps existing allowances regular and purchases without a mini budget line', () => {
+    const v12 = migrateSnapshot({ allowances: [{ id: 'food' }], purchases: [{ id: 'p1' }] }, 11, {
+      toVersion: 12,
+    });
+    expect(v12.allowances).toEqual([
+      {
+        id: 'food',
+        kind: 'regular',
+        startDate: null,
+        endDate: null,
+        otherMoneyCents: 0,
+        splitMode: 'dollars',
+      },
+    ]);
+    expect(v12.purchases).toEqual([{ id: 'p1', miniBudgetLineId: null }]);
+  });
+});

@@ -30,6 +30,15 @@ export const AllowanceSchema = EntityBaseSchema.extend({
   /** For monthly allowances: the paycheck of the month it goes on, or split across them all. */
   monthPaycheck: z.enum(['split', 'first', 'second']).default('split'),
   archived: z.boolean().default(false),
+  /** A mini budget is a one-off pot (e.g. Christmas) split into groups and lines (decision 0043). */
+  kind: z.enum(['regular', 'miniBudget']).default('regular'),
+  /** Mini budgets only: the spending window. */
+  startDate: NullableDateSchema,
+  endDate: NullableDateSchema,
+  /** Mini budgets only: money that isn't from a paycheck or savings. */
+  otherMoneyCents: NonNegativeCentsSchema.default(0),
+  /** Mini budgets only: whether group amounts are entered as dollars or percent of the total. */
+  splitMode: z.enum(['dollars', 'percent']).default('dollars'),
 });
 
 /** Fields shared by bills and debts (both are scheduled and appear in pay periods). */
@@ -140,6 +149,8 @@ export const PurchaseSchema = EntityBaseSchema.extend({
   note: z.string().default(''),
   /** Email of who logged it (updatedBy changes on later edits). */
   enteredBy: z.string().default(''),
+  /** For mini budget purchases: the line it's for. null = "Not planned yet". */
+  miniBudgetLineId: IdSchema.nullable().default(null),
 });
 
 /** A per-period spending limit. periodId null = the default for every period. */
@@ -169,6 +180,34 @@ export const SavingsActivitySchema = EntityBaseSchema.extend({
   note: z.string().default(''),
 });
 
+export const MiniBudgetGroupSchema = EntityBaseSchema.extend({
+  allowanceId: IdSchema,
+  name: NameSchema,
+  sortOrder: z.number().int().default(0),
+});
+
+export const MiniBudgetLineSchema = EntityBaseSchema.extend({
+  allowanceId: IdSchema,
+  groupId: IdSchema,
+  name: NameSchema,
+  plannedCents: NonNegativeCentsSchema.default(0),
+  sortOrder: z.number().int().default(0),
+});
+
+/** Money going into a mini budget: from a paycheck, from a savings goal, or other money. */
+export const MiniBudgetFundingSchema = EntityBaseSchema.extend({
+  allowanceId: IdSchema,
+  source: z.enum(['paycheck', 'savings']),
+  periodId: IdSchema.nullable().default(null),
+  goalId: IdSchema.nullable().default(null),
+  amountCents: PositiveCentsSchema,
+}).refine(
+  (row) =>
+    (row.source !== 'paycheck' || row.periodId !== null) &&
+    (row.source !== 'savings' || row.goalId !== null),
+  { message: 'Paycheck money needs a paycheck; savings money needs a goal.' },
+);
+
 /** Where our money is: a nickname and balance only. Never account numbers. */
 export const MoneyLocationSchema = EntityBaseSchema.extend({
   nickname: NameSchema,
@@ -197,6 +236,9 @@ export const ENTITY_SCHEMAS = {
   spendingLimits: SpendingLimitSchema,
   savingsGoals: SavingsGoalSchema,
   savingsActivity: SavingsActivitySchema,
+  miniBudgetGroups: MiniBudgetGroupSchema,
+  miniBudgetLines: MiniBudgetLineSchema,
+  miniBudgetFunding: MiniBudgetFundingSchema,
   moneyLocations: MoneyLocationSchema,
   settings: SettingSchema,
 } as const;
@@ -224,5 +266,8 @@ export type Purchase = EntityOf<'purchases'>;
 export type SpendingLimit = EntityOf<'spendingLimits'>;
 export type SavingsGoal = EntityOf<'savingsGoals'>;
 export type SavingsActivity = EntityOf<'savingsActivity'>;
+export type MiniBudgetGroup = EntityOf<'miniBudgetGroups'>;
+export type MiniBudgetLine = EntityOf<'miniBudgetLines'>;
+export type MiniBudgetFunding = EntityOf<'miniBudgetFunding'>;
 export type MoneyLocation = EntityOf<'moneyLocations'>;
 export type Setting = EntityOf<'settings'>;

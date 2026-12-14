@@ -16,6 +16,11 @@ const allowance = (id: string, name: string, extra: Partial<Allowance> = {}): Al
   flexible: false,
   frequency: 'paycheck',
   monthPaycheck: 'split',
+  kind: 'regular',
+  startDate: null,
+  endDate: null,
+  otherMoneyCents: 0,
+  splitMode: 'dollars',
   archived: false,
   ...extra,
 });

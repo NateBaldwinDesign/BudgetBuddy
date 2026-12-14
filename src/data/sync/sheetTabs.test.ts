@@ -134,6 +134,7 @@ describe('describeField', () => {
       periodId: 'period1',
       note: '',
       enteredBy: 'nate@example.com',
+      miniBudgetLineId: null,
     };
 
     it('writes the allowance name and its category name', () => {

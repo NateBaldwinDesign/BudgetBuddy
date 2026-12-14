@@ -94,6 +94,19 @@ export const MIGRATIONS: Migrations = {
       ...row,
     })),
   }),
+  /** Allowances can be mini budgets; existing ones stay regular and purchases have no line. */
+  12: (data) => ({
+    ...data,
+    allowances: data.allowances?.map((row) => ({
+      kind: 'regular',
+      startDate: null,
+      endDate: null,
+      otherMoneyCents: 0,
+      splitMode: 'dollars',
+      ...row,
+    })),
+    purchases: data.purchases?.map((row) => ({ miniBudgetLineId: null, ...row })),
+  }),
 };
 
 export function migrateSnapshot(

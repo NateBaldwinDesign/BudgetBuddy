@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { isMiniBudgetOpen, summarizeMiniBudget } from './summarizeMiniBudget';
+
+const budget = {
+  id: 'xmas',
+  otherMoneyCents: 10000,
+  startDate: '2026-12-01',
+  endDate: '2026-12-24',
+};
+const row = { deleted: false };
+
+describe('summarizeMiniBudget', () => {
+  const summary = summarizeMiniBudget({
+    budget,
+    funding: [
+      { ...row, allowanceId: 'xmas', amountCents: 20000 },
+      { ...row, allowanceId: 'xmas', amountCents: 30000 },
+      { ...row, allowanceId: 'xmas', amountCents: 99999, deleted: true },
+      { ...row, allowanceId: 'trip', amountCents: 50000 },
+    ],
+    groups: [
+      { ...row, id: 'kids', allowanceId: 'xmas', name: 'Kids', sortOrder: 1 },
+      { ...row, id: 'parents', allowanceId: 'xmas', name: 'Parents', sortOrder: 0 },
+    ],
+    lines: [
+      {
+        ...row,
+        id: 'a',
+        allowanceId: 'xmas',
+        groupId: 'kids',
+        name: 'Ava',
+        plannedCents: 2000,
+        sortOrder: 0,
+      },
+      {
+        ...row,
+        id: 'b',
+        allowanceId: 'xmas',
+        groupId: 'parents',
+        name: 'Mom',
+        plannedCents: 5000,
+        sortOrder: 0,
+      },
+      {
+        ...row,
+        id: 'gone',
+        allowanceId: 'xmas',
+        groupId: 'kids',
+        name: 'Old',
+        plannedCents: 900,
+        sortOrder: 1,
+        deleted: true,
+      },
+    ],
+    purchases: [
+      { ...row, allowanceId: 'xmas', miniBudgetLineId: 'a', amountCents: 2500 },
+      { ...row, allowanceId: 'xmas', miniBudgetLineId: null, amountCents: 700 },
+      { ...row, allowanceId: 'xmas', miniBudgetLineId: 'gone', amountCents: 100 },
+      { ...row, allowanceId: 'food', miniBudgetLineId: null, amountCents: 9000 },
+    ],
+  });
+
+  it('adds up money in, planned, and spent', () => {
+    expect(summary).toMatchObject({
+      totalCents: 60000,
+      plannedCents: 7000,
+      spentCents: 3300,
+      leftToPlanCents: 53000,
+      leftToSpendCents: 56700,
+    });
+  });
+
+  it('lists groups in order with each line’s planned and spent', () => {
+    expect(
+      summary.groups.map((group) => [group.name, group.plannedCents, group.spentCents]),
+    ).toEqual([
+      ['Parents', 5000, 0],
+      ['Kids', 2000, 2500],
+    ]);
+    expect(summary.groups[1]?.lines).toEqual([
+      { id: 'a', name: 'Ava', plannedCents: 2000, spentCents: 2500 },
+    ]);
+  });
+
+  it('counts purchases with no line (or a removed line) as not planned yet', () => {
+    expect(summary.notPlannedYetSpentCents).toBe(800);
+  });
+});
+
+describe('isMiniBudgetOpen', () => {
+  it.each([
+    ['2026-11-30', false],
+    ['2026-12-01', true],
+    ['2026-12-24', true],
+    ['2026-12-25', false],
+  ])('on %s → %s', (date, expected) => {
+    expect(isMiniBudgetOpen(budget, date)).toBe(expected);
+  });
+
+  it('is always open when it has no dates', () => {
+    expect(isMiniBudgetOpen({ startDate: null, endDate: null }, '2030-01-01')).toBe(true);
+  });
+});

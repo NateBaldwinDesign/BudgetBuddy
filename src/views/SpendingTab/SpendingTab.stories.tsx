@@ -37,6 +37,7 @@ const purchase: Purchase = {
   periodId: period.id,
   note: 'Costco',
   enteredBy: 'story',
+  miniBudgetLineId: null,
 };
 
 const paycheck = (expectedCents: number) => ({
@@ -65,6 +66,11 @@ const setUp = (withData: boolean, incomeCents = 200000) => {
         flexible: false,
         frequency: 'paycheck',
         monthPaycheck: 'split',
+        kind: 'regular',
+        startDate: null,
+        endDate: null,
+        otherMoneyCents: 0,
+        splitMode: 'dollars',
         archived: false,
       },
       fun: {
@@ -75,6 +81,11 @@ const setUp = (withData: boolean, incomeCents = 200000) => {
         flexible: true,
         frequency: 'paycheck',
         monthPaycheck: 'split',
+        kind: 'regular',
+        startDate: null,
+        endDate: null,
+        otherMoneyCents: 0,
+        splitMode: 'dollars',
         archived: false,
       },
     },

@@ -27,6 +27,11 @@ const allowance = (id: string, name: string): Allowance => ({
   flexible: false,
   frequency: 'paycheck',
   monthPaycheck: 'split',
+  kind: 'regular',
+  startDate: null,
+  endDate: null,
+  otherMoneyCents: 0,
+  splitMode: 'dollars',
 });
 const purchase: Purchase = {
   ...meta,
@@ -37,6 +42,7 @@ const purchase: Purchase = {
   periodId: 'pay-2026-12-18',
   note: 'Fill up',
   enteredBy: 'nate@example.com',
+  miniBudgetLineId: null,
 };
 
 describe('PurchaseSheet', () => {

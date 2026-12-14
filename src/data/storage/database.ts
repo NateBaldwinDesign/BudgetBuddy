@@ -49,6 +49,9 @@ export class BudgetDatabase extends Dexie {
   declare spendingLimits: EntityTables['spendingLimits'];
   declare savingsGoals: EntityTables['savingsGoals'];
   declare savingsActivity: EntityTables['savingsActivity'];
+  declare miniBudgetGroups: EntityTables['miniBudgetGroups'];
+  declare miniBudgetLines: EntityTables['miniBudgetLines'];
+  declare miniBudgetFunding: EntityTables['miniBudgetFunding'];
   declare moneyLocations: EntityTables['moneyLocations'];
   declare settings: EntityTables['settings'];
   declare outbox: EntityTable<OutboxEntry, 'seq'>;
@@ -105,6 +108,11 @@ export class BudgetDatabase extends Dexie {
             entry.after = rename(entry.after) ?? entry.after;
           });
       });
+    this.version(3).stores({
+      miniBudgetGroups: 'id, allowanceId',
+      miniBudgetLines: 'id, allowanceId, groupId',
+      miniBudgetFunding: 'id, allowanceId, periodId',
+    });
   }
 
   entityTable<Name extends EntityName>(entity: Name): EntityTables[Name] {

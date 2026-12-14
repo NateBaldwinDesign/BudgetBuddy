@@ -201,6 +201,7 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
     { header: 'Note', field: 'note', type: 'text' },
     { header: 'Entered By', field: 'enteredBy', type: 'text' },
     ...allowanceColumns,
+    { header: 'Mini Budget Line ID', field: 'miniBudgetLineId', type: 'text' },
   ]),
   spendingLimits: tab('spendingLimits', 'Spending Limits', [
     allowanceCategoryColumn,
@@ -232,6 +233,21 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
         type: 'choice',
         choices: { split: 'Split', first: '1st', second: '2nd' },
       },
+      {
+        header: 'Type',
+        field: 'kind',
+        type: 'choice',
+        choices: { regular: 'Allowance', miniBudget: 'Mini budget' },
+      },
+      { header: 'Start Date', field: 'startDate', type: 'date' },
+      { header: 'End Date', field: 'endDate', type: 'date' },
+      { header: 'Other Money', field: 'otherMoneyCents', type: 'money' },
+      {
+        header: 'Split By',
+        field: 'splitMode',
+        type: 'choice',
+        choices: { dollars: 'Dollars', percent: 'Percent' },
+      },
     ]),
     createIfMissing: true,
   },
@@ -261,6 +277,39 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
     { header: 'Pay Period', field: 'periodId', type: 'text' },
     { header: 'Note', field: 'note', type: 'text' },
   ]),
+  miniBudgetGroups: {
+    ...tab('miniBudgetGroups', 'Mini Budget Groups', [
+      ...allowanceColumns,
+      { header: 'Name', field: 'name', type: 'text' },
+      { header: 'Order', field: 'sortOrder', type: 'number' },
+    ]),
+    createIfMissing: true,
+  },
+  miniBudgetLines: {
+    ...tab('miniBudgetLines', 'Mini Budget Lines', [
+      ...allowanceColumns,
+      { header: 'Group ID', field: 'groupId', type: 'text' },
+      { header: 'Name', field: 'name', type: 'text' },
+      { header: 'Planned', field: 'plannedCents', type: 'money' },
+      { header: 'Order', field: 'sortOrder', type: 'number' },
+    ]),
+    createIfMissing: true,
+  },
+  miniBudgetFunding: {
+    ...tab('miniBudgetFunding', 'Mini Budget Funding', [
+      ...allowanceColumns,
+      {
+        header: 'From',
+        field: 'source',
+        type: 'choice',
+        choices: { paycheck: 'Paycheck', savings: 'Savings' },
+      },
+      { header: 'Pay Period', field: 'periodId', type: 'text' },
+      { header: 'Savings Goal ID', field: 'goalId', type: 'text' },
+      { header: 'Amount', field: 'amountCents', type: 'money' },
+    ]),
+    createIfMissing: true,
+  },
   moneyLocations: tab('moneyLocations', 'Money Locations', [
     { header: 'Nickname', field: 'nickname', type: 'text' },
     { header: 'Balance', field: 'balanceCents', type: 'money' },
