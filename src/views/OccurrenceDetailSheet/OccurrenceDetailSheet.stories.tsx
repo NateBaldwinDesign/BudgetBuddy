@@ -52,6 +52,9 @@ export const EstimatedMarkingPaid: Story = {
     isMarkingPaid: true,
   },
 };
+export const MarkingPaidFromBank: Story = {
+  args: { isMarkingPaid: true, initialPayment: { amountCents: 8125, paidDate: '2026-12-11' } },
+};
 export const PaidByAutoPay: Story = {
   args: { occurrence: { ...base, isPaid: true, paidDate: '2026-12-10', paidBy: 'auto' } },
 };

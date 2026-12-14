@@ -39,6 +39,9 @@ export default storyMeta;
 type Story = StoryObj<typeof storyMeta>;
 
 export const NewPurchase: Story = {};
+export const FromBankFile: Story = {
+  args: { draft: { amountCents: 6125, date: '2026-12-07', merchant: 'Grocery Mart' } },
+};
 export const EditPurchase: Story = {
   args: {
     purchase: {

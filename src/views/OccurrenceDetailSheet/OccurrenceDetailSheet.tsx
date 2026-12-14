@@ -31,6 +31,8 @@ export interface OccurrenceDetailSheetProps {
   paymentUrl?: string;
   /** Opens with "Paid" already on, e.g. after tapping the check on an estimated bill. */
   isMarkingPaid?: boolean;
+  /** Starts with this amount and date paid, e.g. from a bank file. */
+  initialPayment?: { amountCents: number; paidDate: PlainDate };
   /** Saves the details. Resolves to a problem message, or null when saved. */
   onSave: (id: string, details: OccurrenceDetails) => Promise<string | null>;
   onClose: () => void;
@@ -66,14 +68,17 @@ function OccurrenceDetailForm({
   today,
   paymentUrl = '',
   isMarkingPaid = false,
+  initialPayment,
   onSave,
   onClose,
 }: OccurrenceDetailSheetProps & { occurrence: BillOccurrence }) {
   const [isPaid, setIsPaid] = useState(occurrence.isPaid || isMarkingPaid);
   const [amountCents, setAmountCents] = useState<number | null>(
-    occurrence.actualAmountCents ?? occurrence.plannedAmountCents,
+    initialPayment?.amountCents ?? occurrence.actualAmountCents ?? occurrence.plannedAmountCents,
   );
-  const [paidDate, setPaidDate] = useState(occurrence.paidDate ?? today);
+  const [paidDate, setPaidDate] = useState(
+    initialPayment?.paidDate ?? occurrence.paidDate ?? today,
+  );
   const [dueDate, setDueDate] = useState(occurrence.dueDate);
   const [notes, setNotes] = useState(occurrence.notes);
   const [plannedPayoff, setPlannedPayoff] = useState(occurrence.plannedPayoff);

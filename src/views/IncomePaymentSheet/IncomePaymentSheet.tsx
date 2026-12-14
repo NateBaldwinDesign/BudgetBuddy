@@ -7,31 +7,45 @@ import { Switch } from '../../components/Switch';
 import type { IncomeEntry } from '../../data/schemas';
 import { useIncomeEntriesStore } from '../../data/stores/entityStores';
 import { editIncomePayment } from '../../data/stores/payPeriodActions';
+import './IncomePaymentSheet.css';
 
 export interface IncomePaymentSheetProps {
   entry: IncomeEntry | null;
+  /** Opens marked received with this amount, e.g. from the bank. The date stays as it is. */
+  receivedCents?: number;
   onClose: () => void;
 }
 
 /** Edit one income payment (date, amount, received) without changing its schedule. */
-export function IncomePaymentSheet({ entry, onClose }: IncomePaymentSheetProps) {
+export function IncomePaymentSheet({ entry, receivedCents, onClose }: IncomePaymentSheetProps) {
   return (
     <BottomSheet
       title={entry ? entry.name : 'Income'}
       isOpen={entry !== null}
       onOpenChange={(isOpen) => !isOpen && onClose()}
     >
-      {entry && <IncomePaymentForm key={entry.id} entry={entry} onClose={onClose} />}
+      {entry && (
+        <IncomePaymentForm
+          key={entry.id}
+          entry={entry}
+          receivedCents={receivedCents}
+          onClose={onClose}
+        />
+      )}
     </BottomSheet>
   );
 }
 
-function IncomePaymentForm({ entry, onClose }: { entry: IncomeEntry; onClose: () => void }) {
+function IncomePaymentForm({
+  entry,
+  receivedCents,
+  onClose,
+}: IncomePaymentSheetProps & { entry: IncomeEntry }) {
   const [date, setDate] = useState(entry.date);
   const [amountCents, setAmountCents] = useState<number | null>(
-    entry.actualCents ?? entry.expectedCents,
+    receivedCents ?? entry.actualCents ?? entry.expectedCents,
   );
-  const [isReceived, setIsReceived] = useState(entry.isReceived);
+  const [isReceived, setIsReceived] = useState(entry.isReceived || receivedCents !== undefined);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -48,8 +62,10 @@ function IncomePaymentForm({ entry, onClose }: { entry: IncomeEntry; onClose: ()
   };
 
   return (
-    <div className="paycheck-page__sheet">
-      {entry.sourceId && <p className="paycheck-page__hint">Changes apply to this payment only.</p>}
+    <div className="income-payment-sheet">
+      {entry.sourceId && (
+        <p className="income-payment-sheet__hint">Changes apply to this payment only.</p>
+      )}
       <DateField label="Date" value={date} onChange={setDate} />
       <MoneyField
         label={isReceived ? 'Amount received' : 'Expected amount'}
@@ -58,7 +74,7 @@ function IncomePaymentForm({ entry, onClose }: { entry: IncomeEntry; onClose: ()
       />
       <Switch label="Received" isSelected={isReceived} onChange={setIsReceived} />
       {error && (
-        <p className="paycheck-page__error" role="alert">
+        <p className="income-payment-sheet__error" role="alert">
           {error}
         </p>
       )}

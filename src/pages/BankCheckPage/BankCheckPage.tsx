@@ -1,8 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
+import { Button } from '../../components/Button';
 import { FileDropField } from '../../components/FileDropField';
 import { ListRow } from '../../components/ListRow';
 import { useBillOccurrences, useIncomeEntries, usePurchases } from '../../data/stores/entityStores';
+import { saveOccurrenceDetails } from '../../data/stores/occurrenceActions';
+import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
 import { formatMoney } from '../../functions/formatMoney';
 import { formatDateRange, formatShortDate } from '../../functions/formatShortDate';
 import { matchBankToApp, type AppItem } from '../../functions/matchBankToApp';
@@ -11,6 +14,10 @@ import {
   type BankFile,
   type BankRow,
 } from '../../functions/parseChaseCheckingCsv';
+import { todayPlainDate } from '../../functions/plainDate';
+import { IncomePaymentSheet } from '../../views/IncomePaymentSheet';
+import { OccurrenceDetailSheet } from '../../views/OccurrenceDetailSheet';
+import { PurchaseSheet } from '../../views/PurchaseSheet';
 import './BankCheckPage.css';
 
 const count = (total: number, one: string, many: string) => `${total} ${total === 1 ? one : many}`;
@@ -68,6 +75,12 @@ function describeAppItem(app: AppItem): { name: string; detail: string; amountCe
   }
 }
 
+/** What a button on a bank row opened, filled in from that row. */
+type BankAction =
+  | { kind: 'purchase'; row: BankRow }
+  | { kind: 'bill'; row: BankRow; id: string }
+  | { kind: 'income'; row: BankRow; id: string };
+
 const POSSIBLE_REASONS = {
   notMarkedPaid: 'not marked paid',
   notMarkedReceived: 'not marked received',
@@ -80,6 +93,10 @@ export function BankCheckPage() {
   const bills = useBillOccurrences();
   const incomeEntries = useIncomeEntries();
   const [bankFile, setBankFile] = useState<BankFile | null>(null);
+  const [action, setAction] = useState<BankAction | null>(null);
+  const today = todayPlainDate();
+  const { periods } = usePeriodChoice(today);
+  const closeAction = () => setAction(null);
 
   const handleFiles = async ([file]: File[]) => {
     if (file) setBankFile(parseChaseCheckingCsv(await file.text()));
@@ -169,6 +186,16 @@ export function BankCheckPage() {
                   title={row.description || 'Bank item'}
                   subtitle={describeBankRow(row)}
                   end={formatMoney(Math.abs(row.amountCents))}
+                  trailing={
+                    row.amountCents < 0 && (
+                      <Button
+                        aria-label={`Add ${row.description || 'this charge'} as a purchase`}
+                        onPress={() => setAction({ kind: 'purchase', row })}
+                      >
+                        Add purchase
+                      </Button>
+                    )
+                  }
                 />
               ))}
             </ResultGroup>
@@ -190,6 +217,7 @@ export function BankCheckPage() {
                     title={bank.description || 'Bank item'}
                     subtitle={`${formatShortDate(bank.date)} · Looks like ${name} — ${detail}`}
                     end={formatMoney(Math.abs(bank.amountCents))}
+                    trailing={renderPossibleButton(app, bank, name, setAction)}
                   />
                 );
               })}
@@ -235,8 +263,77 @@ export function BankCheckPage() {
           )}
         </div>
       )}
+      <PurchaseSheet
+        isOpen={action?.kind === 'purchase'}
+        purchase={null}
+        draft={
+          action?.kind === 'purchase'
+            ? {
+                amountCents: Math.abs(action.row.amountCents),
+                date: action.row.date,
+                merchant: action.row.description,
+              }
+            : undefined
+        }
+        today={today}
+        onClose={closeAction}
+      />
+      <OccurrenceDetailSheet
+        occurrence={
+          (action?.kind === 'bill' && bills.find((bill) => bill.id === action.id)) || null
+        }
+        periods={periods}
+        today={today}
+        isMarkingPaid
+        initialPayment={
+          action?.kind === 'bill'
+            ? { amountCents: Math.abs(action.row.amountCents), paidDate: action.row.date }
+            : undefined
+        }
+        onSave={(id, details) => saveOccurrenceDetails(id, details, today)}
+        onClose={closeAction}
+      />
+      <IncomePaymentSheet
+        entry={
+          (action?.kind === 'income' && incomeEntries.find((entry) => entry.id === action.id)) ||
+          null
+        }
+        receivedCents={action?.kind === 'income' ? action.row.amountCents : undefined}
+        onClose={closeAction}
+      />
     </>
   );
+}
+
+function renderPossibleButton(
+  app: AppItem,
+  row: BankRow,
+  name: string,
+  setAction: (action: BankAction) => void,
+) {
+  if (app.kind === 'bill') {
+    const label = app.item.isPaid ? 'Fix amount' : 'Mark paid';
+    return (
+      <Button
+        aria-label={app.item.isPaid ? `Fix ${name} amount` : `Mark ${name} paid`}
+        onPress={() => setAction({ kind: 'bill', row, id: app.item.id })}
+      >
+        {label}
+      </Button>
+    );
+  }
+  if (app.kind === 'income') {
+    const label = app.item.isReceived ? 'Fix amount' : 'Mark received';
+    return (
+      <Button
+        aria-label={app.item.isReceived ? `Fix ${name} amount` : `Mark ${name} received`}
+        onPress={() => setAction({ kind: 'income', row, id: app.item.id })}
+      >
+        {label}
+      </Button>
+    );
+  }
+  return undefined;
 }
 
 export default BankCheckPage;

@@ -23,7 +23,7 @@ import { todayPlainDate } from '../../functions/plainDate';
 import { IncomeForm, type IncomeFormValues } from '../../patterns/IncomeForm';
 import { AddPurchaseButton } from '../../views/PurchaseSheet';
 import { SpendingTab } from '../../views/SpendingTab';
-import { IncomePaymentSheet } from './IncomePaymentSheet';
+import { IncomePaymentSheet } from '../../views/IncomePaymentSheet';
 import { BalanceCorrection } from './BalanceCorrection';
 import { CarryoverSheet } from './CarryoverSheet';
 import { PaycheckAlerts } from './PaycheckAlerts';

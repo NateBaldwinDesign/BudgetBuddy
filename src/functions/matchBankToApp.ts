@@ -164,12 +164,18 @@ export function matchBankToApp<P extends PurchaseItem, B extends BillItem, I ext
   for (const row of unmatched) {
     const isSameAmount = (candidate: Candidate<P, B, I>) =>
       candidate.amountCents === row.amountCents;
+    // Paychecks vary a little and the bank names the employer, not "Paycheck".
+    const isCloseIncome = (candidate: Candidate<P, B, I>) =>
+      candidate.app.kind === 'income' &&
+      Math.abs(candidate.amountCents - row.amountCents) * 10 <= Math.abs(candidate.amountCents);
     const possible = findBest(
       row,
       (candidate) =>
         candidate.app.kind !== 'purchase' &&
         Math.sign(candidate.amountCents) === Math.sign(row.amountCents) &&
-        (isSameAmount(candidate) || sharesWord(candidate.name, row.description)),
+        (isSameAmount(candidate) ||
+          isCloseIncome(candidate) ||
+          sharesWord(candidate.name, row.description)),
     );
     if (!possible) {
       result.onlyInBank.push(row);

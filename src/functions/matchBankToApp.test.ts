@@ -133,6 +133,31 @@ describe('matchBankToApp', () => {
     ]);
   });
 
+  it('calls money in within 10% of an expected payment a possible match, even with no shared words', () => {
+    const near = bank('2026-12-05', 248712, 'Acme Payroll');
+    const far = bank('2026-12-05', 200000, 'Acme Payroll');
+    expect(
+      matchBankToApp({
+        ...empty,
+        bankRows: [near],
+        incomeEntries: [income('pay', '2026-12-05', 250000)],
+      }).possible,
+    ).toEqual([
+      {
+        bank: near,
+        app: { kind: 'income', item: expect.objectContaining({ id: 'pay' }) },
+        reason: 'notMarkedReceived',
+      },
+    ]);
+    expect(
+      matchBankToApp({
+        ...empty,
+        bankRows: [far],
+        incomeEntries: [income('pay', '2026-12-05', 250000)],
+      }).onlyInBank,
+    ).toEqual([far]);
+  });
+
   it('lists counted items from the first bank date on with no bank match as not in the bank yet', () => {
     const before = purchase('before', '2026-11-20', 100);
     const pending = purchase('pending', '2026-12-09', 2000);

@@ -82,6 +82,31 @@ describe('PurchaseSheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('starts a new purchase from a draft without choosing an allowance', async () => {
+    render(
+      <PurchaseSheet
+        isOpen
+        purchase={null}
+        draft={{ amountCents: 6125, date: '2026-12-07', merchant: 'Grocery Mart' }}
+        today="2026-12-20"
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText('Amount')).toHaveValue('61.25');
+    expect(screen.getByRole('combobox', { name: 'Where (optional)' })).toHaveValue('Grocery Mart');
+    expect(screen.queryByRole('radio', { checked: true })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Groceries' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(actions.savePurchase).toHaveBeenCalledWith({
+      id: undefined,
+      amountCents: 6125,
+      allowanceId: 'food',
+      date: '2026-12-07',
+      merchant: 'Grocery Mart',
+      note: '',
+    });
+  });
+
   it('suggests merchants from earlier purchases', async () => {
     usePurchasesStore.setState({ byId: { p1: { ...purchase, merchant: 'Maverik' } } });
     render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={vi.fn()} />);

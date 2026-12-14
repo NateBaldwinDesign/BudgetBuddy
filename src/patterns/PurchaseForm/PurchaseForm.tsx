@@ -44,7 +44,8 @@ export interface PurchaseFormProps {
   merchants?: readonly string[];
   /** Offered only when the purchase date is in their window (or already picked). */
   miniBudgets?: readonly PurchaseFormMiniBudget[];
-  initialValues?: PurchaseFormValues;
+  /** A purchase to edit, or a partial draft (e.g. from a bank file) with no allowance picked. */
+  initialValues?: Partial<PurchaseFormValues>;
   today: PlainDate;
   /** A problem from saving, e.g. a date outside every pay period. */
   errorMessage?: string | null;
@@ -68,7 +69,7 @@ export function PurchaseForm({
   const [amountCents, setAmountCents] = useState<number | null>(initialValues?.amountCents ?? null);
   // null = nothing picked yet; UNASSIGNED = picked "Unassigned".
   const [allowanceId, setAllowanceId] = useState<string | null>(
-    initialValues ? (initialValues.allowanceId ?? UNASSIGNED) : null,
+    initialValues?.allowanceId === undefined ? null : (initialValues.allowanceId ?? UNASSIGNED),
   );
   // null = no line picked yet; NOT_PLANNED = picked "Not planned yet".
   const [lineId, setLineId] = useState<string | null>(

@@ -23,12 +23,14 @@ export interface PurchaseSheetProps {
   isOpen: boolean;
   /** The purchase to edit, or null to log a new one. */
   purchase: Purchase | null;
+  /** Starting values for a new purchase, e.g. from a bank file. */
+  draft?: Pick<PurchaseFormValues, 'amountCents' | 'date' | 'merchant'>;
   today: PlainDate;
   onClose: () => void;
 }
 
 /** Log a new purchase or edit one, in a bottom sheet. */
-export function PurchaseSheet({ isOpen, purchase, today, onClose }: PurchaseSheetProps) {
+export function PurchaseSheet({ isOpen, purchase, draft, today, onClose }: PurchaseSheetProps) {
   const allowances = useAllowances();
   const purchases = usePurchasesStore(useShallow((state) => Object.values(state.byId)));
   const allAllowances = useAllowancesStore(useShallow((state) => Object.values(state.byId)));
@@ -98,12 +100,16 @@ export function PurchaseSheet({ isOpen, purchase, today, onClose }: PurchaseShee
       }}
     >
       <PurchaseForm
-        key={purchase?.id ?? 'new'}
+        key={
+          purchase?.id ??
+          (draft ? `draft-${draft.date}-${draft.amountCents}-${draft.merchant}` : 'new')
+        }
         allowances={ordered}
         merchants={merchants}
         miniBudgets={miniBudgets}
         today={today}
         errorMessage={problem}
+        {...(!purchase && draft && { initialValues: draft })}
         {...(purchase && {
           initialValues: {
             amountCents: purchase.amountCents,

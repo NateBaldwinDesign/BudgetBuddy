@@ -127,6 +127,38 @@ describe('BankCheckPage', () => {
     expect(screen.getByText('2 matched')).toBeInTheDocument();
   });
 
+  it('adds a bank-only charge as a purchase, filled in from the bank', async () => {
+    const { container } = render(<BankCheckPage />);
+    await chooseFile(container, csv('DEBIT,12/07/2026,GROCERY MART,-61.25,DEBIT_CARD,838.75,,'));
+    await userEvent.click(screen.getByRole('button', { name: 'Add Grocery Mart as a purchase' }));
+    const dialog = screen.getByRole('dialog', { name: 'Log a purchase' });
+    expect(within(dialog).getByLabelText('Amount')).toHaveValue('61.25');
+    expect(within(dialog).getByRole('combobox', { name: 'Where (optional)' })).toHaveValue(
+      'Grocery Mart',
+    );
+  });
+
+  it('marks a possible bill paid with the bank amount', async () => {
+    const { container } = render(<BankCheckPage />);
+    await chooseFile(container, csv('DEBIT,12/06/2026,PHONE CO PMT,-81.25,ACH_DEBIT, ,,'));
+    await userEvent.click(screen.getByRole('button', { name: 'Mark Phone paid' }));
+    const dialog = screen.getByRole('dialog', { name: 'Phone' });
+    expect(within(dialog).getByRole('switch', { name: 'Paid' })).toBeChecked();
+    expect(within(dialog).getByRole('textbox', { name: 'Amount paid' })).toHaveValue('81.25');
+  });
+
+  it('marks possible income received with the bank amount', async () => {
+    useIncomeEntriesStore.setState({ byId: { pay: income('pay', { isReceived: false }) } });
+    const { container } = render(<BankCheckPage />);
+    await chooseFile(container, csv('CREDIT,12/05/2026,ACME PAYROLL,2487.12,ACH_CREDIT, ,,'));
+    await userEvent.click(screen.getByRole('button', { name: 'Mark Paycheck received' }));
+    const dialog = screen.getByRole('dialog', { name: 'Paycheck' });
+    expect(within(dialog).getByRole('switch', { name: 'Received' })).toBeChecked();
+    expect(within(dialog).getByRole('textbox', { name: 'Amount received' })).toHaveValue(
+      '2,487.12',
+    );
+  });
+
   it('says when a credit card file is chosen', async () => {
     const { container } = render(<BankCheckPage />);
     await chooseFile(

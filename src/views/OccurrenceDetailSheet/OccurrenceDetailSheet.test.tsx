@@ -78,6 +78,19 @@ describe('OccurrenceDetailSheet', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('can start from an amount and date paid, e.g. from the bank', async () => {
+    const { onSave } = renderSheet({
+      isMarkingPaid: true,
+      initialPayment: { amountCents: 13140, paidDate: '2026-12-11' },
+    });
+    expect(screen.getByRole('textbox', { name: 'Amount paid' })).toHaveValue('131.40');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith(
+      'power_2026-12-10',
+      expect.objectContaining({ isPaid: true, actualAmountCents: 13140, paidDate: '2026-12-11' }),
+    );
+  });
+
   it('hides the paid date for an unpaid bill and keeps the planned amount as planned', async () => {
     const { onSave } = renderSheet();
     expect(screen.queryByLabelText('Date paid')).not.toBeInTheDocument();
