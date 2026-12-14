@@ -12,6 +12,7 @@ import {
   addMiniBudgetGroup,
   addMiniBudgetLine,
   createMiniBudget,
+  duplicateMiniBudget,
   removeMiniBudgetFunding,
   removeMiniBudgetGroup,
   removeMiniBudgetLine,
@@ -48,6 +49,53 @@ const addPurchase = (id: string, miniBudgetLineId: string | null, allowanceId: s
   });
 
 describe('mini budgets', () => {
+  it('duplicates the plan into a new mini budget, without its money or purchases', async () => {
+    const id = await newBudget();
+    const kids = await addMiniBudgetGroup(id, 'Kids');
+    await addMiniBudgetLine(id, kids, 'Ava', 2000);
+    await addMiniBudgetLine(id, kids, 'Ben', 3000);
+    const removed = await addMiniBudgetLine(id, kids, 'Old', 500);
+    await removeMiniBudgetLine(removed);
+    const original = useAllowancesStore.getState().byId[id];
+    if (original) await useAllowancesStore.getState().save({ ...original, otherMoneyCents: 9000 });
+    await setPaycheckFunding(id, 'p1', 5000);
+    await addPurchase('buy', null, id);
+
+    const copyId = await duplicateMiniBudget(id, {
+      name: 'Christmas 2027',
+      startDate: '2027-12-01',
+      endDate: '2027-12-24',
+    });
+
+    expect(copyId).not.toBe(id);
+    expect(useAllowancesStore.getState().byId[copyId]).toMatchObject({
+      name: 'Christmas 2027',
+      kind: 'miniBudget',
+      startDate: '2027-12-01',
+      endDate: '2027-12-24',
+      otherMoneyCents: 0,
+    });
+    const copyGroups = useMiniBudgetGroupsStore
+      .getState()
+      .list()
+      .filter((group) => group.allowanceId === copyId);
+    expect(copyGroups.map((group) => group.name)).toEqual(['Kids']);
+    const copyLines = useMiniBudgetLinesStore
+      .getState()
+      .list()
+      .filter((row) => row.allowanceId === copyId && !row.deleted)
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+    expect(copyLines.map((row) => [row.name, row.plannedCents, row.groupId])).toEqual([
+      ['Ava', 2000, copyGroups[0]?.id],
+      ['Ben', 3000, copyGroups[0]?.id],
+    ]);
+    const copyFunding = useMiniBudgetFundingStore
+      .getState()
+      .list()
+      .filter((row) => row.allowanceId === copyId);
+    expect(copyFunding).toEqual([]);
+  });
+
   it('creates a mini budget allowance with its spending window', async () => {
     const id = await newBudget();
     expect(useAllowancesStore.getState().byId[id]).toMatchObject({

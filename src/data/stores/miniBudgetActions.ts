@@ -23,6 +23,36 @@ export async function createMiniBudget(details: NewMiniBudget): Promise<string> 
   return id;
 }
 
+/**
+ * Copies a mini budget's groups and lines (with planned amounts) into a new one.
+ * Money in and purchases stay with the original. Returns the new id.
+ */
+export async function duplicateMiniBudget(id: string, details: NewMiniBudget): Promise<string> {
+  const original = useAllowancesStore.getState().byId[id];
+  if (!original) return createMiniBudget(details);
+  const copyId = createId();
+  await useAllowancesStore.getState().save({
+    ...original,
+    ...details,
+    id: copyId,
+    archived: false,
+    otherMoneyCents: 0,
+    splitMode: 'dollars',
+  });
+  const groupStore = useMiniBudgetGroupsStore.getState();
+  const lineStore = useMiniBudgetLinesStore.getState();
+  const lines = lineStore.list().filter((line) => !line.deleted && line.allowanceId === id);
+  for (const group of groupStore.list()) {
+    if (group.deleted || group.allowanceId !== id) continue;
+    const groupId = createId();
+    await groupStore.save({ ...group, id: groupId, allowanceId: copyId });
+    for (const line of lines.filter((row) => row.groupId === group.id)) {
+      await lineStore.save({ ...line, id: createId(), allowanceId: copyId, groupId });
+    }
+  }
+  return copyId;
+}
+
 const nextSortOrder = (
   rows: readonly { allowanceId: string; sortOrder: number; deleted: boolean }[],
   allowanceId: string,

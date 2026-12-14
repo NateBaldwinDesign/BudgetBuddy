@@ -15,6 +15,12 @@
   justify-items: start;
 }
 
+.mini-budget-page__title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
 .mini-budget-page__window,
 .mini-budget-page__hint {
   color: var(--color-text-muted);

@@ -27,6 +27,7 @@ const actions = vi.hoisted(() => ({
   setPaycheckFunding: vi.fn(),
   setSavingsFunding: vi.fn(),
   removeMiniBudgetFunding: vi.fn(),
+  duplicateMiniBudget: vi.fn(() => Promise.resolve('copy')),
 }));
 vi.mock('../../data/stores/miniBudgetActions', () => actions);
 
@@ -294,6 +295,32 @@ describe('MiniBudgetPage', () => {
     expect(screen.queryByRole('textbox', { name: 'Other money' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Edit' }));
     expect(screen.getByRole('textbox', { name: 'Other money' })).toBeInTheDocument();
+  });
+
+  it('duplicates the plan with a new name and dates, then opens the copy', async () => {
+    const { user, location } = renderPage();
+    await user.click(screen.getByRole('button', { name: 'Duplicate' }));
+    const dialog = screen.getByRole('dialog', { name: 'Duplicate Christmas' });
+    expect(dialog).toHaveTextContent('Groups, lines, and planned amounts are copied');
+    const name = within(dialog).getByRole('textbox', { name: 'Name' });
+    expect(name).toHaveValue('Christmas (copy)');
+    await user.clear(name);
+    await user.type(name, 'Christmas 2027');
+    fireEvent.change(within(dialog).getByLabelText(/Start date/), {
+      target: { value: '2027-12-01' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/End date/), {
+      target: { value: '2027-12-24' },
+    });
+    expect(within(dialog).queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Duplicate' }));
+    expect(actions.duplicateMiniBudget).toHaveBeenCalledWith('xmas', {
+      name: 'Christmas 2027',
+      startDate: '2027-12-01',
+      endDate: '2027-12-24',
+    });
+    await vi.waitFor(() => expect(location.history).toContain('/allowances/copy'));
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('edits the name and dates, and archives it', async () => {

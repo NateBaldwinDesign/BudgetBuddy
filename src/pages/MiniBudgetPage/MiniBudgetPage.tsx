@@ -27,6 +27,7 @@ import {
 import {
   addMiniBudgetGroup,
   addMiniBudgetLine,
+  duplicateMiniBudget,
   removeMiniBudgetFunding,
   removeMiniBudgetGroup,
   removeMiniBudgetLine,
@@ -155,7 +156,7 @@ function MiniBudgetEditor({ budget, backLink }: { budget: Allowance; backLink: R
   const { save } = useAllowancesStore.getState();
   const [otherMoney, setOtherMoney] = useDraftValue<number | null>(budget.otherMoneyCents);
   const [isAddingGroup, setIsAddingGroup] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
+  const [detailsMode, setDetailsMode] = useState<DetailsMode | null>(null);
   const [view, setView] = useState('edit');
   const plannedLines = summary.groups.flatMap((group) =>
     group.lines.map((line) => ({ ...line, groupId: group.id })),
@@ -173,9 +174,14 @@ function MiniBudgetEditor({ budget, backLink }: { budget: Allowance; backLink: R
         <p className="mini-budget-page__window">
           {describeMiniBudgetWindow(budget.startDate, budget.endDate)}
         </p>
-        <Button variant="secondary" onPress={() => setIsEditing(true)}>
-          Edit details
-        </Button>
+        <div className="mini-budget-page__title-actions">
+          <Button variant="secondary" onPress={() => setDetailsMode('edit')}>
+            Edit details
+          </Button>
+          <Button variant="secondary" onPress={() => setDetailsMode('duplicate')}>
+            Duplicate
+          </Button>
+        </div>
       </div>
 
       <Tabs
@@ -323,11 +329,12 @@ function MiniBudgetEditor({ budget, backLink }: { budget: Allowance; backLink: R
         onClose={() => setIsAddingGroup(false)}
         onAdd={(name) => void addMiniBudgetGroup(budget.id, name)}
       />
-      <EditDetailsSheet
-        key={isEditing ? 'open' : 'closed'}
+      <DetailsSheet
+        key={detailsMode ?? 'closed'}
         budget={budget}
-        isOpen={isEditing}
-        onClose={() => setIsEditing(false)}
+        mode={detailsMode ?? 'edit'}
+        isOpen={detailsMode !== null}
+        onClose={() => setDetailsMode(null)}
       />
     </div>
   );
@@ -385,18 +392,24 @@ function AddGroupSheet({
   );
 }
 
-function EditDetailsSheet({
+type DetailsMode = 'edit' | 'duplicate';
+
+/** Edits the name and dates, or picks them for a copy of this mini budget. */
+function DetailsSheet({
   budget,
+  mode,
   isOpen,
   onClose,
 }: {
   budget: Allowance;
+  mode: DetailsMode;
   isOpen: boolean;
   onClose: () => void;
 }) {
   const [, navigate] = useLocation();
   const { save } = useAllowancesStore.getState();
-  const [name, setName] = useState(budget.name);
+  const isDuplicate = mode === 'duplicate';
+  const [name, setName] = useState(isDuplicate ? `${budget.name} (copy)` : budget.name);
   const [startDate, setStartDate] = useState(budget.startDate ?? '');
   const [endDate, setEndDate] = useState(budget.endDate ?? '');
   const [nameError, setNameError] = useState<string | null>(null);
@@ -411,29 +424,36 @@ function EditDetailsSheet({
       setDateError('The end date can’t be before the start date.');
       return;
     }
-    void save({
-      ...budget,
-      name: name.trim(),
-      startDate: startDate || null,
-      endDate: endDate || null,
-    });
+    const details = { name: name.trim(), startDate: startDate || null, endDate: endDate || null };
+    if (isDuplicate) {
+      void duplicateMiniBudget(budget.id, details).then((copyId) =>
+        navigate(`/allowances/${copyId}`),
+      );
+    } else {
+      void save({ ...budget, ...details });
+    }
     onClose();
   };
 
   return (
     <BottomSheet
-      title="Edit details"
+      title={isDuplicate ? `Duplicate ${budget.name}` : 'Edit details'}
       isOpen={isOpen}
       onOpenChange={(open) => !open && onClose()}
       footer={
         <>
           <Button onPress={onClose}>Cancel</Button>
           <Button variant="primary" onPress={handleSave}>
-            Save
+            {isDuplicate ? 'Duplicate' : 'Save'}
           </Button>
         </>
       }
     >
+      {isDuplicate && (
+        <p className="mini-budget-page__hint">
+          Groups, lines, and planned amounts are copied. Money in and purchases stay here.
+        </p>
+      )}
       <TextField
         label="Name"
         value={name}
@@ -462,20 +482,23 @@ function EditDetailsSheet({
         description="The last day you’ll spend from it."
         errorMessage={dateError ?? undefined}
       />
-      <div className="mini-budget-page__danger-zone">
-        <p className="mini-budget-page__hint">
-          Archiving hides it from the lists. Its purchases stay. You can restore it from Allowances.
-        </p>
-        <Button
-          onPress={() => {
-            void save({ ...budget, archived: true });
-            onClose();
-            navigate('/allowances');
-          }}
-        >
-          Archive
-        </Button>
-      </div>
+      {!isDuplicate && (
+        <div className="mini-budget-page__danger-zone">
+          <p className="mini-budget-page__hint">
+            Archiving hides it from the lists. Its purchases stay. You can restore it from
+            Allowances.
+          </p>
+          <Button
+            onPress={() => {
+              void save({ ...budget, archived: true });
+              onClose();
+              navigate('/allowances');
+            }}
+          >
+            Archive
+          </Button>
+        </div>
+      )}
     </BottomSheet>
   );
 }
