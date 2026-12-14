@@ -8,7 +8,9 @@ import {
   useMiniBudgetGroupsStore,
   useMiniBudgetLinesStore,
   usePurchasesStore,
+  useSavingsGoalsStore,
 } from '../../data/stores/entityStores';
+import { saveSavingsTransfer } from '../../data/stores/savingsActions';
 import { removePurchase, savePurchase, saveSplitPurchase } from '../../data/stores/spendingActions';
 import { listMerchants } from '../../functions/listMerchants';
 import { formatMoney } from '../../functions/formatMoney';
@@ -18,6 +20,7 @@ import {
   PurchaseForm,
   type PurchaseFormMiniBudget,
   type PurchaseFormValues,
+  type SavingsTransferFormValues,
 } from '../../patterns/PurchaseForm';
 
 export interface PurchaseSheetProps {
@@ -46,6 +49,10 @@ export function PurchaseSheet({
   const allAllowances = useAllowancesStore(useShallow((state) => Object.values(state.byId)));
   const groups = useMiniBudgetGroupsStore(useShallow((state) => Object.values(state.byId)));
   const lines = useMiniBudgetLinesStore(useShallow((state) => Object.values(state.byId)));
+  const savingsGoals = useSavingsGoalsStore(
+    useShallow((state) => Object.values(state.byId).filter((goal) => !goal.deleted)),
+  );
+  const savingsGoalsStatus = useSavingsGoalsStore((state) => state.status);
   // Every part of the purchase being edited (just the one when it isn't split).
   const parts = useMemo(
     () =>
@@ -93,6 +100,7 @@ export function PurchaseSheet({
   );
   const merchants = useMemo(() => listMerchants(purchases), [purchases]);
   const [problem, setProblem] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const previousAmountCents = parts.reduce((sum, part) => sum + part.amountCents, 0);
 
   const close = () => {
@@ -123,12 +131,29 @@ export function PurchaseSheet({
     close();
   };
 
+  const handleTransferSubmit = async (values: SavingsTransferFormValues) => {
+    if (isSaving) return;
+    setIsSaving(true);
+    setProblem(null);
+    try {
+      const result = await saveSavingsTransfer(values);
+      setProblem(result);
+      if (!result) close();
+    } catch (error) {
+      setProblem(
+        `Could not save this transfer. ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <BottomSheet
       title={purchase ? 'Edit purchase' : 'Log a purchase'}
       isOpen={isOpen}
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open && !isSaving) close();
       }}
     >
       {purchase && bankAmountCents !== undefined && (
@@ -146,6 +171,18 @@ export function PurchaseSheet({
         allowances={ordered}
         merchants={merchants}
         miniBudgets={miniBudgets}
+        savingsGoals={savingsGoals}
+        savingsGoalsStatus={
+          savingsGoalsStatus === 'idle' || savingsGoalsStatus === 'loading'
+            ? 'loading'
+            : savingsGoalsStatus
+        }
+        onRetrySavingsGoals={() => void useSavingsGoalsStore.getState().load()}
+        {...(!purchase && {
+          onTransferSubmit: (values: SavingsTransferFormValues) =>
+            void handleTransferSubmit(values),
+        })}
+        isSaving={isSaving}
         today={today}
         errorMessage={problem}
         {...(!purchase && draft && { initialValues: draft })}

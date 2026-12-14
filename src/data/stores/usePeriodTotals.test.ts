@@ -11,6 +11,7 @@ import {
   useSpendingLimitsStore,
 } from './entityStores';
 import { usePeriodTotals } from './usePeriodTotals';
+import { goalPaymentId } from '../../functions/planGoalSavings';
 
 const meta = {
   updatedAt: '2026-12-01T00:00:00.000Z',
@@ -171,6 +172,46 @@ describe('usePeriodTotals', () => {
     expect(result.current.overagesCents).toBe(0);
     expect(result.current.leftInPaycheckCents).toBe(47500);
     useAllowancesStore.setState({ byId: {} });
+  });
+
+  it('counts transferred savings once without using an allowance or counting as spending', () => {
+    useSavingsGoalsStore.setState({
+      byId: {
+        trip: {
+          ...meta,
+          id: 'trip',
+          name: 'Trip',
+          balanceCents: 3500,
+          targetCents: null,
+          targetDate: null,
+          regularAmountCents: 2000,
+          frequency: 'paycheck',
+          monthPaycheck: 'split',
+        },
+      },
+    });
+    const id = goalPaymentId('trip', 'p1');
+    useSavingsActivityStore.setState({
+      byId: {
+        [id]: {
+          ...meta,
+          id,
+          goalId: 'trip',
+          periodId: 'p1',
+          amountCents: 3500,
+          date: '2026-12-10',
+          note: 'Extra savings',
+        },
+      },
+    });
+    const { result } = renderHook(() => usePeriodTotals('p1'));
+    expect(result.current).toMatchObject({
+      savingsCents: 3500,
+      allowancesCents: 40000,
+      nonBudgetSpendingCents: 0,
+      overagesCents: 0,
+      leftInPaycheckCents: 44000,
+    });
   });
 
   it('takes money planned for savings goals out of what is left', () => {

@@ -1,12 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Allowance, Purchase } from '../../data/schemas';
+import { SavingsGoalSchema, type Allowance, type Purchase } from '../../data/schemas';
 import {
   useAllowancesStore,
   useMiniBudgetGroupsStore,
   useMiniBudgetLinesStore,
   usePurchasesStore,
+  useSavingsGoalsStore,
 } from '../../data/stores/entityStores';
 import { AddPurchaseButton } from './AddPurchaseButton';
 import { PurchaseSheet } from './PurchaseSheet';
@@ -18,6 +19,8 @@ const actions = vi.hoisted(() => ({
   saveSpendingLimit: vi.fn(),
 }));
 vi.mock('../../data/stores/spendingActions', () => actions);
+const savingsActions = vi.hoisted(() => ({ saveSavingsTransfer: vi.fn() }));
+vi.mock('../../data/stores/savingsActions', () => savingsActions);
 
 const meta = {
   updatedAt: '2026-12-01T00:00:00.000Z',
@@ -58,6 +61,13 @@ describe('PurchaseSheet', () => {
     actions.savePurchase.mockReset().mockResolvedValue(null);
     actions.saveSplitPurchase.mockReset().mockResolvedValue(null);
     actions.removePurchase.mockReset().mockResolvedValue(undefined);
+    savingsActions.saveSavingsTransfer.mockReset().mockResolvedValue(null);
+    useSavingsGoalsStore.setState({
+      status: 'ready',
+      byId: {
+        trip: SavingsGoalSchema.parse({ ...meta, id: 'trip', name: 'Trip', balanceCents: 0 }),
+      },
+    });
     useAllowancesStore.setState({
       byId: { food: allowance('food', 'Groceries'), gas: allowance('gas', 'Gas') },
     });
@@ -69,7 +79,9 @@ describe('PurchaseSheet', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Purchase' }));
     expect(screen.getByRole('dialog', { name: 'Log a purchase' })).toBeInTheDocument();
     // Gas has been used before, so it comes first; "Unassigned" is always last.
-    const chips = screen.getAllByRole('radio');
+    const chips = within(screen.getByRole('radiogroup', { name: 'Allowance' })).getAllByRole(
+      'radio',
+    );
     expect(chips.map((chip) => chip.textContent)).toEqual(['Gas', 'Groceries', 'Unassigned']);
     await userEvent.type(screen.getByLabelText('Amount'), '1200');
     await userEvent.click(screen.getByRole('radio', { name: 'Groceries' }));
@@ -97,7 +109,11 @@ describe('PurchaseSheet', () => {
     );
     expect(screen.getByLabelText('Amount')).toHaveValue('61.25');
     expect(screen.getByRole('combobox', { name: 'Where (optional)' })).toHaveValue('Grocery Mart');
-    expect(screen.queryByRole('radio', { checked: true })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('radiogroup', { name: 'Allowance' })).queryByRole('radio', {
+        checked: true,
+      }),
+    ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Groceries' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
     expect(actions.savePurchase).toHaveBeenCalledWith({
@@ -115,6 +131,68 @@ describe('PurchaseSheet', () => {
     render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={vi.fn()} />);
     await userEvent.type(screen.getByRole('combobox', { name: 'Where (optional)' }), 'mav');
     expect(screen.getByRole('option', { name: 'Maverik' })).toBeInTheDocument();
+  });
+
+  it('saves a transfer to a savings goal instead of logging a purchase', async () => {
+    render(<AddPurchaseButton today="2026-12-20" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Purchase' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Transfer to savings' }));
+    await userEvent.type(screen.getByLabelText('Amount'), '2500');
+    await userEvent.click(screen.getByRole('button', { name: /Savings goal/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Trip' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save transfer' }));
+    expect(savingsActions.saveSavingsTransfer).toHaveBeenCalledWith({
+      goalId: 'trip',
+      amountCents: 2500,
+      date: '2026-12-20',
+      note: '',
+    });
+    expect(actions.savePurchase).not.toHaveBeenCalled();
+    expect(actions.saveSplitPurchase).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Pick a date inside one of your pay periods.', false],
+    ['Storage full', true],
+  ])('keeps an unsuccessful transfer open: %s', async (message, throws) => {
+    if (throws) savingsActions.saveSavingsTransfer.mockRejectedValue(new Error(message));
+    else savingsActions.saveSavingsTransfer.mockResolvedValue(message);
+    render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={vi.fn()} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Transfer to savings' }));
+    await userEvent.type(screen.getByLabelText('Amount'), '2500');
+    await userEvent.click(screen.getByRole('button', { name: /Savings goal/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Trip' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save transfer' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save transfer' })).toBeEnabled();
+  });
+
+  it('does not offer to convert an existing purchase into a savings transfer', () => {
+    render(<PurchaseSheet isOpen purchase={purchase} today="2026-12-20" onClose={vi.fn()} />);
+    expect(screen.queryByRole('radio', { name: 'Transfer to savings' })).not.toBeInTheDocument();
+  });
+
+  it('prevents another transfer while a save is in progress', async () => {
+    let finish = () => {};
+    savingsActions.saveSavingsTransfer.mockReturnValue(
+      new Promise<null>((resolve) => {
+        finish = () => resolve(null);
+      }),
+    );
+    render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={vi.fn()} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Transfer to savings' }));
+    await userEvent.type(screen.getByLabelText('Amount'), '2500');
+    await userEvent.click(screen.getByRole('button', { name: /Savings goal/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Trip' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save transfer' }));
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+    expect(screen.getByLabelText('Amount')).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Purchase' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Saving…' }));
+    expect(savingsActions.saveSavingsTransfer).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
   });
 
   it('reviews a bank amount on the existing purchase without changing its other details', async () => {

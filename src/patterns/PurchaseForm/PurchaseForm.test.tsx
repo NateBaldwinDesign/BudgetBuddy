@@ -21,6 +21,103 @@ const miniBudgets = [
 ];
 
 describe('PurchaseForm', () => {
+  it('saves a savings transfer without an allowance, merchant, or purchase parts', async () => {
+    const onSubmit = vi.fn();
+    const onTransferSubmit = vi.fn();
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        savingsGoals={[{ id: 'trip', name: 'Trip' }]}
+        today="2026-12-20"
+        initialValues={{ amountCents: 2500, date: '2026-12-19', merchant: 'Bank' }}
+        onSubmit={onSubmit}
+        onTransferSubmit={onTransferSubmit}
+      />,
+    );
+    await userEvent.click(screen.getByRole('radio', { name: 'Transfer to savings' }));
+    expect(screen.queryByRole('radiogroup', { name: 'Allowance' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Where (optional)' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Split this purchase' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Savings goal/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Trip' }));
+    await userEvent.type(screen.getByLabelText('Note (optional)'), ' Extra savings ');
+    await userEvent.click(screen.getByRole('button', { name: 'Save transfer' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onTransferSubmit).toHaveBeenCalledWith({
+      goalId: 'trip',
+      amountCents: 2500,
+      date: '2026-12-19',
+      note: 'Extra savings',
+    });
+  });
+
+  it('requires a savings goal and a positive amount', async () => {
+    const onTransferSubmit = vi.fn();
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        savingsGoals={[{ id: 'trip', name: 'Trip' }]}
+        today="2026-12-20"
+        onSubmit={vi.fn()}
+        onTransferSubmit={onTransferSubmit}
+      />,
+    );
+    await userEvent.click(screen.getByRole('radio', { name: 'Transfer to savings' }));
+    await userEvent.type(screen.getByLabelText('Amount'), '0');
+    await userEvent.click(screen.getByRole('button', { name: 'Save transfer' }));
+    expect(onTransferSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter an amount greater than zero')).toBeInTheDocument();
+    expect(screen.getByText('Pick a savings goal')).toBeInTheDocument();
+  });
+
+  it('preserves purchase choices when switching to savings and back', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        savingsGoals={[{ id: 'trip', name: 'Trip' }]}
+        today="2026-12-20"
+        onSubmit={onSubmit}
+        onTransferSubmit={vi.fn()}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText('Amount'), '2500');
+    await userEvent.click(screen.getByRole('radio', { name: 'Gas' }));
+    await userEvent.type(screen.getByRole('combobox', { name: 'Where (optional)' }), 'Costco');
+    await userEvent.click(screen.getByRole('radio', { name: 'Transfer to savings' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Purchase' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ amountCents: 2500, allowanceId: 'gas', merchant: 'Costco' }),
+    );
+  });
+
+  it.each([
+    ['ready', 'Add a savings goal on the Savings page first.'],
+    ['loading', 'Loading savings goals…'],
+    ['error', 'Savings goals could not load. Try again.'],
+  ] as const)('handles savings goals that are %s', async (savingsGoalsStatus, message) => {
+    const onRetrySavingsGoals = vi.fn();
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        savingsGoals={[]}
+        savingsGoalsStatus={savingsGoalsStatus}
+        onRetrySavingsGoals={onRetrySavingsGoals}
+        today="2026-12-20"
+        onSubmit={vi.fn()}
+        onTransferSubmit={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByRole('radio', { name: 'Transfer to savings' }));
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save transfer' })).toBeDisabled();
+    if (savingsGoalsStatus === 'error') {
+      await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(onRetrySavingsGoals).toHaveBeenCalled();
+    }
+  });
+
   it('logs a purchase dated today by default', async () => {
     const onSubmit = vi.fn();
     render(<PurchaseForm allowances={allowances} today="2026-12-20" onSubmit={onSubmit} />);

@@ -1,12 +1,17 @@
 import { createId } from '../../functions/createId';
+import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import type { MonthPaycheck } from '../../functions/monthlyAllowances';
 import type { PlainDate } from '../../functions/plainDate';
 import { goalPaymentId } from '../../functions/planGoalSavings';
+import { SavingsActivitySchema, SavingsGoalSchema } from '../schemas';
+import { getDatabase } from '../storage/database';
+import { saveEntity } from '../storage/saveEntity';
 import {
   useMoneyLocationsStore,
   useSavingsActivityStore,
   useSavingsGoalsStore,
 } from './entityStores';
+import { listPeriods } from './listPeriods';
 
 export interface SavingsGoalDetails {
   /** Leave out to add a new goal. */
@@ -66,6 +71,64 @@ export interface GoalSavedDetails {
   periodId: string;
   amountCents: number;
   date: PlainDate;
+}
+
+export interface SavingsTransferDetails {
+  goalId: string;
+  amountCents: number;
+  date: PlainDate;
+  note: string;
+}
+
+/** Adds a transfer to the goal's saved total for its paycheck, never to purchases. */
+export async function saveSavingsTransfer(details: SavingsTransferDetails): Promise<string | null> {
+  if (!Number.isSafeInteger(details.amountCents) || details.amountCents <= 0)
+    return 'Enter an amount greater than zero.';
+  const period = findPeriodForDate(details.date, listPeriods());
+  if (!period) return 'Pick a date inside one of your pay periods.';
+  const goal = useSavingsGoalsStore.getState().byId[details.goalId];
+  if (!goal || goal.deleted) return 'Pick an existing savings goal.';
+  const database = getDatabase();
+  const id = goalPaymentId(goal.id, period.id);
+  const saved = await database.transaction(
+    'rw',
+    [database.savingsActivity, database.savingsGoals, database.outbox],
+    async () => {
+      const currentGoal = SavingsGoalSchema.safeParse(
+        (await database.savingsGoals.get(goal.id)) ?? goal,
+      );
+      if (!currentGoal.success || currentGoal.data.deleted)
+        throw new Error('This savings goal is no longer available. Pick another goal.');
+      const existing =
+        (await database.savingsActivity.get(id)) ?? useSavingsActivityStore.getState().byId[id];
+      const currentActivity = existing ? SavingsActivitySchema.safeParse(existing) : null;
+      if (currentActivity && !currentActivity.success)
+        throw new Error('The saved amount for this goal could not be read. Check your savings.');
+      const previous = currentActivity?.data;
+      const activity = await saveEntity('savingsActivity', {
+        id,
+        goalId: goal.id,
+        periodId: period.id,
+        amountCents:
+          (previous && !previous.deleted ? previous.amountCents : 0) + details.amountCents,
+        date: details.date,
+        note: details.note.trim() || previous?.note || 'Saved from paycheck',
+        deleted: false,
+      });
+      const updatedGoal = await saveEntity('savingsGoals', {
+        ...currentGoal.data,
+        balanceCents: currentGoal.data.balanceCents + details.amountCents,
+      });
+      return { activity, goal: updatedGoal };
+    },
+  );
+  useSavingsActivityStore.setState((state) => ({
+    byId: { ...state.byId, [saved.activity.id]: saved.activity },
+  }));
+  useSavingsGoalsStore.setState((state) => ({
+    byId: { ...state.byId, [saved.goal.id]: saved.goal },
+  }));
+  return null;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
+import { ChoiceGroup } from '../../components/ChoiceGroup';
 import { ComboField } from '../../components/ComboField';
 import { DateField } from '../../components/DateField';
 import { formatMoney } from '../../functions/formatMoney';
@@ -24,6 +25,13 @@ export interface PurchaseFormValues {
   note: string;
   /** A split purchase: what each part is for. Present only when split (allowanceId is then null). */
   splitParts?: PurchaseFormPart[];
+}
+
+export interface SavingsTransferFormValues {
+  goalId: string;
+  amountCents: number;
+  date: PlainDate;
+  note: string;
 }
 
 /** One part of a split purchase. */
@@ -73,6 +81,12 @@ export interface PurchaseFormProps {
   merchants?: readonly string[];
   /** Offered only when the purchase date is in their window (or already picked). */
   miniBudgets?: readonly PurchaseFormMiniBudget[];
+  savingsGoals?: readonly { id: string; name: string }[];
+  savingsGoalsStatus?: 'loading' | 'ready' | 'error';
+  onRetrySavingsGoals?: () => void;
+  /** Present only when logging a new entry, not editing an existing purchase. */
+  onTransferSubmit?: (values: SavingsTransferFormValues) => void;
+  isSaving?: boolean;
   /** A purchase to edit, or a partial draft (e.g. from a bank file) with no allowance picked. */
   initialValues?: Partial<PurchaseFormValues>;
   today: PlainDate;
@@ -91,6 +105,11 @@ export function PurchaseForm({
   allowances,
   merchants = [],
   miniBudgets = [],
+  savingsGoals = [],
+  savingsGoalsStatus = 'ready',
+  onRetrySavingsGoals,
+  onTransferSubmit,
+  isSaving = false,
   initialValues,
   today,
   errorMessage,
@@ -98,6 +117,9 @@ export function PurchaseForm({
   onCancel,
   onDelete,
 }: PurchaseFormProps) {
+  const [entryKind, setEntryKind] = useState<'purchase' | 'savings'>('purchase');
+  const isTransfer = onTransferSubmit !== undefined && entryKind === 'savings';
+  const [goalId, setGoalId] = useState<string | null>(null);
   const [amountCents, setAmountCents] = useState<number | null>(initialValues?.amountCents ?? null);
   // null = nothing picked yet; UNASSIGNED = picked "Unassigned".
   const [allowanceId, setAllowanceId] = useState<string | null>(
@@ -119,7 +141,16 @@ export function PurchaseForm({
     initialValues?.splitParts ? toPartDrafts(initialValues.splitParts) : null,
   );
 
-  const amountError = amountCents === null ? 'Enter an amount' : undefined;
+  const amountError =
+    isTransfer && (amountCents === null || amountCents <= 0)
+      ? 'Enter an amount greater than zero'
+      : amountCents === null
+        ? 'Enter an amount'
+        : undefined;
+  const goalError = savingsGoals.some((goal) => goal.id === goalId)
+    ? undefined
+    : 'Pick a savings goal';
+  const cannotTransfer = savingsGoalsStatus !== 'ready' || savingsGoals.length === 0;
   const allowanceError = allowanceId === null ? 'Pick an allowance' : undefined;
   const dateError = date ? undefined : 'Pick a date';
   const shownMiniBudgets = miniBudgets.filter(
@@ -193,6 +224,22 @@ export function PurchaseForm({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (isSaving) return;
+    if (isTransfer) {
+      if (
+        amountCents === null ||
+        amountError ||
+        goalError ||
+        dateError ||
+        cannotTransfer ||
+        !goalId
+      ) {
+        setShowErrors(true);
+        return;
+      }
+      onTransferSubmit({ goalId, amountCents, date, note: note.trim() });
+      return;
+    }
     if (parts) {
       if (amountCents === null || dateError || splitError || hasPartProblem) {
         setShowErrors(true);
@@ -227,13 +274,57 @@ export function PurchaseForm({
 
   return (
     <form className="purchase-form" onSubmit={handleSubmit} noValidate>
+      {onTransferSubmit && (
+        <ChoiceGroup
+          label="Entry type"
+          options={[
+            { value: 'purchase', label: 'Purchase' },
+            { value: 'savings', label: 'Transfer to savings' },
+          ]}
+          value={entryKind}
+          onChange={(next) => {
+            setEntryKind(next);
+            setShowErrors(false);
+          }}
+          isDisabled={isSaving}
+        />
+      )}
       <MoneyField
         label="Amount"
         valueCents={amountCents}
         onChange={setAmountCents}
+        isDisabled={isSaving}
         errorMessage={showErrors ? amountError : undefined}
       />
-      {parts ? (
+      {isTransfer ? (
+        <>
+          <p>
+            Adds to this goal and reduces what’s left in the paycheck. It does not count as spending
+            or use an allowance. Enter the amount you have moved; this does not move money at your
+            bank.
+          </p>
+          {savingsGoalsStatus === 'loading' ? (
+            <p role="status">Loading savings goals…</p>
+          ) : savingsGoalsStatus === 'error' ? (
+            <>
+              <p role="alert">Savings goals could not load. Try again.</p>
+              {onRetrySavingsGoals && <Button onPress={onRetrySavingsGoals}>Retry</Button>}
+            </>
+          ) : savingsGoals.length === 0 ? (
+            <p>Add a savings goal on the Savings page first.</p>
+          ) : (
+            <Select
+              label="Savings goal"
+              options={savingsGoals.map((goal) => ({ value: goal.id, label: goal.name }))}
+              value={goalId}
+              onChange={setGoalId}
+              placeholder="Pick a goal"
+              isDisabled={isSaving}
+              errorMessage={showErrors ? goalError : undefined}
+            />
+          )}
+        </>
+      ) : parts ? (
         <div className="purchase-form__split">
           {parts.map((part, index) => {
             const partNumber = index + 1;
@@ -344,24 +435,28 @@ export function PurchaseForm({
           </Button>
         </>
       )}
-      <ComboField
-        label="Where (optional)"
-        value={merchant}
-        onChange={setMerchant}
-        options={merchants}
-        suggestions={matchMerchants(merchants, merchant)}
-        placeholder="Costco"
-      />
+      {!isTransfer && (
+        <ComboField
+          label="Where (optional)"
+          value={merchant}
+          onChange={setMerchant}
+          options={merchants}
+          suggestions={matchMerchants(merchants, merchant)}
+          placeholder="Costco"
+        />
+      )}
       <TextField
         label="Note (optional)"
         value={note}
         onChange={setNote}
-        placeholder="Birthday gift"
+        isDisabled={isSaving}
+        placeholder={isTransfer ? 'Extra savings' : 'Birthday gift'}
       />
       <DateField
         label="Date"
         value={date}
         onChange={setDate}
+        isDisabled={isSaving}
         errorMessage={showErrors ? dateError : undefined}
       />
       {errorMessage && (
@@ -370,11 +465,16 @@ export function PurchaseForm({
         </p>
       )}
       <div className="purchase-form__actions">
-        <Button type="submit" variant="primary" isFullWidth>
-          Save purchase
+        <Button
+          type="submit"
+          variant="primary"
+          isFullWidth
+          isDisabled={isSaving || (isTransfer && cannotTransfer)}
+        >
+          {isSaving ? 'Saving…' : isTransfer ? 'Save transfer' : 'Save purchase'}
         </Button>
         {onCancel && (
-          <Button variant="quiet" isFullWidth onPress={onCancel}>
+          <Button variant="quiet" isFullWidth isDisabled={isSaving} onPress={onCancel}>
             Cancel
           </Button>
         )}

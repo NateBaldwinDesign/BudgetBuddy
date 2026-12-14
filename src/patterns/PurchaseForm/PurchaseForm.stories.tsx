@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { fn } from 'storybook/test';
+import { useState } from 'react';
+import { fn, userEvent, within } from 'storybook/test';
 import { PurchaseForm } from './PurchaseForm';
 
 const allowances = ['Groceries', 'Gas', 'Household needs', 'Entertainment', 'Health', 'Misc'].map(
@@ -95,5 +96,65 @@ export const SplitPurchase: Story = {
       ],
     },
     onDelete: fn(),
+  },
+};
+
+export const TransferToSavings: Story = {
+  args: {
+    savingsGoals: [
+      { id: 'trip', name: 'Trip' },
+      { id: 'rainy', name: 'Rainy day' },
+    ],
+    onTransferSubmit: fn(),
+    initialValues: { amountCents: 5000 },
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('radio', { name: 'Transfer to savings' }),
+    );
+  },
+};
+
+export const NoSavingsGoals: Story = {
+  ...TransferToSavings,
+  args: { ...TransferToSavings.args, savingsGoals: [] },
+};
+
+export const LoadingSavingsGoals: Story = {
+  ...NoSavingsGoals,
+  args: { ...NoSavingsGoals.args, savingsGoalsStatus: 'loading' },
+};
+
+export const SavingsGoalsError: Story = {
+  ...NoSavingsGoals,
+  args: {
+    ...NoSavingsGoals.args,
+    savingsGoalsStatus: 'error',
+    onRetrySavingsGoals: fn(),
+  },
+};
+
+export const TransferSaveError: Story = {
+  ...TransferToSavings,
+  args: {
+    ...TransferToSavings.args,
+    errorMessage: 'Could not save this transfer. Your device is out of storage.',
+  },
+};
+
+export const SavingTransfer: Story = {
+  ...TransferToSavings,
+  render: function SavingTransfer(args) {
+    const [isSaving, setIsSaving] = useState(false);
+    return (
+      <PurchaseForm {...args} isSaving={isSaving} onTransferSubmit={() => setIsSaving(true)} />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('radio', { name: 'Transfer to savings' }));
+    await userEvent.click(canvas.getByRole('button', { name: /Savings goal/ }));
+    await userEvent.click(within(document.body).getByRole('option', { name: 'Trip' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Save transfer' }));
   },
 };

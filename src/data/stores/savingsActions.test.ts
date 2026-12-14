@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { PayPeriodSchema } from '../schemas';
+import { getDatabase } from '../storage/database';
+import { getGoalSavingsForPeriod } from './goalSavings';
+import { totalGoalSavings } from '../../functions/planGoalSavings';
 import {
   addSavingsActivity,
   markGoalSaved,
@@ -7,9 +11,12 @@ import {
   removeSavingsGoal,
   saveMoneyLocation,
   saveSavingsGoal,
+  saveSavingsTransfer,
 } from './savingsActions';
 import {
   useMoneyLocationsStore,
+  usePayPeriodsStore,
+  usePurchasesStore,
   useSavingsActivityStore,
   useSavingsGoalsStore,
 } from './entityStores';
@@ -120,7 +127,165 @@ describe('money locations', () => {
       nickname: 'Joint checking',
       balanceCents: 99000,
     });
+
     await removeMoneyLocation(id);
     expect(useMoneyLocationsStore.getState().byId[id]?.deleted).toBe(true);
+  });
+});
+
+describe('transferring to savings from the purchase form', () => {
+  beforeEach(async () => {
+    const database = getDatabase();
+    await database.savingsGoals.clear();
+    await database.savingsActivity.clear();
+    await database.outbox.clear();
+    usePurchasesStore.setState({ byId: {} });
+    const period = PayPeriodSchema.parse({
+      id: 'dec4',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      updatedBy: 'kate@example.com',
+      startDate: '2026-12-04',
+      endDate: '2026-12-17',
+    });
+    usePayPeriodsStore.setState({ byId: { dec4: period } });
+  });
+
+  it('adds transfers to a goal and counts the saved total without creating purchases', async () => {
+    const id = await newGoal();
+    expect(
+      await saveSavingsTransfer({
+        goalId: id,
+        amountCents: 2500,
+        date: '2026-12-10',
+        note: 'Extra savings',
+      }),
+    ).toBeNull();
+    await saveSavingsTransfer({
+      goalId: id,
+      amountCents: 1000,
+      date: '2026-12-11',
+      note: '',
+    });
+    expect(goal(id)?.balanceCents).toBe(8500);
+    expect(Object.values(usePurchasesStore.getState().byId)).toEqual([]);
+    expect(Object.values(useSavingsActivityStore.getState().byId)).toEqual([
+      expect.objectContaining({ goalId: id, amountCents: 3500, periodId: 'dec4' }),
+    ]);
+    expect(totalGoalSavings(getGoalSavingsForPeriod('dec4'), false)).toBe(3500);
+    expect(totalGoalSavings(getGoalSavingsForPeriod('dec4'), true)).toBe(3500);
+    expect(await getDatabase().savingsGoals.get(id)).toMatchObject({ balanceCents: 8500 });
+    expect((await getDatabase().outbox.toArray()).map((entry) => entry.entity)).toEqual(
+      expect.arrayContaining(['savingsGoals', 'savingsActivity']),
+    );
+  });
+
+  it('adds to an already saved amount without charging the planned savings again', async () => {
+    const id = await saveSavingsGoal({
+      name: 'Trip',
+      balanceCents: 0,
+      targetCents: null,
+      targetDate: null,
+      regularAmountCents: 2000,
+    });
+    await markGoalSaved({ goalId: id, periodId: 'dec4', amountCents: 2000, date: '2026-12-05' });
+    await saveSavingsTransfer({
+      goalId: id,
+      amountCents: 1000,
+      date: '2026-12-10',
+      note: '',
+    });
+    expect(goal(id)?.balanceCents).toBe(3000);
+    expect(totalGoalSavings(getGoalSavingsForPeriod('dec4'), false)).toBe(3000);
+  });
+
+  it('uses the transferred amount instead of counting both the plan and the transfer', async () => {
+    const id = await saveSavingsGoal({
+      name: 'Trip',
+      balanceCents: 0,
+      targetCents: null,
+      targetDate: null,
+      regularAmountCents: 2000,
+    });
+    await saveSavingsTransfer({
+      goalId: id,
+      amountCents: 1000,
+      date: '2026-12-10',
+      note: 'Saved today',
+    });
+    expect(totalGoalSavings(getGoalSavingsForPeriod('dec4'), false)).toBe(1000);
+    expect(Object.values(useSavingsActivityStore.getState().byId)[0]).toMatchObject({
+      amountCents: 1000,
+      date: '2026-12-10',
+      note: 'Saved today',
+    });
+  });
+
+  it.each([0, -100, 1.5, Number.NaN])('rejects invalid cents: %s', async (amountCents) => {
+    const id = await newGoal();
+    expect(
+      await saveSavingsTransfer({ goalId: id, amountCents, date: '2026-12-10', note: '' }),
+    ).toBe('Enter an amount greater than zero.');
+    expect(goal(id)?.balanceCents).toBe(5000);
+    expect(Object.values(useSavingsActivityStore.getState().byId)).toEqual([]);
+  });
+
+  it('rejects a date outside the paychecks or a goal that was removed', async () => {
+    const id = await newGoal();
+    expect(
+      await saveSavingsTransfer({
+        goalId: id,
+        amountCents: 1000,
+        date: '2026-12-20',
+        note: '',
+      }),
+    ).toBe('Pick a date inside one of your pay periods.');
+    await removeSavingsGoal(id);
+    expect(
+      await saveSavingsTransfer({
+        goalId: id,
+        amountCents: 1000,
+        date: '2026-12-10',
+        note: '',
+      }),
+    ).toBe('Pick an existing savings goal.');
+    expect(Object.values(useSavingsActivityStore.getState().byId)).toEqual([]);
+  });
+
+  it('keeps both contributions when transfers are saved together', async () => {
+    const id = await newGoal();
+    await Promise.all(
+      [2500, 1000].map((amountCents) =>
+        saveSavingsTransfer({ goalId: id, amountCents, date: '2026-12-10', note: '' }),
+      ),
+    );
+    expect(goal(id)?.balanceCents).toBe(8500);
+    expect(totalGoalSavings(getGoalSavingsForPeriod('dec4'), false)).toBe(3500);
+  });
+
+  it('does not leave a partial transfer behind when saving fails', async () => {
+    const id = await newGoal();
+    const failSave = () => {
+      throw new Error('Storage full');
+    };
+    getDatabase().savingsGoals.hook('updating', failSave);
+    try {
+      await expect(
+        saveSavingsTransfer({
+          goalId: id,
+          amountCents: 1000,
+          date: '2026-12-10',
+          note: '',
+        }),
+      ).rejects.toThrow('Storage full');
+      expect(goal(id)?.balanceCents).toBe(5000);
+      expect(Object.values(useSavingsActivityStore.getState().byId)).toEqual([]);
+      expect(await getDatabase().savingsActivity.count()).toBe(0);
+      expect(await getDatabase().savingsGoals.get(id)).toMatchObject({ balanceCents: 5000 });
+      expect(
+        (await getDatabase().outbox.toArray()).filter((row) => row.entity === 'savingsActivity'),
+      ).toEqual([]);
+    } finally {
+      getDatabase().savingsGoals.hook('updating').unsubscribe(failSave);
+    }
   });
 });

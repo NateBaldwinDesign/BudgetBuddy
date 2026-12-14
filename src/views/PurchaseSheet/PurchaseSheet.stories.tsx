@@ -1,11 +1,27 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { fn } from 'storybook/test';
-import { useAllowancesStore, usePurchasesStore } from '../../data/stores/entityStores';
+import { fn, userEvent, within } from 'storybook/test';
+import { SavingsGoalSchema } from '../../data/schemas';
+import {
+  useAllowancesStore,
+  usePurchasesStore,
+  useSavingsGoalsStore,
+} from '../../data/stores/entityStores';
 import { AddPurchaseButton } from './AddPurchaseButton';
 import { PurchaseSheet } from './PurchaseSheet';
 
 const meta = { updatedAt: '2026-12-01T00:00:00.000Z', updatedBy: 'story', deleted: false };
-const seedAllowances = () =>
+const seedAllowances = () => {
+  useSavingsGoalsStore.setState({
+    status: 'ready',
+    byId: {
+      trip: SavingsGoalSchema.parse({
+        ...meta,
+        id: 'trip',
+        name: 'Trip',
+        balanceCents: 20000,
+      }),
+    },
+  });
   useAllowancesStore.setState({
     byId: Object.fromEntries(
       ['Groceries', 'Gas', 'Household needs', 'Entertainment'].map((name) => [
@@ -28,6 +44,7 @@ const seedAllowances = () =>
       ]),
     ),
   });
+};
 
 const storyMeta = {
   title: 'Views/PurchaseSheet',
@@ -39,6 +56,15 @@ export default storyMeta;
 type Story = StoryObj<typeof storyMeta>;
 
 export const NewPurchase: Story = {};
+export const TransferToSavings: Story = {
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement.ownerDocument.body).getByRole('radio', {
+        name: 'Transfer to savings',
+      }),
+    );
+  },
+};
 export const FromBankFile: Story = {
   args: { draft: { amountCents: 6125, date: '2026-12-07', merchant: 'Grocery Mart' } },
 };
