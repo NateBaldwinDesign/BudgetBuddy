@@ -61,6 +61,18 @@ export function useAllowances(): EntityOf<'allowances'>[] {
   return useAllowancesStore(useShallow((state) => visibleRows(state.byId)));
 }
 
+export function usePurchases(): EntityOf<'purchases'>[] {
+  return usePurchasesStore(useShallow((state) => visibleRows(state.byId)));
+}
+
+export function useBillOccurrences(): EntityOf<'billOccurrences'>[] {
+  return useBillOccurrencesStore(useShallow((state) => visibleRows(state.byId)));
+}
+
+export function useIncomeEntries(): EntityOf<'incomeEntries'>[] {
+  return useIncomeEntriesStore(useShallow((state) => visibleRows(state.byId)));
+}
+
 /** Bill and debt payments planned for one pay period, earliest due first. */
 export function useOccurrencesForPeriod(periodId: string): EntityOf<'billOccurrences'>[] {
   return useBillOccurrencesStore(

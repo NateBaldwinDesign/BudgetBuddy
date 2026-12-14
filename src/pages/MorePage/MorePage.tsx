@@ -106,6 +106,11 @@ export function MorePage() {
           onPress={() => navigate('/more/past-paychecks')}
         />
         <ListRow
+          title="Check against the bank"
+          subtitle="Choose a Chase checking file to spot what’s missing"
+          onPress={() => navigate('/more/bank-check')}
+        />
+        <ListRow
           title="Check against our sheet"
           subtitle="Paste bill rows to spot differences"
           onPress={() => navigate('/more/sheet-check')}

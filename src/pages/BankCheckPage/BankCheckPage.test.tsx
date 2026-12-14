@@ -1,0 +1,144 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { BillOccurrence, IncomeEntry, Purchase } from '../../data/schemas';
+import {
+  useBillOccurrencesStore,
+  useIncomeEntriesStore,
+  usePurchasesStore,
+} from '../../data/stores/entityStores';
+import { BankCheckPage } from './BankCheckPage';
+
+const meta = {
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  updatedBy: 'nate@example.com',
+  deleted: false,
+};
+const purchase = (id: string, extra: Partial<Purchase>): Purchase => ({
+  ...meta,
+  id,
+  date: '2026-12-05',
+  amountCents: 450,
+  allowanceId: null,
+  periodId: 'p1',
+  note: '',
+  enteredBy: '',
+  miniBudgetLineId: null,
+  merchant: '',
+  ...extra,
+});
+const occurrence = (id: string, extra: Partial<BillOccurrence>): BillOccurrence => ({
+  ...meta,
+  id,
+  itemId: id,
+  itemKind: 'bill',
+  name: id,
+  categoryId: 'cat',
+  dueDate: '2026-12-05',
+  originalDueDate: '2026-12-05',
+  periodId: 'p1',
+  plannedAmountCents: 8000,
+  actualAmountCents: null,
+  isPaid: false,
+  paidDate: null,
+  paidBy: null,
+  locked: false,
+  plannedPayoff: false,
+  notes: '',
+  ...extra,
+});
+const income = (id: string, extra: Partial<IncomeEntry>): IncomeEntry => ({
+  ...meta,
+  id,
+  sourceId: null,
+  source: 'paycheck',
+  name: 'Paycheck',
+  date: '2026-12-05',
+  periodId: 'p1',
+  expectedCents: 250000,
+  actualCents: null,
+  isReceived: true,
+  notes: '',
+  ...extra,
+});
+
+const csv = (...rows: string[]) =>
+  ['Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #', ...rows].join('\n');
+
+async function chooseFile(container: HTMLElement, text: string) {
+  const input = container.querySelector('input[type="file"]');
+  if (!(input instanceof HTMLInputElement)) throw new Error('No file input');
+  await userEvent.upload(input, new File([text], 'activity.csv', { type: 'text/csv' }));
+}
+
+describe('BankCheckPage', () => {
+  beforeEach(() => {
+    usePurchasesStore.setState({
+      byId: {
+        coffee: purchase('coffee', { merchant: 'Coffee Shop' }),
+        pending: purchase('pending', {
+          merchant: 'Hardware Store',
+          date: '2026-12-12',
+          amountCents: 2000,
+        }),
+      },
+    });
+    useBillOccurrencesStore.setState({ byId: { phone: occurrence('phone', { name: 'Phone' }) } });
+    useIncomeEntriesStore.setState({ byId: { pay: income('pay', {}) } });
+  });
+
+  it('explains how to download the file before one is chosen', () => {
+    render(<BankCheckPage />);
+    expect(screen.getByText(/Download account activity/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /match/ })).not.toBeInTheDocument();
+  });
+
+  it('sorts the bank file into groups and shows the balance and dates', async () => {
+    const { container } = render(<BankCheckPage />);
+    await chooseFile(
+      container,
+      csv(
+        'DEBIT,12/06/2026,COFFEE SHOP #12345 DENVER CO,-4.50,DEBIT_CARD,900.00,,',
+        'DEBIT,12/06/2026,PHONE CO PMT PPD ID: 1234567890,-80.00,ACH_DEBIT, ,,',
+        'DEBIT,12/07/2026,GROCERY MART,-61.25,DEBIT_CARD,838.75,,',
+        'CREDIT,12/05/2026,ACME PAYROLL PPD ID: 1234567890,2500.00,ACH_CREDIT, ,,',
+        'DEBIT,12/08/2026,Online Transfer to SAV ...1234 transaction#: 12345678901,-100.00,ACCT_XFER, ,,',
+      ),
+    );
+
+    expect(screen.getByText(/Dec 5 – Dec 8/)).toBeInTheDocument();
+    expect(screen.getByText(/Balance on Dec 7: \$838\.75/)).toBeInTheDocument();
+    expect(screen.getByText('1 transfer between your accounts is left out.')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: '1 in the bank, not in the app' })).getByText(
+        'Grocery Mart',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: '1 possible match' })).getByText(
+        /Phone.*not marked paid/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole('region', { name: '1 counted in the app, not in the bank yet' }),
+      ).getByText('Hardware Store'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('2 matched')).toBeInTheDocument();
+  });
+
+  it('says when a credit card file is chosen', async () => {
+    const { container } = render(<BankCheckPage />);
+    await chooseFile(
+      container,
+      'Transaction Date,Post Date,Description,Category,Type,Amount,Memo\n12/01/2026,12/02/2026,STORE,Shopping,Sale,-5.00,',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/credit card file/);
+  });
+
+  it('says when the file can’t be read', async () => {
+    const { container } = render(<BankCheckPage />);
+    await chooseFile(container, 'hello');
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn’t read this file/);
+  });
+});
