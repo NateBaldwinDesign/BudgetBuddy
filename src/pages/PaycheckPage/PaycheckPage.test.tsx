@@ -257,12 +257,13 @@ describe('PaycheckPage', () => {
       return location;
     };
 
-    it('has Money in, Bills, and Spending tabs, opening on Bills', () => {
+    it('has Money in, Bills, Allowances, and Purchases tabs, opening on Bills', () => {
       renderAt('/paycheck');
       expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
         'Money in',
         'Bills',
-        'Spending',
+        'Allowances',
+        'Purchases',
       ]);
       expect(screen.getByRole('tab', { name: 'Bills' })).toHaveAttribute('aria-selected', 'true');
       expect(screen.queryByRole('region', { name: 'Money in' })).not.toBeInTheDocument();
@@ -275,28 +276,46 @@ describe('PaycheckPage', () => {
       expect(screen.getByRole('region', { name: 'Money in' })).toBeInTheDocument();
     });
 
-    it('opens on Spending from its own address, keeping the paycheck summary above', () => {
-      renderAt('/paycheck/spending');
-      expect(screen.getByRole('tab', { name: 'Spending' })).toHaveAttribute(
+    it('opens on Allowances from its own address, keeping the paycheck summary above', () => {
+      renderAt('/paycheck/allowances');
+      expect(screen.getByRole('tab', { name: 'Allowances' })).toHaveAttribute(
         'aria-selected',
         'true',
       );
       expect(screen.getByRole('region', { name: 'Everyday spending' })).toBeInTheDocument();
-      expect(screen.queryByRole('region', { name: 'Money in' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Purchases' })).not.toBeInTheDocument();
       expect(screen.getByText('Dec 18 – Dec 31')).toBeInTheDocument();
+    });
+
+    it('opens on Purchases from its own address', () => {
+      renderAt('/paycheck/purchases');
+      expect(screen.getByRole('tab', { name: 'Purchases' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(screen.getByRole('region', { name: 'Purchases' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Everyday spending' })).not.toBeInTheDocument();
+    });
+
+    it('sends the old Spending address to Allowances', () => {
+      renderAt('/paycheck/spending');
+      expect(screen.getByRole('tab', { name: 'Allowances' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
     });
 
     it('switches tabs and keeps the chosen pay period', async () => {
       const location = renderAt('/paycheck');
       const switcher = screen.getByRole('navigation', { name: 'Pay periods' });
       await userEvent.click(within(switcher).getByRole('button', { name: /Previous/ }));
-      await userEvent.click(screen.getByRole('tab', { name: 'Spending' }));
-      expect(location.history.at(-1)).toBe('/paycheck/spending');
+      await userEvent.click(screen.getByRole('tab', { name: 'Purchases' }));
+      expect(location.history.at(-1)).toBe('/paycheck/purchases');
       expect(screen.getByText('Dec 4 – Dec 17')).toBeInTheDocument();
     });
 
-    it('has the floating button to log a purchase on both tabs', () => {
-      renderAt('/paycheck/spending');
+    it('has the floating button to log a purchase on every tab', () => {
+      renderAt('/paycheck/purchases');
       expect(screen.getByRole('button', { name: 'Purchase' })).toBeInTheDocument();
     });
   });

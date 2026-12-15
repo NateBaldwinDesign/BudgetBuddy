@@ -22,14 +22,14 @@ import { INCOME_SOURCE_LABELS } from '../../functions/incomeSourceLabels';
 import { todayPlainDate } from '../../functions/plainDate';
 import { IncomeForm, type IncomeFormValues } from '../../patterns/IncomeForm';
 import { AddPurchaseButton } from '../../views/PurchaseSheet';
-import { SpendingTab } from '../../views/SpendingTab';
+import { AllowancesTab } from '../../views/AllowancesTab';
+import { PurchasesTab } from '../../views/PurchasesTab';
 import { IncomePaymentSheet } from '../../views/IncomePaymentSheet';
 import { BalanceCorrection } from './BalanceCorrection';
 import { CarryoverSheet } from './CarryoverSheet';
 import { PaycheckAlerts } from './PaycheckAlerts';
 import { PeriodBills } from './PeriodBills';
 import { PeriodSavings } from './PeriodSavings';
-import { PeriodSetAside } from './PeriodSetAside';
 import './PaycheckPage.css';
 
 function useIncomeForPeriod(periodId: string): IncomeEntry[] {
@@ -53,6 +53,15 @@ function usePastBalances(periodId: string) {
   );
 }
 
+const TAB_IDS = ['money-in', 'bills', 'allowances', 'purchases'] as const;
+type TabId = (typeof TAB_IDS)[number];
+
+/** Which tab an address opens; the old Spending address now opens Allowances. */
+function tabFromAddress(tab: string | undefined): TabId {
+  if (tab === 'spending') return 'allowances';
+  return TAB_IDS.find((id) => id === tab) ?? 'bills';
+}
+
 const amountOf = (entry: IncomeEntry) => entry.actualCents ?? entry.expectedCents;
 
 export function PaycheckPage() {
@@ -71,7 +80,7 @@ export function PaycheckPage() {
   const [addError, setAddError] = useState<string | null>(null);
   const [, params] = useRoute<{ tab?: string }>('/paycheck/:tab?');
   const [, navigate] = useLocation();
-  const tab = params?.tab === 'spending' || params?.tab === 'money-in' ? params.tab : 'bills';
+  const tab = tabFromAddress(params?.tab);
 
   if (periods.length === 0) {
     return (
@@ -191,20 +200,24 @@ export function PaycheckPage() {
               <>
                 <PeriodBills periodId={periodId} periods={periods} today={today} />
                 <PeriodSavings periodId={periodId} today={today} />
-                <PeriodSetAside periodId={periodId} />
               </>
             ),
           },
           {
-            id: 'spending',
-            label: 'Spending',
+            id: 'allowances',
+            label: 'Allowances',
             content: (
-              <SpendingTab
+              <AllowancesTab
                 periodId={periodId}
                 periodLabel={period ? formatShortDate(period.startDate) : ''}
                 today={today}
               />
             ),
+          },
+          {
+            id: 'purchases',
+            label: 'Purchases',
+            content: <PurchasesTab periodId={periodId} today={today} />,
           },
         ]}
       />

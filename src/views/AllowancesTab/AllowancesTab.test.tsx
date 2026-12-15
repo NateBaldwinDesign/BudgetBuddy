@@ -14,7 +14,7 @@ import {
   usePurchasesStore,
   useSpendingLimitsStore,
 } from '../../data/stores/entityStores';
-import { SpendingTab } from './SpendingTab';
+import { AllowancesTab } from './AllowancesTab';
 
 const actions = vi.hoisted(() => ({
   savePurchase: vi.fn(),
@@ -62,16 +62,16 @@ const groceriesLimit: SpendingLimit = {
 };
 
 const renderTab = () => {
-  const location = memoryLocation({ path: '/paycheck/spending', record: true });
+  const location = memoryLocation({ path: '/paycheck/allowances', record: true });
   render(
     <Router hook={location.hook}>
-      <SpendingTab periodId={period.id} periodLabel="Dec 18" today="2026-12-20" />
+      <AllowancesTab periodId={period.id} periodLabel="Dec 18" today="2026-12-20" />
     </Router>,
   );
   return location;
 };
 
-describe('SpendingTab', () => {
+describe('AllowancesTab', () => {
   beforeEach(() => {
     usePayPeriodsStore.setState({ byId: { [period.id]: period } });
     useAllowancesStore.setState({
@@ -101,15 +101,14 @@ describe('SpendingTab', () => {
     useMiniBudgetLinesStore.setState({ byId: {} });
   });
 
-  it('explains what to do when there are no allowances or purchases', async () => {
+  it('explains what to do when there are no allowances', async () => {
     const location = renderTab();
     expect(screen.getByText('No allowances yet')).toBeInTheDocument();
-    expect(screen.getByText('No purchases in this pay period')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Set up allowances' }));
     expect(location.history.at(-1)).toBe('/allowances');
   });
 
-  it('shows each allowance with how much is used, and the purchases', () => {
+  it('shows each allowance with how much is used', () => {
     useSpendingLimitsStore.setState({ byId: { [groceriesLimit.id]: groceriesLimit } });
     usePurchasesStore.setState({
       byId: { a: purchase('a', 30000, 'Costco'), b: purchase('b', 1000, '') },
@@ -117,50 +116,7 @@ describe('SpendingTab', () => {
     renderTab();
     const limits = screen.getByRole('region', { name: 'Everyday spending' });
     expect(within(limits).getByText('78% · $310.00 of $400.00')).toBeInTheDocument();
-    const list = screen.getByRole('region', { name: 'Purchases' });
-    expect(within(list).getByText('$310.00')).toBeInTheDocument();
-    expect(within(list).getByText('Costco')).toBeInTheDocument();
-    // A purchase with no note shows its allowance instead.
-    expect(within(list).getByText('Groceries')).toBeInTheDocument();
-  });
-
-  it('shows where a purchase was, with its note when it says something else', () => {
-    usePurchasesStore.setState({
-      byId: {
-        a: { ...purchase('a', 3000, 'Fill up'), merchant: 'Maverik' },
-        b: { ...purchase('b', 2000, 'costco'), merchant: 'Costco' },
-      },
-    });
-    renderTab();
-    const list = screen.getByRole('region', { name: 'Purchases' });
-    expect(within(list).getByText('Maverik')).toBeInTheDocument();
-    expect(within(list).getByText('Dec 19 · Groceries · Fill up')).toBeInTheDocument();
-    expect(within(list).getByText('Costco')).toBeInTheDocument();
-    expect(within(list).getAllByText('Dec 19 · Groceries')).toHaveLength(1);
-  });
-
-  it('shows a split purchase once, with its total', () => {
-    usePurchasesStore.setState({
-      byId: {
-        a: { ...purchase('a', 6000, ''), merchant: 'Target', splitId: 's1' },
-        b: { ...purchase('b', 4000, ''), merchant: 'Target', splitId: 's1', allowanceId: null },
-      },
-    });
-    renderTab();
-    const list = screen.getByRole('region', { name: 'Purchases' });
-    expect(within(list).getAllByText('Target')).toHaveLength(1);
-    expect(within(list).getByText('Dec 19 · Split 2 ways')).toBeInTheDocument();
-    expect(within(list).getAllByText('$100.00')).toHaveLength(2);
-  });
-
-  it('labels purchases with no allowance as non-budget spending', () => {
-    usePurchasesStore.setState({
-      byId: { a: { ...purchase('a', 2500, 'Parking'), allowanceId: null } },
-    });
-    renderTab();
-    const list = screen.getByRole('region', { name: 'Purchases' });
-    expect(within(list).getByText('Parking')).toBeInTheDocument();
-    expect(within(list).getByText(/Non-budget spending/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Purchases' })).not.toBeInTheDocument();
   });
 
   describe('mini budgets', () => {
@@ -214,13 +170,6 @@ describe('SpendingTab', () => {
       renderTab();
       expect(screen.queryByRole('region', { name: 'Mini budgets' })).not.toBeInTheDocument();
     });
-  });
-
-  it('opens a purchase to edit it', async () => {
-    usePurchasesStore.setState({ byId: { a: purchase('a', 3000, 'Costco') } });
-    renderTab();
-    await userEvent.click(screen.getByRole('button', { name: /Costco/ }));
-    expect(screen.getByRole('dialog', { name: 'Edit purchase' })).toBeInTheDocument();
   });
 
   it('opens an allowance to change its amount for this paycheck only', async () => {

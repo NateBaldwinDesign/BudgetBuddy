@@ -10,7 +10,7 @@ import {
   usePurchasesStore,
   useSpendingLimitsStore,
 } from '../../data/stores/entityStores';
-import { SpendingTab } from './SpendingTab';
+import { AllowancesTab } from './AllowancesTab';
 
 const meta = { updatedAt: '2026-12-01T00:00:00.000Z', updatedBy: 'story', deleted: false };
 const period: PayPeriod = {
@@ -107,10 +107,10 @@ const setUp = (withData: boolean, incomeCents = 200000) => {
 };
 
 const storyMeta = {
-  title: 'Views/SpendingTab',
-  component: SpendingTab,
+  title: 'Views/AllowancesTab',
+  component: AllowancesTab,
   args: { periodId: period.id, periodLabel: 'Dec 18', today: '2026-12-20' },
-} satisfies Meta<typeof SpendingTab>;
+} satisfies Meta<typeof AllowancesTab>;
 export default storyMeta;
 type Story = StoryObj<typeof storyMeta>;
 

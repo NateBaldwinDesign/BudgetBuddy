@@ -45,7 +45,7 @@ test('we plan Christmas as a mini budget, fund it, and log a gift to a line', as
   await expect(page.getByRole('list', { name: 'Money in' })).toContainText('$150.00');
 
   // Log a gift to Ava from the paycheck's Spending tab (paychecks start Dec 18).
-  await page.goto('./#/paycheck/spending');
+  await page.goto('./#/paycheck/allowances');
   await page.getByRole('button', { name: 'Purchase' }).click();
   const purchaseSheet = page.getByRole('dialog', { name: 'Log a purchase' });
   await purchaseSheet.getByRole('textbox', { name: 'Amount' }).fill('40.00');
