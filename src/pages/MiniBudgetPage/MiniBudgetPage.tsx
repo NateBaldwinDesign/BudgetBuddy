@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'wouter';
+import { Link, useLocation, useSearch } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
@@ -98,6 +98,8 @@ function useFundingChoices(budget: Allowance, funding: readonly MiniBudgetFundin
       label:
         row.source === 'paycheck' ? paycheckLabel(row.periodId) : `From ${goalName(row.goalId)}`,
       cents: row.amountCents,
+      transferStatus: row.transferStatus,
+      transferredCents: row.transferredCents,
     }));
     const paychecks = listFundingPaychecks(
       Object.values(periodsById),
@@ -119,7 +121,8 @@ function useFundingChoices(budget: Allowance, funding: readonly MiniBudgetFundin
 /** A mini budget (like Christmas gifts) on its own page: money in, groups, lines, and spending. */
 export function MiniBudgetPage({ params }: MiniBudgetPageProps) {
   const status = useAllowancesStore((state) => state.status);
-  const budget = useAllowancesStore((state) => state.byId[params.id]);
+  const budgetId = params.id.split('?')[0] ?? params.id;
+  const budget = useAllowancesStore((state) => state.byId[budgetId]);
   const backLink = <Link href="/allowances">← Allowances</Link>;
 
   if (!budget || budget.deleted || budget.kind !== 'miniBudget') {
@@ -144,6 +147,9 @@ export function MiniBudgetPage({ params }: MiniBudgetPageProps) {
 }
 
 function MiniBudgetEditor({ budget, backLink }: { budget: Allowance; backLink: ReactNode }) {
+  const [location] = useLocation();
+  const search = useSearch();
+  const fundingId = new URLSearchParams(location.split('?')[1] ?? search).get('funding');
   const { groups, lines, funding, purchases } = useMiniBudgetRows(budget.id);
   const summary = useMemo(
     () => summarizeMiniBudget({ budget, funding, groups, lines, purchases }),
@@ -195,12 +201,27 @@ function MiniBudgetEditor({ budget, backLink }: { budget: Allowance; backLink: R
                   <h2 id="mini-budget-money">Money</h2>
                   <MiniBudgetFunding
                     {...fundingChoices}
-                    onSave={({ source, sourceId, cents }) => {
+                    key={`${budget.id}:${fundingId ?? ''}`}
+                    initialEditingId={fundingId}
+                    onSave={async ({ source, sourceId, cents, transferStatus }) => {
                       if (source === 'paycheck')
-                        void setPaycheckFunding(budget.id, sourceId, cents);
-                      else void setSavingsFunding(budget.id, sourceId, cents, todayPlainDate());
+                        await setPaycheckFunding(budget.id, sourceId, cents, transferStatus);
+                      else {
+                        const result = await setSavingsFunding(
+                          budget.id,
+                          sourceId,
+                          cents,
+                          todayPlainDate(),
+                        );
+                        if (result === null)
+                          throw new Error(
+                            'That savings goal is no longer available. Choose another goal.',
+                          );
+                      }
                     }}
-                    onRemove={(id) => void removeMiniBudgetFunding(id)}
+                    onRemove={async (id) => {
+                      await removeMiniBudgetFunding(id);
+                    }}
                   />
                   <MoneyField
                     label="Other money"

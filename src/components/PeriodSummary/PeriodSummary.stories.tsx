@@ -26,6 +26,31 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Healthy: Story = {};
+export const PlannedTransfers: Story = {
+  args: {
+    hasTasks: true,
+    totals: {
+      ...healthy,
+      incomeNotReceivedCents: 11200,
+      savingsCents: 20000,
+      savingsNotTransferredCents: 15000,
+      setAsideCents: 5000,
+      setAsideNotTransferredCents: 2500,
+      leftInPaycheckCents: 62500,
+    },
+  },
+};
+export const LegacyTransferStatus: Story = {
+  args: {
+    hasTasks: true,
+    totals: {
+      ...healthy,
+      setAsideCents: 5000,
+      setAsideUntrackedCents: 5000,
+      leftInPaycheckCents: 82500,
+    },
+  },
+};
 export const NoAllowances: Story = {
   args: { totals: { ...healthy, allowancesCents: 0, leftInPaycheckCents: 177500 } },
 };

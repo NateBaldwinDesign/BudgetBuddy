@@ -19,15 +19,18 @@ import {
   usePurchasesStore,
   useSavingsActivityStore,
   useSavingsGoalsStore,
+  useSavingsPlansStore,
 } from './entityStores';
 
 const goal = (id: string) => useSavingsGoalsStore.getState().byId[id];
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.setItem('budget-buddy.user-email', 'kate@example.com');
   useSavingsGoalsStore.setState({ byId: {} });
   useSavingsActivityStore.setState({ byId: {} });
   useMoneyLocationsStore.setState({ byId: {} });
+  useSavingsPlansStore.setState({ byId: {} });
+  await getDatabase().savingsPlans.clear();
 });
 
 const newGoal = () =>

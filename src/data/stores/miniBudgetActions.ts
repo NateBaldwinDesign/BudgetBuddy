@@ -1,5 +1,8 @@
 import { createId } from '../../functions/createId';
 import type { PlainDate } from '../../functions/plainDate';
+import { MiniBudgetFundingSchema, type MiniBudgetFunding } from '../schemas';
+import { getDatabase } from '../storage/database';
+import { saveEntity } from '../storage/saveEntity';
 import {
   useAllowancesStore,
   useMiniBudgetFundingStore,
@@ -157,17 +160,54 @@ export async function setPaycheckFunding(
   allowanceId: string,
   periodId: string,
   amountCents: number,
+  transferStatus?: MiniBudgetFunding['transferStatus'],
 ): Promise<string> {
   const id = paycheckFundingId(allowanceId, periodId);
-  await useMiniBudgetFundingStore.getState().save({
-    id,
-    allowanceId,
-    source: 'paycheck',
-    periodId,
-    goalId: null,
-    amountCents,
-    deleted: false,
-  });
+  const database = getDatabase();
+  const saved = await database.transaction(
+    'rw',
+    [database.miniBudgetFunding, database.outbox],
+    async () => {
+      const rawExisting =
+        (await database.miniBudgetFunding.get(id)) ?? useMiniBudgetFundingStore.getState().byId[id];
+      const parsed = rawExisting ? MiniBudgetFundingSchema.safeParse(rawExisting) : undefined;
+      if (parsed && !parsed.success)
+        throw new Error('This set-aside could not be read. Check its details before editing.');
+      const existing = parsed?.data;
+      const previous = existing && !existing.deleted ? existing : undefined;
+      if (
+        previous &&
+        previous.amountCents !== amountCents &&
+        (previous.transferStatus === 'transferred' || previous.transferStatus === 'notNeeded') &&
+        transferStatus === undefined
+      )
+        throw new Error('Choose a transfer status for the changed amount.');
+      const nextStatus =
+        transferStatus ?? (previous ? (previous.transferStatus ?? 'untracked') : 'planned');
+      const transferredCents =
+        nextStatus === 'transferred'
+          ? amountCents
+          : previous?.transferStatus === 'transferred'
+            ? previous.amountCents
+            : (previous?.transferredCents ?? 0);
+      if (nextStatus === 'planned' && amountCents < transferredCents)
+        throw new Error(
+          'Keep at least the amount already moved, or choose Transferred to correct the recorded total.',
+        );
+      return saveEntity('miniBudgetFunding', {
+        id,
+        allowanceId,
+        source: 'paycheck',
+        periodId,
+        goalId: null,
+        amountCents,
+        transferStatus: nextStatus,
+        transferredCents,
+        deleted: false,
+      });
+    },
+  );
+  useMiniBudgetFundingStore.setState((state) => ({ byId: { ...state.byId, [id]: saved } }));
   return id;
 }
 

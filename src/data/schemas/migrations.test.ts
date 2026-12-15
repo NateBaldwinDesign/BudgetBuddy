@@ -206,3 +206,19 @@ describe('version 14', () => {
     expect(v14.purchases).toEqual([{ id: 'p1', splitId: null }]);
   });
 });
+describe('version 15', () => {
+  it('adds no imaginary savings and marks legacy set-asides untracked without changing balances', () => {
+    const snapshot = {
+      savingsGoals: [{ id: 'trip', balanceCents: 5000 }],
+      savingsActivity: [{ id: 'goal_trip_p1', amountCents: 1000 }],
+      miniBudgetFunding: [{ id: 'fund1', amountCents: 2000 }],
+    };
+    expect(migrateSnapshot(snapshot, 14)).toEqual({
+      ...snapshot,
+      savingsPlans: [],
+      miniBudgetFunding: [
+        { id: 'fund1', amountCents: 2000, transferStatus: 'untracked', transferredCents: 0 },
+      ],
+    });
+  });
+});

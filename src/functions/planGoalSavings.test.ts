@@ -86,6 +86,38 @@ describe('totalGoalSavings', () => {
   it('counts saved amounts, and planned ones not saved yet', () => {
     expect(totalGoalSavings(lines, false)).toBe(35000);
   });
+
+  describe('persisted contributions', () => {
+    it('keeps individual contributions and suppresses only the matching recurring preview', () => {
+      const lines = listGoalSavingsForPeriod(
+        [goal()],
+        [{ id: 'manual', amountCents: 500, deleted: false }],
+        'jan2',
+        periods,
+        [
+          {
+            id: goalPaymentId('rainy', 'jan2'),
+            goalId: 'rainy',
+            periodId: 'jan2',
+            amountCents: 1000,
+            isTransferred: false,
+            deleted: false,
+          },
+          {
+            id: 'manual',
+            goalId: 'rainy',
+            periodId: 'jan2',
+            amountCents: 1500,
+            isTransferred: false,
+            deleted: false,
+          },
+        ],
+      );
+      expect(lines).toHaveLength(2);
+      expect(lines[1]).toMatchObject({ planId: 'manual', savedCents: 500, pendingCents: 1000 });
+      expect(totalGoalSavings(lines, true)).toBe(2500);
+    });
+  });
   it('once a paycheck has ended, counts only what was really saved', () => {
     expect(totalGoalSavings(lines, true)).toBe(25000);
   });

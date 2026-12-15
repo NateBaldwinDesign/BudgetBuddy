@@ -6,6 +6,8 @@ import { listVisible } from '../../data/stores/listPeriods';
 import { useSyncStatusStore } from '../../data/sync/syncStatusStore';
 import { findPeriodsNeedingDecision } from '../../functions/findPeriodsNeedingDecision';
 import { todayPlainDate } from '../../functions/plainDate';
+import { usePaycheckTasks } from '../../data/stores/paycheckTasks';
+import { requestPeriod } from '../../data/stores/requestedPeriod';
 
 // Loaded only when a paycheck needs a decision, to keep the first download small.
 const LeftoverPrompt = lazy(() =>
@@ -19,6 +21,9 @@ const LeftoverPrompt = lazy(() =>
  * The choice syncs to the sheet, so whoever answers first answers for both of us.
  */
 export function LeftoverPromptContainer() {
+  const tasks = usePaycheckTasks(todayPlainDate());
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [skippedIds, setSkippedIds] = useState<ReadonlySet<string>>(new Set());
   const period = usePayPeriodsStore(
     (state) =>
@@ -40,9 +45,33 @@ export function LeftoverPromptContainer() {
         endDate={period.endDate}
         leftoverCents={calculateLeftover(period.id)}
         goals={goals}
+        unfinishedCount={tasks.get(period.id)?.length ?? 0}
+        isSaving={isSaving}
+        errorMessage={error}
+        onReview={() => {
+          setSkippedIds(
+            new Set(
+              findPeriodsNeedingDecision(
+                listVisible(usePayPeriodsStore.getState().byId),
+                todayPlainDate(),
+              ).map((row) => row.id),
+            ),
+          );
+          requestPeriod(period.id);
+          window.location.hash = `/paycheck?period=${encodeURIComponent(period.id)}&review=tasks`;
+        }}
         onDecide={(decision) => {
-          skip();
-          void decideLeftover(period.id, decision);
+          if (isSaving) return;
+          setIsSaving(true);
+          setError(null);
+          void Promise.resolve(decideLeftover(period.id, decision))
+            .then(skip)
+            .catch((problem: unknown) => {
+              setError(
+                `Could not close this paycheck. ${problem instanceof Error ? problem.message : String(problem)}`,
+              );
+            })
+            .finally(() => setIsSaving(false));
         }}
         onLater={skip}
       />

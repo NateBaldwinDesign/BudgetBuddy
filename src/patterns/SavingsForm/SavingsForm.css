@@ -1,0 +1,11 @@
+.savings-form {
+  display: grid;
+  gap: var(--space-16);
+}
+.savings-form p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.savings-form [role='alert'] {
+  color: var(--color-danger-text);
+}

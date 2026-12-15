@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { getDatabase } from '../storage/database';
 import {
   useAllowancesStore,
   useMiniBudgetFundingStore,
@@ -37,6 +38,59 @@ beforeEach(() => {
 
 const newBudget = () =>
   createMiniBudget({ name: 'Christmas', startDate: '2026-12-01', endDate: '2026-12-24' });
+
+describe('paycheck transfer tracking', () => {
+  it.each(['transferred', 'planned'] as const)(
+    'keeps known moved money reserved when a %s entry is revised below it',
+    async (status) => {
+      const id = await newBudget();
+      const fundingId = await setPaycheckFunding(id, 'p1', 12000, 'transferred');
+      if (status === 'planned') await setPaycheckFunding(id, 'p1', 14000, 'planned');
+      const previous = useMiniBudgetFundingStore.getState().byId[fundingId];
+      const database = getDatabase();
+      const outbox = await database.outbox.toArray();
+
+      await expect(setPaycheckFunding(id, 'p1', 10000, 'planned')).rejects.toThrow(
+        'Keep at least the amount already moved, or choose Transferred to correct the recorded total.',
+      );
+      expect(useMiniBudgetFundingStore.getState().byId[fundingId]).toEqual(previous);
+      expect(await database.miniBudgetFunding.get(fundingId)).toEqual(previous);
+      expect(await database.outbox.toArray()).toEqual(outbox);
+
+      await setPaycheckFunding(id, 'p1', 12000, 'planned');
+      expect(useMiniBudgetFundingStore.getState().byId[fundingId]).toMatchObject({
+        amountCents: 12000,
+        transferStatus: 'planned',
+        transferredCents: 12000,
+      });
+      await setPaycheckFunding(id, 'p1', 10000, 'transferred');
+      expect(useMiniBudgetFundingStore.getState().byId[fundingId]).toMatchObject({
+        amountCents: 10000,
+        transferStatus: 'transferred',
+        transferredCents: 10000,
+      });
+    },
+  );
+
+  it('defaults new money to planned and preserves an explicitly completed status on unchanged edits', async () => {
+    const id = await newBudget();
+    const fundingId = await setPaycheckFunding(id, 'p1', 2000);
+    expect(useMiniBudgetFundingStore.getState().byId[fundingId]?.transferStatus).toBe('planned');
+    await setPaycheckFunding(id, 'p1', 2000, 'transferred');
+    await setPaycheckFunding(id, 'p1', 2000);
+    expect(useMiniBudgetFundingStore.getState().byId[fundingId]?.transferStatus).toBe(
+      'transferred',
+    );
+    await expect(setPaycheckFunding(id, 'p1', 3000)).rejects.toThrow(/transfer status/i);
+    await setPaycheckFunding(id, 'p1', 3000, 'planned');
+    expect(useMiniBudgetFundingStore.getState().byId[fundingId]).toMatchObject({
+      amountCents: 3000,
+      transferStatus: 'planned',
+      transferredCents: 2000,
+    });
+    expect(useSavingsActivityStore.getState().list()).toEqual([]);
+  });
+});
 
 const addPurchase = (id: string, miniBudgetLineId: string | null, allowanceId: string) =>
   usePurchasesStore.getState().save({

@@ -111,8 +111,17 @@ const scheduledCostColumns: SheetColumn[] = [
   { header: 'Payment Website', field: 'paymentUrl', type: 'text' },
 ];
 
-function tab(entity: EntityName, title: string, columns: SheetColumn[]): TabDefinition {
-  return { entity, title, columns: [FIRST_COLUMN, ...columns, ...LAST_COLUMNS] };
+function tab(
+  entity: EntityName,
+  title: string,
+  columns: SheetColumn[],
+  appendedColumns: SheetColumn[] = [],
+): TabDefinition {
+  return {
+    entity,
+    title,
+    columns: [FIRST_COLUMN, ...columns, ...LAST_COLUMNS, ...appendedColumns],
+  };
 }
 
 /** How each entity is laid out in its Google Sheet tab (plain-English headers, one row per item). */
@@ -279,6 +288,18 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
     { header: 'Pay Period', field: 'periodId', type: 'text' },
     { header: 'Note', field: 'note', type: 'text' },
   ]),
+  savingsPlans: {
+    ...tab('savingsPlans', 'Savings Plans', [
+      { header: 'Goal ID', field: 'goalId', type: 'text' },
+      { header: 'Pay Period', field: 'periodId', type: 'text' },
+      { header: 'Amount', field: 'amountCents', type: 'money' },
+      { header: 'Date', field: 'date', type: 'date' },
+      { header: 'Note', field: 'note', type: 'text' },
+      { header: 'Transferred?', field: 'isTransferred', type: 'boolean' },
+      { header: 'Transferred Amount', field: 'transferredCents', type: 'money' },
+    ]),
+    createIfMissing: true,
+  },
   miniBudgetGroups: {
     ...tab('miniBudgetGroups', 'Mini Budget Groups', [
       ...allowanceColumns,
@@ -298,18 +319,36 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
     createIfMissing: true,
   },
   miniBudgetFunding: {
-    ...tab('miniBudgetFunding', 'Mini Budget Funding', [
-      ...allowanceColumns,
-      {
-        header: 'From',
-        field: 'source',
-        type: 'choice',
-        choices: { paycheck: 'Paycheck', savings: 'Savings' },
-      },
-      { header: 'Pay Period', field: 'periodId', type: 'text' },
-      { header: 'Savings Goal ID', field: 'goalId', type: 'text' },
-      { header: 'Amount', field: 'amountCents', type: 'money' },
-    ]),
+    ...tab(
+      'miniBudgetFunding',
+      'Mini Budget Funding',
+      [
+        ...allowanceColumns,
+        {
+          header: 'From',
+          field: 'source',
+          type: 'choice',
+          choices: { paycheck: 'Paycheck', savings: 'Savings' },
+        },
+        { header: 'Pay Period', field: 'periodId', type: 'text' },
+        { header: 'Savings Goal ID', field: 'goalId', type: 'text' },
+        { header: 'Amount', field: 'amountCents', type: 'money' },
+      ],
+      [
+        {
+          header: 'Transfer Status',
+          field: 'transferStatus',
+          type: 'choice',
+          choices: {
+            planned: 'Planned',
+            transferred: 'Transferred',
+            notNeeded: 'No transfer needed',
+            untracked: 'Untracked',
+          },
+        },
+        { header: 'Transferred Amount', field: 'transferredCents', type: 'money' },
+      ],
+    ),
     createIfMissing: true,
   },
   moneyLocations: tab('moneyLocations', 'Money Locations', [

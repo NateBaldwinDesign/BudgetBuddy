@@ -1,15 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SavingsGoal } from '../../data/schemas';
+import { SavingsPlanSchema, type SavingsGoal } from '../../data/schemas';
 import {
   usePayPeriodsStore,
   useSavingsActivityStore,
   useSavingsGoalsStore,
+  useSavingsPlansStore,
 } from '../../data/stores/entityStores';
 import { PeriodSavings } from './PeriodSavings';
 
-const actions = vi.hoisted(() => ({ markGoalSaved: vi.fn(), markGoalUnsaved: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  saveSavingsPlan: vi.fn().mockResolvedValue(null),
+  removeSavingsPlan: vi.fn(),
+}));
 vi.mock('../../data/stores/savingsActions', () => actions);
 
 const meta = {
@@ -46,20 +50,17 @@ describe('PeriodSavings', () => {
     useSavingsActivityStore.setState({ status: 'ready', byId: {} });
   });
 
-  it('lists goals with a regular amount and checks them off as saved', async () => {
+  it('opens a regular savings plan without completing it', async () => {
     render(<PeriodSavings periodId="p1" today="2026-12-12" />);
     expect(screen.getByRole('heading', { name: 'Savings' })).toBeInTheDocument();
     expect(screen.queryByText('Car')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Mark Trip saved' }));
-    expect(actions.markGoalSaved).toHaveBeenCalledWith({
-      goalId: 'Trip',
-      periodId: 'p1',
-      amountCents: 20000,
-      date: '2026-12-12',
-    });
+    await userEvent.click(screen.getByRole('button', { name: /Trip/ }));
+    expect(screen.getByRole('dialog', { name: 'Review savings' })).toBeInTheDocument();
+    expect(actions.saveSavingsPlan).not.toHaveBeenCalled();
+    expect(screen.getByRole('radio', { name: /Planned/ })).toBeChecked();
   });
 
-  it('unchecks a saved goal', async () => {
+  it('opens a recorded contribution without reversing it', async () => {
     useSavingsActivityStore.setState({
       status: 'ready',
       byId: {
@@ -75,15 +76,48 @@ describe('PeriodSavings', () => {
       },
     } as never);
     render(<PeriodSavings periodId="p1" today="2026-12-12" />);
-    const toggle = screen.getByRole('checkbox', { name: 'Mark Trip saved' });
-    expect(toggle).toBeChecked();
-    await userEvent.click(toggle);
-    expect(actions.markGoalUnsaved).toHaveBeenCalledWith('Trip', 'p1');
+    await userEvent.click(screen.getByRole('button', { name: /Trip/ }));
+    expect(screen.getByRole('radio', { name: 'Transferred' })).toBeChecked();
+    expect(actions.saveSavingsPlan).not.toHaveBeenCalled();
   });
 
   it('shows nothing when no goal has a regular amount', () => {
     useSavingsGoalsStore.setState({ status: 'ready', byId: {} });
     const { container } = render(<PeriodSavings periodId="p1" today="2026-12-12" />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('describes only the additional money still needing a transfer', () => {
+    useSavingsPlansStore.setState({
+      byId: {
+        goal_Trip_p1: SavingsPlanSchema.parse({
+          ...meta,
+          id: 'goal_Trip_p1',
+          goalId: 'Trip',
+          periodId: 'p1',
+          amountCents: 20000,
+          date: '2026-12-10',
+          note: '',
+          isTransferred: false,
+        }),
+      },
+    });
+    useSavingsActivityStore.setState({
+      byId: {
+        goal_Trip_p1: {
+          ...meta,
+          id: 'goal_Trip_p1',
+          goalId: 'Trip',
+          periodId: 'p1',
+          amountCents: 7000,
+          date: '2026-12-10',
+          note: '',
+        },
+      },
+    });
+    render(<PeriodSavings periodId="p1" today="2026-12-12" />);
+    expect(screen.getByRole('button', { name: /Trip/ })).toHaveTextContent(
+      '$130.00 not transferred yet',
+    );
   });
 });

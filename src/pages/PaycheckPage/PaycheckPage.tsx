@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useLocation, useRoute } from 'wouter';
 import { useShallow } from 'zustand/react/shallow';
 import { BottomSheet } from '../../components/BottomSheet';
@@ -10,7 +10,24 @@ import { PeriodSummary } from '../../components/PeriodSummary';
 import { PeriodSwitcher } from '../../components/PeriodSwitcher';
 import { Tabs } from '../../components/Tabs';
 import type { IncomeEntry } from '../../data/schemas';
-import { useIncomeEntriesStore, useMoneyLocationsStore } from '../../data/stores/entityStores';
+import {
+  loadAllStores,
+  useAllowancesStore,
+  useBillOccurrencesStore,
+  useBillsStore,
+  useDebtsStore,
+  useIncomeEntriesStore,
+  useMiniBudgetFundingStore,
+  useMoneyLocationsStore,
+  useSavingsActivityStore,
+  useSavingsGoalsStore,
+  useSavingsPlansStore,
+} from '../../data/stores/entityStores';
+import { usePaycheckTasks } from '../../data/stores/paycheckTasks';
+import { useGoalSavingsForPeriod } from '../../data/stores/goalSavings';
+import { goalPaymentId } from '../../functions/planGoalSavings';
+import type { PaycheckTask } from '../../functions/listPaycheckTasks';
+import { saveOccurrenceDetails } from '../../data/stores/occurrenceActions';
 import { addOneOffIncome } from '../../data/stores/payPeriodActions';
 import { clearRequestedPeriod, peekRequestedPeriod } from '../../data/stores/requestedPeriod';
 import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
@@ -25,6 +42,9 @@ import { AddMenu } from '../../views/AddMenu';
 import { AllowancesTab } from '../../views/AllowancesTab';
 import { PurchasesTab } from '../../views/PurchasesTab';
 import { IncomePaymentSheet } from '../../views/IncomePaymentSheet';
+import { OccurrenceDetailSheet } from '../../views/OccurrenceDetailSheet';
+import { SavingsSheet } from '../../views/SavingsSheet';
+import { PaycheckTasks } from '../../patterns/PaycheckTasks';
 import { BalanceCorrection } from './BalanceCorrection';
 import { CarryoverSheet } from './CarryoverSheet';
 import { PaycheckAlerts } from './PaycheckAlerts';
@@ -65,6 +85,7 @@ function tabFromAddress(tab: string | undefined): TabId {
 const amountOf = (entry: IncomeEntry) => entry.actualCents ?? entry.expectedCents;
 
 export function PaycheckPage() {
+  const summaryId = useId();
   const today = todayPlainDate();
   const [requestedId] = useState(peekRequestedPeriod);
   useEffect(() => clearRequestedPeriod(), []);
@@ -72,6 +93,60 @@ export function PaycheckPage() {
   const pastBalances = usePastBalances(periodId);
   const income = useIncomeForPeriod(periodId);
   const totals = usePeriodTotals(periodId);
+  const allTasks = usePaycheckTasks(today);
+  const tasks = allTasks.get(periodId) ?? [];
+  const earlierPeriods =
+    periodId === currentId
+      ? periods.filter(
+          (period) => period.endDate < today && (allTasks.get(period.id)?.length ?? 0) > 0,
+        )
+      : [];
+  const [isReviewingEarlier, setIsReviewingEarlier] = useState(false);
+  const [taskToReview, setTaskToReview] = useState<PaycheckTask | null>(null);
+  const [taskProblem, setTaskProblem] = useState<string | null>(null);
+  const goalLines = useGoalSavingsForPeriod(taskToReview?.periodId ?? periodId);
+  const selectedSavings =
+    taskToReview?.kind === 'savings'
+      ? goalLines.find(
+          (line) =>
+            (line.planId ?? goalPaymentId(line.goalId, taskToReview.periodId)) === taskToReview.id,
+        )
+      : undefined;
+  const occurrence = useBillOccurrencesStore((state) =>
+    taskToReview?.kind === 'bill' ? (state.byId[taskToReview.id] ?? null) : null,
+  );
+  const billsById = useBillsStore((state) => state.byId);
+  const debtsById = useDebtsStore((state) => state.byId);
+  const incomeById = useIncomeEntriesStore((state) => state.byId);
+  const fundingById = useMiniBudgetFundingStore((state) => state.byId);
+  const allowancesById = useAllowancesStore((state) => state.byId);
+  const plansStatus = useSavingsPlansStore((state) => state.status);
+  const plansError = useSavingsPlansStore((state) => state.error);
+  const incomeStatus = useIncomeEntriesStore((state) => state.status);
+  const billsStatus = useBillOccurrencesStore((state) => state.status);
+  const fundingStatus = useMiniBudgetFundingStore((state) => state.status);
+  const goalsStatus = useSavingsGoalsStore((state) => state.status);
+  const activityStatus = useSavingsActivityStore((state) => state.status);
+  const billSourcesStatus = useBillsStore((state) => state.status);
+  const debtSourcesStatus = useDebtsStore((state) => state.status);
+  const allowancesStatus = useAllowancesStore((state) => state.status);
+  const statuses = [
+    plansStatus,
+    incomeStatus,
+    billsStatus,
+    fundingStatus,
+    goalsStatus,
+    activityStatus,
+    billSourcesStatus,
+    debtSourcesStatus,
+    allowancesStatus,
+  ];
+  const remindersLoading = statuses.some((status) => status === 'loading' || status === 'idle');
+  const remindersError =
+    plansError ??
+    (statuses.includes('error')
+      ? 'Some reminders could not load. Try again before relying on this plan.'
+      : null);
   const carryover = useCarryover(periodId);
   const [isFixingCarryover, setIsFixingCarryover] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -81,6 +156,31 @@ export function PaycheckPage() {
   const [, params] = useRoute<{ tab?: string }>('/paycheck/:tab?');
   const [, navigate] = useLocation();
   const tab = tabFromAddress(params?.tab);
+  const reviewRequested =
+    new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('review') === 'tasks';
+  const reviewPeriod = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('period');
+  useEffect(() => {
+    if (reviewRequested && reviewPeriod) setChosenId(reviewPeriod);
+  }, [reviewRequested, reviewPeriod, setChosenId]);
+  const openTask = (task: PaycheckTask) => {
+    setTaskProblem(null);
+    setIsReviewingEarlier(false);
+    if (task.periodId !== periodId) setChosenId(task.periodId);
+    if (task.kind === 'funding' || task.kind === 'checkFunding') {
+      const row = fundingById[task.id];
+      const allowance = row ? allowancesById[row.allowanceId] : undefined;
+      if (row && allowance && !allowance.deleted)
+        navigate(
+          `/allowances/${encodeURIComponent(row.allowanceId)}?funding=${encodeURIComponent(row.id)}`,
+        );
+      else
+        setTaskProblem(
+          'This mini budget is unavailable. Review its funding in your sheet; this amount is still reserved.',
+        );
+      return;
+    }
+    setTaskToReview(task);
+  };
 
   if (periods.length === 0) {
     return (
@@ -116,14 +216,81 @@ export function PaycheckPage() {
         periods={periods}
         value={periodId}
         currentId={currentId}
-        onChange={setChosenId}
+        onChange={(id) => {
+          setChosenId(id);
+          if (reviewRequested) navigate('/paycheck', { replace: true });
+        }}
       />
       <PaycheckAlerts periodId={periodId} isCurrent={periodId === currentId} today={today} />
       <PeriodSummary
+        id={summaryId}
         totals={totals}
         carryover={carryover}
         onFixCarryover={() => setIsFixingCarryover(true)}
+        hasTasks={
+          tasks.length > 0 ||
+          earlierPeriods.length > 0 ||
+          remindersLoading ||
+          remindersError !== null
+        }
+        footer={
+          <PaycheckTasks
+            key={`${periodId}-${reviewRequested}`}
+            tasks={tasks}
+            today={today}
+            defaultExpanded={reviewRequested}
+            isLoading={remindersLoading}
+            error={remindersError}
+            onRetry={() => void loadAllStores()}
+            hasEarlier={earlierPeriods.length > 0}
+            onEarlier={() => setIsReviewingEarlier(true)}
+            onOpen={openTask}
+            onEmptyFocus={() => document.getElementById(summaryId)?.focus()}
+          />
+        }
       />
+      {taskProblem && <p role="alert">{taskProblem}</p>}
+      <BottomSheet
+        title="Unfinished items from earlier paychecks"
+        isOpen={isReviewingEarlier}
+        onOpenChange={setIsReviewingEarlier}
+      >
+        {earlierPeriods.map((earlier) => (
+          <section key={earlier.id}>
+            <h3>{formatShortDate(earlier.startDate)} paycheck</h3>
+            <PaycheckTasks
+              tasks={allTasks.get(earlier.id) ?? []}
+              today={today}
+              defaultExpanded
+              onOpen={openTask}
+            />
+          </section>
+        ))}
+      </BottomSheet>
+      <OccurrenceDetailSheet
+        occurrence={occurrence}
+        periods={periods}
+        today={today}
+        paymentUrl={
+          occurrence
+            ? (occurrence.itemKind === 'debt' ? debtsById : billsById)[occurrence.itemId]
+                ?.paymentUrl
+            : undefined
+        }
+        onSave={(id, details) => saveOccurrenceDetails(id, details, today)}
+        onClose={() => setTaskToReview(null)}
+      />
+      {selectedSavings && taskToReview && (
+        <SavingsSheet
+          key={taskToReview.id}
+          goalId={selectedSavings.goalId}
+          periodId={taskToReview.periodId}
+          planId={taskToReview.id}
+          amountCents={selectedSavings.plannedCents}
+          today={today}
+          onClose={() => setTaskToReview(null)}
+        />
+      )}
       {isFixingCarryover && (
         <CarryoverSheet
           periodId={periodId}
@@ -221,7 +388,13 @@ export function PaycheckPage() {
           },
         ]}
       />
-      <IncomePaymentSheet entry={editing} onClose={() => setEditingId(null)} />
+      <IncomePaymentSheet
+        entry={taskToReview?.kind === 'income' ? (incomeById[taskToReview.id] ?? null) : editing}
+        onClose={() => {
+          setEditingId(null);
+          setTaskToReview(null);
+        }}
+      />
       <BottomSheet
         title="Add one-off income"
         isOpen={isAdding}

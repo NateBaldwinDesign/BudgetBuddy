@@ -21,6 +21,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const MoneyLeft: Story = {};
+export const UnfinishedTasks: Story = { args: { unfinishedCount: 3, onReview: fn() } };
+export const Saving: Story = { args: { isSaving: true } };
+export const SaveFailed: Story = {
+  args: { errorMessage: 'Could not close this paycheck. Please try again.' },
+};
 export const NoGoalsYet: Story = { args: { goals: [] } };
 export const NothingLeft: Story = { args: { leftoverCents: 0 } };
 export const Short: Story = { args: { leftoverCents: -4000 } };

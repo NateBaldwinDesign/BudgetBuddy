@@ -10,6 +10,7 @@ import {
   useAllowancesStore,
   useBillOccurrencesStore,
   useSavingsActivityStore,
+  useSavingsPlansStore,
   useMiniBudgetFundingStore,
   useSavingsGoalsStore,
   useIncomeEntriesStore,
@@ -67,7 +68,12 @@ type Data = ReturnType<typeof readData>;
  * What a paycheck leaves before adding what it carried in. Once it's over, real spending
  * replaces the allowance amounts; until then it's the "Left in paycheck" formula.
  */
-function leftBeforeCarryover(data: Data, periodId: string, hasEnded: boolean): number {
+function leftBeforeCarryover(
+  data: Data,
+  periodId: string,
+  hasEnded: boolean,
+  today: PlainDate = todayPlainDate(),
+): number {
   const purchases = data.purchasesByPeriod.get(periodId) ?? [];
   const limits = withoutArchivedLimits({
     limits: data.limits,
@@ -89,7 +95,7 @@ function leftBeforeCarryover(data: Data, periodId: string, hasEnded: boolean): n
     nonBudgetSpendingCents: nonBudgetCents(
       hasEnded ? purchases : purchases.filter((purchase) => purchase.allowanceId === null),
     ),
-    savingsCents: totalGoalSavings(getGoalSavingsForPeriod(periodId), hasEnded),
+    savingsCents: totalGoalSavings(getGoalSavingsForPeriod(periodId, today), hasEnded),
     setAsideCents: totalSetAside(getMiniBudgetSetAside(periodId)),
     correctionCents: data.periodsById[periodId]?.balanceCorrectionCents ?? 0,
   }).leftInPaycheckCents;
@@ -107,7 +113,8 @@ export function getCarryovers(today: PlainDate = todayPlainDate()): Record<strin
   );
   return calculateCarryovers(
     periods,
-    (period) => leftBeforeCarryover(data, period.id, (endDates.get(period.id) ?? '') < today),
+    (period) =>
+      leftBeforeCarryover(data, period.id, (endDates.get(period.id) ?? '') < today, today),
     withOldRollover,
   );
 }
@@ -122,6 +129,7 @@ export function useCarryover(periodId: string): Carryover {
   const allowancesById = useAllowancesStore((state) => state.byId);
   const goalsById = useSavingsGoalsStore((state) => state.byId);
   const savingsById = useSavingsActivityStore((state) => state.byId);
+  const savingsPlansById = useSavingsPlansStore((state) => state.byId);
   const fundingById = useMiniBudgetFundingStore((state) => state.byId);
   return useMemo(
     () => getCarryovers()[periodId] ?? NO_CARRYOVER,
@@ -137,6 +145,7 @@ export function useCarryover(periodId: string): Carryover {
       allowancesById,
       goalsById,
       savingsById,
+      savingsPlansById,
       fundingById,
     ],
   );

@@ -28,6 +28,7 @@ import {
   useOccurrencesForPeriod,
   usePurchasesStore,
   useSpendingLimitsStore,
+  useMiniBudgetFundingStore,
 } from './entityStores';
 
 interface TotalsSources {
@@ -43,6 +44,8 @@ interface TotalsSources {
   carryoverCents: number;
   correctionCents: number;
   hasEnded: boolean;
+  funding: readonly EntityOf<'miniBudgetFunding'>[];
+  isCurrent: boolean;
 }
 
 function computePeriodTotals(periodId: string, sources: TotalsSources): PeriodTotals {
@@ -71,6 +74,36 @@ function computePeriodTotals(periodId: string, sources: TotalsSources): PeriodTo
       sources.miniBudgetOverCents,
     nonBudgetSpendingCents,
     savingsCents: totalGoalSavings(sources.goalSavings, sources.hasEnded),
+    savingsNotTransferredCents: sources.goalSavings.reduce(
+      (sum, line) =>
+        sum +
+        (line.isPersistent || !sources.hasEnded
+          ? (line.pendingCents ?? (line.savedCents === null ? line.plannedCents : 0))
+          : 0),
+      0,
+    ),
+    setAsideNotTransferredCents: sources.funding.reduce(
+      (sum, row) =>
+        !row.deleted &&
+        row.periodId === periodId &&
+        row.source === 'paycheck' &&
+        row.transferStatus === 'planned'
+          ? sum + Math.max(row.amountCents - row.transferredCents, 0)
+          : sum,
+      0,
+    ),
+    setAsideUntrackedCents: sources.isCurrent
+      ? sources.funding.reduce(
+          (sum, row) =>
+            !row.deleted &&
+            row.periodId === periodId &&
+            row.source === 'paycheck' &&
+            row.transferStatus === 'untracked'
+              ? sum + row.amountCents
+              : sum,
+          0,
+        )
+      : 0,
     setAsideCents: totalSetAside(sources.setAside),
     carryoverCents: sources.carryoverCents,
     correctionCents: sources.correctionCents,
@@ -93,12 +126,14 @@ export function getPeriodTotals(
     purchases: Object.values(usePurchasesStore.getState().byId),
     allowances: Object.values(useAllowancesStore.getState().byId),
     plan: getMonthlyPlan(),
-    goalSavings: getGoalSavingsForPeriod(periodId),
+    goalSavings: getGoalSavingsForPeriod(periodId, today),
     setAside: getMiniBudgetSetAside(periodId),
     miniBudgetOverCents: getMiniBudgetOverspend().get(periodId) ?? 0,
     carryoverCents: getCarryovers(today)[periodId]?.cents ?? 0,
     correctionCents: period?.balanceCorrectionCents ?? 0,
     hasEnded: period !== undefined && period.endDate < today,
+    isCurrent: period !== undefined && period.startDate <= today && today <= period.endDate,
+    funding: Object.values(useMiniBudgetFundingStore.getState().byId),
   });
 }
 
@@ -113,12 +148,14 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
   const limitsById = useSpendingLimitsStore((state) => state.byId);
   const purchasesById = usePurchasesStore((state) => state.byId);
   const allowancesById = useAllowancesStore((state) => state.byId);
+  const fundingById = useMiniBudgetFundingStore((state) => state.byId);
   const { cents: carryoverCents } = useCarryover(periodId);
   const plan = useMonthlyPlan();
   const goalSavings = useGoalSavingsForPeriod(periodId);
   const setAside = useMiniBudgetSetAside(periodId);
   const miniBudgetOverCents = useMiniBudgetOverspend(periodId);
   const endDate = usePayPeriodsStore((state) => state.byId[periodId]?.endDate);
+  const startDate = usePayPeriodsStore((state) => state.byId[periodId]?.startDate);
   const correctionCents = usePayPeriodsStore(
     (state) => state.byId[periodId]?.balanceCorrectionCents ?? 0,
   );
@@ -137,6 +174,12 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
         carryoverCents,
         correctionCents,
         hasEnded: endDate !== undefined && endDate < todayPlainDate(),
+        isCurrent:
+          startDate !== undefined &&
+          endDate !== undefined &&
+          startDate <= todayPlainDate() &&
+          todayPlainDate() <= endDate,
+        funding: Object.values(fundingById),
       }),
     [
       income,
@@ -152,6 +195,8 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
       setAside,
       miniBudgetOverCents,
       endDate,
+      startDate,
+      fundingById,
     ],
   );
 }

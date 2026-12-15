@@ -11,12 +11,13 @@ import {
   usePurchasesStore,
   useSavingsActivityStore,
   useSavingsGoalsStore,
+  useSavingsPlansStore,
   useSettingsStore,
 } from './entityStores';
 import { addOneOffIncome, fillUpcoming } from './payPeriodActions';
 import { saveBill } from './billActions';
 import { savePurchase } from './spendingActions';
-import { markGoalSaved, saveSavingsGoal } from './savingsActions';
+import { markGoalSaved, removeSavingsGoal, saveSavingsGoal } from './savingsActions';
 import { createMiniBudget, setPaycheckFunding } from './miniBudgetActions';
 
 const FIRST = 'pay-2026-12-04';
@@ -39,6 +40,7 @@ beforeEach(async () => {
   usePurchasesStore.setState({ byId: {} });
   useSavingsGoalsStore.setState({ byId: {} });
   useSavingsActivityStore.setState({ byId: {} });
+  useSavingsPlansStore.setState({ byId: {} });
   useMiniBudgetFundingStore.setState({ byId: {} });
   useSettingsStore.setState({
     byId: { anchorPayday: { ...meta, id: 'anchorPayday', value: '2026-12-04' } },
@@ -171,6 +173,20 @@ describe('listPeriodsNeedingDecision', () => {
 });
 
 describe('decideLeftover', () => {
+  it('keeps the paycheck open when its selected savings goal is no longer available', async () => {
+    const goalId = await saveSavingsGoal({
+      name: 'Trip',
+      balanceCents: 0,
+      targetCents: null,
+      targetDate: null,
+    });
+    await removeSavingsGoal(goalId);
+    await expect(decideLeftover(FIRST, { choice: 'saved', goalId })).rejects.toThrow(
+      'no longer available',
+    );
+    expect(usePayPeriodsStore.getState().byId[FIRST]?.leftoverChoice).toBeNull();
+    expect(Object.values(useSavingsPlansStore.getState().byId)).toEqual([]);
+  });
   it('rolls the leftover into the next paycheck as "From last paycheck"', async () => {
     await decideLeftover(FIRST, { choice: 'rolled' });
     expect(usePayPeriodsStore.getState().byId[FIRST]).toMatchObject({
@@ -200,7 +216,7 @@ describe('decideLeftover', () => {
     expect(getCarryovers('2026-12-18')[SECOND]?.cents).toBe(60000);
   });
 
-  it('moves the leftover into a savings goal', async () => {
+  it('reserves the leftover without claiming it was transferred', async () => {
     const goalId = await saveSavingsGoal({
       name: 'Emergency fund',
       balanceCents: 100000,
@@ -208,9 +224,16 @@ describe('decideLeftover', () => {
       targetDate: null,
     });
     await decideLeftover(FIRST, { choice: 'saved', goalId });
-    expect(useSavingsGoalsStore.getState().byId[goalId]?.balanceCents).toBe(160000);
-    expect(Object.values(useSavingsActivityStore.getState().byId)).toEqual([
-      expect.objectContaining({ goalId, amountCents: 60000, periodId: FIRST, date: '2026-12-17' }),
+    expect(useSavingsGoalsStore.getState().byId[goalId]?.balanceCents).toBe(100000);
+    expect(Object.values(useSavingsActivityStore.getState().byId)).toEqual([]);
+    expect(Object.values(useSavingsPlansStore.getState().byId)).toEqual([
+      expect.objectContaining({
+        goalId,
+        amountCents: 60000,
+        periodId: FIRST,
+        date: '2026-12-17',
+        isTransferred: false,
+      }),
     ]);
     expect(usePayPeriodsStore.getState().byId[FIRST]?.leftoverChoice).toBe('saved');
   });
@@ -218,7 +241,7 @@ describe('decideLeftover', () => {
   it('makes a "Savings" goal when we have none yet', async () => {
     await decideLeftover(FIRST, { choice: 'saved', goalId: null });
     expect(Object.values(useSavingsGoalsStore.getState().byId)).toEqual([
-      expect.objectContaining({ name: 'Savings', balanceCents: 60000 }),
+      expect.objectContaining({ name: 'Savings', balanceCents: 0 }),
     ]);
   });
 

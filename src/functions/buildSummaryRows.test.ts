@@ -45,6 +45,20 @@ const input: SummaryInput = {
 };
 
 describe('buildSummaryRows', () => {
+  it('includes pending notes without changing the amount reserved', () => {
+    const result = buildSummaryRows({
+      ...input,
+      totals: {
+        ...input.totals,
+        savingsNotTransferredCents: 2500,
+        setAsideCents: 10000,
+        setAsideNotTransferredCents: 5000,
+      },
+    });
+    expect(result).toContainEqual(['Savings', '-$25.00']);
+    expect(result).toContainEqual(['Includes $25.00 not transferred yet']);
+    expect(result).toContainEqual(['Includes $50.00 not transferred yet']);
+  });
   const rows = buildSummaryRows(input);
   const after = (title: string, count: number) => {
     const start = rows.findIndex((row) => row[0] === title);

@@ -1,22 +1,14 @@
 import { useState } from 'react';
 import { useLocation } from 'wouter';
-import { useShallow } from 'zustand/react/shallow';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { ListRow } from '../../components/ListRow';
 import { StatusBanner } from '../../components/StatusBanner';
-import {
-  useBillOccurrencesStore,
-  useBillsStore,
-  useDebtsStore,
-} from '../../data/stores/entityStores';
-import { useGraceDaysByItemId } from '../../data/stores/useGraceDaysByItemId';
+import { useBillsStore, useDebtsStore } from '../../data/stores/entityStores';
 import { useNeedsBalancing } from '../../data/stores/useNeedsBalancing';
 import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
 import { usePreferencesStore } from '../../data/stores/preferencesStore';
-import { listOverdue } from '../../functions/listOverdue';
 import type { PlainDate } from '../../functions/plainDate';
-import { OccurrenceList } from '../../patterns/OccurrenceList';
 
 type PaycheckAlertsProps = {
   /** The paycheck being shown. */
@@ -104,34 +96,14 @@ function BalanceReminder({ currentId }: { currentId: string }) {
   );
 }
 
-/** Things that need attention above this paycheck: first steps, uneven paychecks, and bills left unpaid from earlier paychecks. */
-export function PaycheckAlerts({ periodId, isCurrent, today }: PaycheckAlertsProps) {
+/** First steps and uneven-paycheck notices; unfinished money is reviewed in the summary. */
+export function PaycheckAlerts({ today }: PaycheckAlertsProps) {
   const hasBills = useBillsStore((state) => hasVisibleRows(state.byId));
   const hasDebts = useDebtsStore((state) => hasVisibleRows(state.byId));
-  const { periods, currentId } = usePeriodChoice(today);
-  const occurrences = useBillOccurrencesStore(
-    useShallow((state) =>
-      Object.values(state.byId).filter((row) => !row.deleted && row.periodId !== periodId),
-    ),
-  );
-  const graceDaysByItemId = useGraceDaysByItemId();
+  const { currentId } = usePeriodChoice(today);
   const needsBalancing = useNeedsBalancing(today);
 
   if (!hasBills && !hasDebts) return <GettingStarted />;
 
-  const earlierOverdue = isCurrent
-    ? listOverdue(occurrences, today, graceDaysByItemId).map(({ occurrence }) => occurrence)
-    : [];
-
-  return (
-    <>
-      {needsBalancing && currentId && <BalanceReminder currentId={currentId} />}
-      {earlierOverdue.length > 0 && (
-        <section className="paycheck-page__section" aria-labelledby="earlier-overdue-heading">
-          <h2 id="earlier-overdue-heading">Still unpaid from earlier paychecks</h2>
-          <OccurrenceList occurrences={earlierOverdue} periods={periods} today={today} />
-        </section>
-      )}
-    </>
-  );
+  return <>{needsBalancing && currentId && <BalanceReminder currentId={currentId} />}</>;
 }

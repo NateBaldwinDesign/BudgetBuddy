@@ -182,6 +182,8 @@ describe('usePeriodTotals', () => {
             id: 'f',
             allowanceId: 'xmas',
             source: 'savings',
+            transferStatus: 'untracked',
+            transferredCents: 0,
             periodId: null,
             goalId: 'trip',
             amountCents: 1200,

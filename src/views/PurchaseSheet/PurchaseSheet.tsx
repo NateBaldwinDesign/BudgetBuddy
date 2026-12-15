@@ -10,7 +10,7 @@ import {
   usePurchasesStore,
   useSavingsGoalsStore,
 } from '../../data/stores/entityStores';
-import { saveSavingsTransfer } from '../../data/stores/savingsActions';
+import { saveSavingsPlan } from '../../data/stores/savingsActions';
 import { removePurchase, savePurchase, saveSplitPurchase } from '../../data/stores/spendingActions';
 import { listMerchants } from '../../functions/listMerchants';
 import { formatMoney } from '../../functions/formatMoney';
@@ -139,7 +139,7 @@ export function PurchaseSheet({
     setIsSaving(true);
     setProblem(null);
     try {
-      const result = await saveSavingsTransfer(values);
+      const result = await saveSavingsPlan(values);
       setProblem(result);
       if (!result) close();
     } catch (error) {

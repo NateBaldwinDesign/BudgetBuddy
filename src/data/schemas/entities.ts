@@ -184,6 +184,17 @@ export const SavingsActivitySchema = EntityBaseSchema.extend({
   note: z.string().default(''),
 });
 
+export const SavingsPlanSchema = EntityBaseSchema.extend({
+  goalId: IdSchema,
+  periodId: IdSchema,
+  amountCents: NonNegativeCentsSchema,
+  date: PlainDateSchema,
+  note: z.string().default(''),
+  isTransferred: z.boolean().default(false),
+  /** Retains actual movement when a revised total is still planned. */
+  transferredCents: NonNegativeCentsSchema.optional(),
+});
+
 export const MiniBudgetGroupSchema = EntityBaseSchema.extend({
   allowanceId: IdSchema,
   name: NameSchema,
@@ -205,6 +216,8 @@ export const MiniBudgetFundingSchema = EntityBaseSchema.extend({
   periodId: IdSchema.nullable().default(null),
   goalId: IdSchema.nullable().default(null),
   amountCents: PositiveCentsSchema,
+  transferStatus: z.enum(['planned', 'transferred', 'notNeeded', 'untracked']).default('untracked'),
+  transferredCents: NonNegativeCentsSchema.default(0),
 }).refine(
   (row) =>
     (row.source !== 'paycheck' || row.periodId !== null) &&
@@ -240,6 +253,7 @@ export const ENTITY_SCHEMAS = {
   spendingLimits: SpendingLimitSchema,
   savingsGoals: SavingsGoalSchema,
   savingsActivity: SavingsActivitySchema,
+  savingsPlans: SavingsPlanSchema,
   miniBudgetGroups: MiniBudgetGroupSchema,
   miniBudgetLines: MiniBudgetLineSchema,
   miniBudgetFunding: MiniBudgetFundingSchema,
@@ -270,6 +284,7 @@ export type Purchase = EntityOf<'purchases'>;
 export type SpendingLimit = EntityOf<'spendingLimits'>;
 export type SavingsGoal = EntityOf<'savingsGoals'>;
 export type SavingsActivity = EntityOf<'savingsActivity'>;
+export type SavingsPlan = EntityOf<'savingsPlans'>;
 export type MiniBudgetGroup = EntityOf<'miniBudgetGroups'>;
 export type MiniBudgetLine = EntityOf<'miniBudgetLines'>;
 export type MiniBudgetFunding = EntityOf<'miniBudgetFunding'>;

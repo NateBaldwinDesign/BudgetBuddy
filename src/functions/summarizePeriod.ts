@@ -21,6 +21,9 @@ export interface SummarizePeriodInput {
   carryoverCents?: number;
   /** Balance correction: above zero when we have more than expected, below when less. */
   correctionCents?: number;
+  savingsNotTransferredCents?: number;
+  setAsideNotTransferredCents?: number;
+  setAsideUntrackedCents?: number;
 }
 
 /** The lines at the top of a pay period, in cents. */
@@ -41,6 +44,9 @@ export interface PeriodTotals {
   payoffCents: number;
   /** Left in paycheck if those payoffs happen and the payments aren't needed. */
   leftIfPaidOffCents: number;
+  savingsNotTransferredCents?: number;
+  setAsideNotTransferredCents?: number;
+  setAsideUntrackedCents?: number;
 }
 
 /**
@@ -59,6 +65,9 @@ export function summarizePeriod({
   setAsideCents = 0,
   carryoverCents = 0,
   correctionCents = 0,
+  savingsNotTransferredCents,
+  setAsideNotTransferredCents,
+  setAsideUntrackedCents,
 }: SummarizePeriodInput): PeriodTotals {
   let incomeInCents = 0;
   let incomeNotReceivedCents = 0;
@@ -102,5 +111,8 @@ export function summarizePeriod({
     leftInPaycheckCents,
     payoffCents,
     leftIfPaidOffCents: leftInPaycheckCents + payoffCents,
+    ...(savingsNotTransferredCents !== undefined && { savingsNotTransferredCents }),
+    ...(setAsideNotTransferredCents !== undefined && { setAsideNotTransferredCents }),
+    ...(setAsideUntrackedCents !== undefined && { setAsideUntrackedCents }),
   };
 }

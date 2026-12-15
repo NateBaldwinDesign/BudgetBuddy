@@ -1,7 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { usePayPeriodsStore, useSavingsGoalsStore } from '../../data/stores/entityStores';
+import { IncomeEntrySchema } from '../../data/schemas';
+import {
+  useIncomeEntriesStore,
+  usePayPeriodsStore,
+  useSavingsGoalsStore,
+} from '../../data/stores/entityStores';
 import { useSyncStatusStore } from '../../data/sync/syncStatusStore';
 import { LeftoverPromptContainer } from './LeftoverPromptContainer';
 
@@ -81,6 +86,45 @@ describe('LeftoverPromptContainer', () => {
     }));
     await renderAndSettle();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('pauses other closing prompts while reviewing unfinished items', async () => {
+    useIncomeEntriesStore.setState({
+      byId: {
+        pending: IncomeEntrySchema.parse({
+          ...meta,
+          id: 'pending',
+          name: 'Refund',
+          date: '2026-12-10',
+          periodId: 'a',
+          source: 'other',
+          expectedCents: 11200,
+          actualCents: null,
+          isReceived: false,
+        }),
+      },
+    });
+    usePayPeriodsStore.setState((state) => ({
+      byId: { ...state.byId, earlier: period('earlier', '2026-11-20', '2026-12-03') },
+    }));
+    // The oldest decision has a task too, so Review is available there first.
+    useIncomeEntriesStore.setState((state) => ({
+      byId: {
+        ...state.byId,
+        oldest: {
+          ...IncomeEntrySchema.parse(state.byId.pending),
+          id: 'oldest',
+          date: '2026-11-25',
+          periodId: 'earlier',
+        },
+      },
+    }));
+    await renderAndSettle();
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(window.location.hash).toContain('period=earlier&review=tasks');
+    expect(actions.decideLeftover).not.toHaveBeenCalled();
+    window.location.hash = '';
   });
 
   it('waits for the first sync before asking', async () => {

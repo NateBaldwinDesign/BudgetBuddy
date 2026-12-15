@@ -76,10 +76,20 @@ describe('PaycheckPage', () => {
     expect(screen.getByText('Dec 18 – Dec 31')).toBeInTheDocument();
     const switcher = screen.getByRole('navigation', { name: 'Pay periods' });
     expect(within(switcher).getByText('This paycheck')).toBeInTheDocument();
-    expect(screen.getByText('Nate paycheck')).toBeInTheDocument();
     const moneyIn = screen.getByRole('region', { name: 'Money in' });
+    expect(within(moneyIn).getByText('Nate paycheck')).toBeInTheDocument();
     expect(within(moneyIn).getAllByText('$3,200.00')).toHaveLength(2);
-    expect(screen.getByRole('status')).toHaveTextContent('On track');
+    expect(screen.getByRole('status')).toHaveTextContent('Plan balances');
+  });
+
+  it('opens an expected-income reminder without marking it received', async () => {
+    renderMoneyIn();
+    await userEvent.click(screen.getByRole('button', { name: /Still to do/ }));
+    const tasks = screen.getByRole('region', { name: 'Money to receive' });
+    await userEvent.click(within(tasks).getByRole('button', { name: /Nate paycheck/ }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('switch', { name: 'Received' })).not.toBeChecked();
+    expect(actions.editIncomePayment).not.toHaveBeenCalled();
   });
 
   it('marks each payment as received or expected, and notes money not received yet', () => {

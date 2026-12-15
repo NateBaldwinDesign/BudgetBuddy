@@ -31,6 +31,50 @@ const editCategory = async (
   );
 };
 
+describe('savings plans on two phones', () => {
+  it('asks before overwriting different edits to the same reserved amount', async () => {
+    const initial = {
+      id: 'goal_trip_p1',
+      goalId: 'trip',
+      periodId: 'p1',
+      amountCents: 2000,
+      date: '2026-12-04',
+      note: '',
+      isTransferred: false,
+    };
+    await saveEntity('savingsPlans', initial, { database: natePhone, userEmail: NATE });
+    await sync(natePhone);
+    await sync(wifePhone);
+    await saveEntity(
+      'savingsPlans',
+      { ...initial, amountCents: 3000 },
+      {
+        database: natePhone,
+        userEmail: NATE,
+      },
+    );
+    await saveEntity(
+      'savingsPlans',
+      { ...initial, amountCents: 4000 },
+      {
+        database: wifePhone,
+        userEmail: WIFE,
+      },
+    );
+    await sync(natePhone);
+    await sync(wifePhone);
+    expect(await wifePhone.conflicts.toArray()).toEqual([
+      expect.objectContaining({
+        entity: 'savingsPlans',
+        entityId: initial.id,
+        field: 'amountCents',
+        ourValue: 4000,
+        theirValue: 3000,
+      }),
+    ]);
+  });
+});
+
 beforeEach(async () => {
   client = new FakeSheetsClient();
   spreadsheetId = await client.createSpreadsheet('Budget', buildTabSetups());

@@ -10,6 +10,7 @@ import {
   MiniBudgetLineSchema,
   MoneyLocationSchema,
   PurchaseSchema,
+  SavingsPlanSchema,
   ScheduleSchema,
 } from './index';
 
@@ -234,9 +235,18 @@ describe('entity schemas', () => {
         'purchases',
         'savingsActivity',
         'savingsGoals',
+        'savingsPlans',
         'settings',
         'spendingLimits',
       ].sort(),
     );
+  });
+
+  it('accepts a zero recurring override but rejects invalid savings plan money or dates', () => {
+    const plan = { ...base, goalId: 'trip', periodId: 'p1', amountCents: 0, date: '2026-12-04' };
+    expect(SavingsPlanSchema.safeParse(plan).success).toBe(true);
+    expect(SavingsPlanSchema.safeParse({ ...plan, amountCents: -1 }).success).toBe(false);
+    expect(SavingsPlanSchema.safeParse({ ...plan, transferredCents: -1 }).success).toBe(false);
+    expect(SavingsPlanSchema.safeParse({ ...plan, date: '2026-02-30' }).success).toBe(false);
   });
 });

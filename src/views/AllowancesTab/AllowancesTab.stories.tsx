@@ -167,6 +167,8 @@ export const WithMiniBudget: Story = {
           id: 'f1',
           allowanceId: 'xmas',
           source: 'paycheck',
+          transferStatus: 'planned',
+          transferredCents: 0,
           periodId: period.id,
           goalId: null,
           amountCents: 30000,

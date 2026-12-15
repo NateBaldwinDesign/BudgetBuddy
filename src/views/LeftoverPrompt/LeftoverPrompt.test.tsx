@@ -25,6 +25,16 @@ const setup = (props: Partial<LeftoverPromptProps> = {}) => {
 };
 
 describe('LeftoverPrompt', () => {
+  it('requires review or an explicit continue choice when tasks remain', async () => {
+    const onReview = vi.fn();
+    const { onDecide } = setup({ unfinishedCount: 2, onReview });
+    expect(screen.getByText(/2 items still need your attention/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
+    expect(onReview).toHaveBeenCalled();
+    expect(onDecide).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue anyway' }));
+    expect(onDecide).toHaveBeenCalledWith({ choice: 'rolled' });
+  });
   it('says how much is left and rolls it over by default', async () => {
     const { onDecide } = setup();
     expect(screen.getByRole('dialog', { name: 'Dec 4 – Dec 17 is done' })).toBeInTheDocument();

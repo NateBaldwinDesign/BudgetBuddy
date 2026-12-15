@@ -20,6 +20,9 @@ import { AppShell } from '../patterns/AppShell';
 import { describeAutoPay } from './describeAutoPay';
 import { LeftoverPromptContainer } from './LeftoverPromptContainer';
 import { AutoUpdateContainer } from './AutoUpdateContainer';
+import { useSavingsPlanActivation } from './useSavingsPlanActivation';
+import { Button } from '../components/Button';
+import { StatusBanner } from '../components/StatusBanner';
 
 const SavingsPage = lazy(() => import('../pages/SavingsPage/SavingsPage'));
 const MoneyLocationsPage = lazy(() => import('../pages/MoneyLocationsPage/MoneyLocationsPage'));
@@ -100,6 +103,7 @@ export function App() {
   useDisplayPreferences();
   const isOnline = useOnlineStatus();
   useSync(isOnline);
+  const savingsActivation = useSavingsPlanActivation(isOnline);
   const syncStatus = useSyncStatus();
   const isConnected = useConnectionStore((state) => state.spreadsheetId !== '');
 
@@ -120,6 +124,15 @@ export function App() {
         notice={
           <>
             <AutoUpdateContainer />
+            {savingsActivation.error && (
+              <StatusBanner
+                level="watch"
+                reasons={[]}
+                title="Savings reservations need attention"
+                message={savingsActivation.error}
+                action={<Button onPress={() => void savingsActivation.retry()}>Retry</Button>}
+              />
+            )}
             <LeftoverPromptContainer />
             <ToastRegion />
           </>

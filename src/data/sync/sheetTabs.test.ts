@@ -27,6 +27,59 @@ const context = {
 const billHeaders = SHEET_TABS.bills.columns.map((column) => column.header);
 
 describe('sheet tab mapping', () => {
+  it('round-trips planned and previously transferred savings through the new auto-created tab', () => {
+    const headers = SHEET_TABS.savingsPlans.columns.map((column) => column.header).reverse();
+    const plan = {
+      id: 'plan1',
+      goalId: 'trip',
+      periodId: 'p1',
+      amountCents: 3000,
+      transferredCents: 2000,
+      isTransferred: false,
+      date: '2026-12-10',
+      note: 'Trip',
+      updatedAt: bill.updatedAt,
+      updatedBy: bill.updatedBy,
+      deleted: false,
+    };
+    expect(SHEET_TABS.savingsPlans.createIfMissing).toBe(true);
+    expect(
+      cellsToRow('savingsPlans', headers, rowToCells('savingsPlans', plan, headers, context)),
+    ).toEqual({ ok: true, row: plan });
+  });
+
+  it('reads legacy funding as untracked and round-trips the appended transfer fields', () => {
+    const headers = ['ID', 'Allowance ID', 'From', 'Pay Period', 'Amount'];
+    expect(
+      cellsToRow('miniBudgetFunding', headers, ['fund1', 'trip', 'Paycheck', 'p1', 30]),
+    ).toMatchObject({
+      ok: true,
+      row: { amountCents: 3000, transferStatus: 'untracked', transferredCents: 0 },
+    });
+    const trackedHeaders = SHEET_TABS.miniBudgetFunding.columns.map((column) => column.header);
+    const funding = {
+      id: 'fund1',
+      allowanceId: 'trip',
+      source: 'paycheck' as const,
+      periodId: 'p1',
+      goalId: null,
+      amountCents: 3000,
+      transferredCents: 2000,
+      transferStatus: 'planned' as const,
+      updatedAt: bill.updatedAt,
+      updatedBy: bill.updatedBy,
+      deleted: false,
+    };
+    expect(
+      cellsToRow(
+        'miniBudgetFunding',
+        trackedHeaders,
+        rowToCells('miniBudgetFunding', funding, trackedHeaders, context),
+      ),
+    ).toEqual({ ok: true, row: funding });
+    expect(trackedHeaders.slice(-2)).toEqual(['Transfer Status', 'Transferred Amount']);
+  });
+
   it('writes plain-English cells: dollars, readable choices, category and schedule names', () => {
     const cells = rowToCells('bills', bill, billHeaders, context);
     const byHeader = Object.fromEntries(billHeaders.map((header, index) => [header, cells[index]]));

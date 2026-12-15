@@ -5,6 +5,10 @@
   gap: var(--space-16);
 }
 
+.mini-budget-funding__form .choice-group__option {
+  min-block-size: var(--tap-target);
+}
+
 .mini-budget-funding {
   justify-items: start;
 }

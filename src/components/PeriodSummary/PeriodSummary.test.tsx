@@ -24,6 +24,25 @@ const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
 const labels = () => Array.from(document.querySelectorAll('dt')).map((term) => term.textContent);
 
 describe('PeriodSummary', () => {
+  it('distinguishes a balanced plan from completed money movements', () => {
+    render(
+      <PeriodSummary
+        totals={totals({
+          savingsCents: 20000,
+          savingsNotTransferredCents: 10000,
+          setAsideCents: 5000,
+          setAsideNotTransferredCents: 2500,
+        })}
+        hasTasks
+        footer={<button>Still to do</button>}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Plan balances');
+    expect(screen.getByText('Includes $100.00 not transferred yet')).toBeInTheDocument();
+    expect(screen.getByText('Includes $25.00 not transferred yet')).toBeInTheDocument();
+    expect(screen.getByText('Based on your plan, not your bank balance.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Still to do' })).toBeInTheDocument();
+  });
   it('leads with what is left in the paycheck and says it is on track', () => {
     render(<PeriodSummary totals={totals()} />);
     expect(document.querySelector('.period-summary__hero-label')?.textContent).toBe(

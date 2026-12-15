@@ -117,6 +117,16 @@ export const MIGRATIONS: Migrations = {
     ...data,
     purchases: data.purchases?.map((row) => ({ splitId: null, ...row })),
   }),
+  /** Reservations are separate from actual savings; old set-asides have unknown movement. */
+  15: (data) => ({
+    ...data,
+    savingsPlans: data.savingsPlans ?? [],
+    miniBudgetFunding: data.miniBudgetFunding?.map((row) => ({
+      transferStatus: 'untracked',
+      transferredCents: 0,
+      ...row,
+    })),
+  }),
 };
 
 export function migrateSnapshot(

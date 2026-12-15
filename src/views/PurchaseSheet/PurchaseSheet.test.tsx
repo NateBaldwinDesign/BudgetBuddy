@@ -18,7 +18,7 @@ const actions = vi.hoisted(() => ({
   saveSpendingLimit: vi.fn(),
 }));
 vi.mock('../../data/stores/spendingActions', () => actions);
-const savingsActions = vi.hoisted(() => ({ saveSavingsTransfer: vi.fn() }));
+const savingsActions = vi.hoisted(() => ({ saveSavingsPlan: vi.fn() }));
 vi.mock('../../data/stores/savingsActions', () => savingsActions);
 
 const meta = {
@@ -60,7 +60,7 @@ describe('PurchaseSheet', () => {
     actions.savePurchase.mockReset().mockResolvedValue(null);
     actions.saveSplitPurchase.mockReset().mockResolvedValue(null);
     actions.removePurchase.mockReset().mockResolvedValue(undefined);
-    savingsActions.saveSavingsTransfer.mockReset().mockResolvedValue(null);
+    savingsActions.saveSavingsPlan.mockReset().mockResolvedValue(null);
     useSavingsGoalsStore.setState({
       status: 'ready',
       byId: {
@@ -140,11 +140,12 @@ describe('PurchaseSheet', () => {
     await userEvent.click(screen.getByRole('button', { name: /Savings goal/ }));
     await userEvent.click(screen.getByRole('option', { name: 'Trip' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save transfer' }));
-    expect(savingsActions.saveSavingsTransfer).toHaveBeenCalledWith({
+    expect(savingsActions.saveSavingsPlan).toHaveBeenCalledWith({
       goalId: 'trip',
       amountCents: 2500,
       date: '2026-12-20',
       note: '',
+      isTransferred: false,
     });
     expect(actions.savePurchase).not.toHaveBeenCalled();
     expect(actions.saveSplitPurchase).not.toHaveBeenCalled();
@@ -155,8 +156,8 @@ describe('PurchaseSheet', () => {
     ['Pick a date inside one of your pay periods.', false],
     ['Storage full', true],
   ])('keeps an unsuccessful transfer open: %s', async (message, throws) => {
-    if (throws) savingsActions.saveSavingsTransfer.mockRejectedValue(new Error(message));
-    else savingsActions.saveSavingsTransfer.mockResolvedValue(message);
+    if (throws) savingsActions.saveSavingsPlan.mockRejectedValue(new Error(message));
+    else savingsActions.saveSavingsPlan.mockResolvedValue(message);
     render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={vi.fn()} />);
     await userEvent.click(screen.getByRole('radio', { name: 'Transfer to savings' }));
     await userEvent.type(screen.getByLabelText('Amount'), '2500');
@@ -175,7 +176,7 @@ describe('PurchaseSheet', () => {
 
   it('prevents another transfer while a save is in progress', async () => {
     let finish = () => {};
-    savingsActions.saveSavingsTransfer.mockReturnValue(
+    savingsActions.saveSavingsPlan.mockReturnValue(
       new Promise<null>((resolve) => {
         finish = () => resolve(null);
       }),
@@ -190,7 +191,7 @@ describe('PurchaseSheet', () => {
     expect(screen.getByLabelText('Amount')).toBeDisabled();
     expect(screen.getByRole('radio', { name: 'Purchase' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Saving…' }));
-    expect(savingsActions.saveSavingsTransfer).toHaveBeenCalledTimes(1);
+    expect(savingsActions.saveSavingsPlan).toHaveBeenCalledTimes(1);
     await act(async () => finish());
   });
 

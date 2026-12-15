@@ -113,5 +113,24 @@ function bottomLine(totals: PeriodTotals): string[][] {
   ];
   return lines
     .filter(([, , isShown]) => isShown)
-    .map(([label, cents]) => [label, formatMoney(cents)]);
+    .flatMap(([label, cents]) => {
+      const rows = [[label, formatMoney(cents)]];
+      const pending =
+        label === 'Money in'
+          ? totals.incomeNotReceivedCents
+          : label === 'Savings'
+            ? (totals.savingsNotTransferredCents ?? 0)
+            : label === 'Set aside'
+              ? (totals.setAsideNotTransferredCents ?? 0)
+              : 0;
+      if (pending > 0)
+        rows.push([
+          `Includes ${formatMoney(pending)} not ${label === 'Money in' ? 'received' : 'transferred'} yet`,
+        ]);
+      if (label === 'Set aside' && (totals.setAsideUntrackedCents ?? 0) > 0)
+        rows.push([
+          `Transfer status needs checking for ${formatMoney(totals.setAsideUntrackedCents ?? 0)}`,
+        ]);
+      return rows;
+    });
 }

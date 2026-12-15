@@ -20,11 +20,15 @@ export interface LeftoverPromptProps {
   onDecide: (decision: LeftoverDecision) => void;
   /** Closing without choosing: we'll be asked again next time. */
   onLater: () => void;
+  unfinishedCount?: number;
+  onReview?: () => void;
+  isSaving?: boolean;
+  errorMessage?: string | null;
 }
 
 const HINTS: Record<Choice, string> = {
   rolled: 'Shows up as “From last paycheck” on the next paycheck.',
-  saved: 'Adds it to a savings goal.',
+  saved: 'Reserves it for a savings goal. Mark it transferred after moving the money.',
   left: 'It won’t carry into the next paycheck.',
 };
 
@@ -36,6 +40,10 @@ export function LeftoverPrompt({
   goals,
   onDecide,
   onLater,
+  unfinishedCount = 0,
+  onReview,
+  isSaving = false,
+  errorMessage,
 }: LeftoverPromptProps) {
   const [choice, setChoice] = useState<Choice>(leftoverCents === 0 ? 'left' : 'rolled');
   const [goalId, setGoalId] = useState<string | null>(goals[0]?.id ?? null);
@@ -57,15 +65,29 @@ export function LeftoverPrompt({
       title={`${formatDateRange(startDate, endDate)} is done`}
       isOpen
       onOpenChange={(isOpen) => {
-        if (!isOpen) onLater();
+        if (!isOpen && !isSaving) onLater();
       }}
       footer={
-        <Button variant="primary" isFullWidth onPress={decide}>
-          Done
-        </Button>
+        <>
+          {unfinishedCount > 0 && onReview && (
+            <Button onPress={onReview} isDisabled={isSaving}>
+              Review
+            </Button>
+          )}
+          <Button variant="primary" isFullWidth onPress={decide} isDisabled={isSaving}>
+            {isSaving ? 'Saving…' : unfinishedCount > 0 ? 'Continue anyway' : 'Done'}
+          </Button>
+        </>
       }
     >
       <div className="leftover-prompt">
+        {unfinishedCount > 0 && (
+          <p>
+            {unfinishedCount} items still need your attention. Reserved savings are already excluded
+            from this leftover. Continuing does not mark anything received or transferred.
+          </p>
+        )}
+        {errorMessage && <p role="alert">{errorMessage}</p>}
         {leftoverCents === 0 ? (
           <p>Nothing left over and nothing short. Nice and even.</p>
         ) : (

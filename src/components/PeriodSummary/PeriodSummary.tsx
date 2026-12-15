@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, CircleAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { Carryover } from '../../functions/calculateCarryovers';
 import { formatMoney } from '../../functions/formatMoney';
 import type { PeriodTotals } from '../../functions/summarizePeriod';
@@ -6,6 +7,7 @@ import { Button } from '../Button';
 import './PeriodSummary.css';
 
 export interface PeriodSummaryProps {
+  id?: string;
   totals: PeriodTotals;
   /** Hide the status line when another part of the page already shows it. */
   showStatus?: boolean;
@@ -13,6 +15,8 @@ export interface PeriodSummaryProps {
   carryover?: Carryover;
   /** Opens a way to type the real "From last paycheck" amount. */
   onFixCarryover?: () => void;
+  hasTasks?: boolean;
+  footer?: ReactNode;
 }
 
 const CARRYOVER_LABEL = 'From last paycheck';
@@ -45,10 +49,13 @@ function describeHealth({ leftInPaycheckCents }: PeriodTotals) {
 
 /** The top card on a pay period: money in, money out, and what's left. */
 export function PeriodSummary({
+  id,
   totals,
   showStatus = true,
   carryover,
   onFixCarryover,
+  hasTasks = false,
+  footer,
 }: PeriodSummaryProps) {
   const { health, Icon, message } = describeHealth(totals);
   type Row = [label: string, cents: number, isTotal?: boolean];
@@ -64,7 +71,13 @@ export function PeriodSummary({
   rows.push(['Left in paycheck', totals.leftInPaycheckCents, true]);
 
   return (
-    <section className={`period-summary period-summary--${health}`} aria-label="Pay period summary">
+    <section
+      id={id}
+      tabIndex={-1}
+      className={`period-summary period-summary--${health}`}
+      aria-label="Pay period summary"
+    >
+      <h2 className="visually-hidden">Pay period summary</h2>
       <div className="period-summary__hero">
         <span className="period-summary__hero-label">Left in paycheck</span>
         <span className="period-summary__hero-amount">
@@ -74,7 +87,14 @@ export function PeriodSummary({
       {showStatus && (
         <p className="period-summary__status" role="status">
           <Icon aria-hidden="true" size={20} />
-          {message}
+          {health === 'healthy' &&
+          (hasTasks ||
+            totals.incomeNotReceivedCents > 0 ||
+            (totals.savingsNotTransferredCents ?? 0) > 0 ||
+            (totals.setAsideNotTransferredCents ?? 0) > 0 ||
+            (totals.setAsideUntrackedCents ?? 0) > 0)
+            ? 'Plan balances'
+            : message}
         </p>
       )}
       <dl className="period-summary__rows">
@@ -100,9 +120,29 @@ export function PeriodSummary({
             {label === CARRYOVER_LABEL && carryover && (
               <CarryoverNote carryover={carryover} onFix={onFixCarryover} />
             )}
+            {((label === 'Savings' && (totals.savingsNotTransferredCents ?? 0) > 0) ||
+              (label === 'Set aside' && (totals.setAsideNotTransferredCents ?? 0) > 0)) && (
+              <p className="period-summary__note period-summary__note--pending">
+                <CircleAlert aria-hidden="true" size={16} />
+                Includes{' '}
+                {formatMoney(
+                  (label === 'Savings'
+                    ? totals.savingsNotTransferredCents
+                    : totals.setAsideNotTransferredCents) ?? 0,
+                )}{' '}
+                not transferred yet
+              </p>
+            )}
+            {label === 'Set aside' && (totals.setAsideUntrackedCents ?? 0) > 0 && (
+              <p className="period-summary__note">
+                Transfer status needs checking for {formatMoney(totals.setAsideUntrackedCents ?? 0)}
+              </p>
+            )}
           </div>
         ))}
       </dl>
+      <p className="period-summary__note">Based on your plan, not your bank balance.</p>
+      {footer}
     </section>
   );
 }

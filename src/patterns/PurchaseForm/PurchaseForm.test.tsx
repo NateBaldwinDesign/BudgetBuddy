@@ -63,6 +63,7 @@ describe('PurchaseForm', () => {
       amountCents: 2500,
       date: '2026-12-19',
       note: 'Extra savings',
+      isTransferred: false,
     });
   });
 

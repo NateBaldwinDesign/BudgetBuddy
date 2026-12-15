@@ -176,16 +176,13 @@ describe('PaycheckAlerts', () => {
     expect(screen.getByRole('button', { name: /Add your bills and debts/ })).toBeInTheDocument();
   });
 
-  it('lists bills still unpaid from earlier paychecks, but not this one’s', () => {
+  it('leaves earlier bills to the shared Still to do review instead of duplicating them', () => {
     seedBudget();
     render(<PaycheckAlerts periodId="p2" isCurrent today="2026-12-20" />);
     expect(screen.queryByRole('heading', { name: 'Getting started' })).not.toBeInTheDocument();
-    const overdue = screen.getByRole('region', { name: 'Still unpaid from earlier paychecks' });
     expect(
-      within(overdue)
-        .getAllByRole('listitem')
-        .map((row) => row.textContent),
-    ).toEqual([expect.stringContaining('Phone'), expect.stringContaining('Water')]);
+      screen.queryByRole('region', { name: 'Still unpaid from earlier paychecks' }),
+    ).not.toBeInTheDocument();
   });
 
   it('hides the overdue list when nothing earlier is unpaid or for other paychecks', () => {

@@ -21,6 +21,18 @@ export interface GoalActivityFields {
   id: string;
   amountCents: number;
   deleted: boolean;
+  goalId?: string;
+  periodId?: string | null;
+}
+
+export interface GoalSavingsPlanFields {
+  id: string;
+  goalId: string;
+  periodId: string;
+  amountCents: number;
+  isTransferred: boolean;
+  transferredCents?: number | undefined;
+  deleted: boolean;
 }
 
 export interface GoalSavingsLine {
@@ -29,6 +41,11 @@ export interface GoalSavingsLine {
   plannedCents: number;
   /** What was checked off as saved this paycheck, or null if not yet. */
   savedCents: number | null;
+  planId?: string;
+  isTransferred?: boolean;
+  pendingCents?: number;
+  isPersistent?: boolean;
+  error?: string;
 }
 
 /** The fixed ID of a goal's "Saved" check-off for one paycheck, so it's only counted once. */
@@ -57,13 +74,45 @@ export function listGoalSavingsForPeriod(
   activity: readonly GoalActivityFields[],
   periodId: string,
   periods: readonly PeriodStart[],
+  plans?: readonly GoalSavingsPlanFields[],
 ): GoalSavingsLine[] {
   const savedById = new Map(
     activity.filter((row) => !row.deleted).map((row) => [row.id, row.amountCents]),
   );
   const lines: GoalSavingsLine[] = [];
+  const representedIds = new Set<string>();
+  const recurringIds = new Set(
+    (plans ?? []).filter((row) => row.periodId === periodId).map((row) => row.id),
+  );
+  for (const plan of plans ?? []) {
+    if (plan.deleted || plan.periodId !== periodId) continue;
+    representedIds.add(plan.id);
+    const goal = goals.find((row) => row.id === plan.goalId && !row.deleted);
+    const savedCents =
+      savedById.get(plan.id) ??
+      (plan.transferredCents
+        ? plan.transferredCents
+        : plan.isTransferred
+          ? plan.amountCents
+          : null);
+    lines.push({
+      goalId: plan.goalId,
+      name: goal?.name ?? 'Unavailable savings goal',
+      plannedCents: plan.amountCents,
+      savedCents,
+      planId: plan.id,
+      isTransferred: plan.isTransferred,
+      pendingCents: plan.isTransferred ? 0 : Math.max(0, plan.amountCents - (savedCents ?? 0)),
+      isPersistent: true,
+      ...(!goal
+        ? { error: 'This savings goal is unavailable. Resolve this planned savings entry.' }
+        : {}),
+    });
+  }
   for (const goal of goals) {
     if (goal.deleted) continue;
+    const recurringId = goalPaymentId(goal.id, periodId);
+    if (recurringIds.has(recurringId)) continue;
     const savedCents = savedById.get(goalPaymentId(goal.id, periodId)) ?? null;
     const left =
       goal.targetCents === null ? Infinity : Math.max(0, goal.targetCents - goal.balanceCents);
@@ -73,8 +122,42 @@ export function listGoalSavingsForPeriod(
       left + (savedCents ?? 0),
     );
     if (plannedCents > 0 || savedCents !== null) {
-      lines.push({ goalId: goal.id, name: goal.name, plannedCents, savedCents });
+      representedIds.add(recurringId);
+      lines.push({
+        goalId: goal.id,
+        name: goal.name,
+        plannedCents,
+        savedCents,
+        ...(plans
+          ? {
+              isTransferred: savedCents !== null,
+              pendingCents: savedCents === null ? plannedCents : 0,
+              isPersistent: false,
+            }
+          : {}),
+      });
     }
+  }
+  for (const row of activity) {
+    if (
+      !plans ||
+      row.deleted ||
+      !row.goalId ||
+      row.periodId !== periodId ||
+      row.id !== goalPaymentId(row.goalId, periodId) ||
+      representedIds.has(row.id) ||
+      recurringIds.has(row.id)
+    )
+      continue;
+    lines.push({
+      goalId: row.goalId,
+      name: 'Unavailable savings goal',
+      plannedCents: row.amountCents,
+      savedCents: row.amountCents,
+      isTransferred: true,
+      pendingCents: 0,
+      error: 'This savings goal is unavailable.',
+    });
   }
   return lines;
 }
@@ -82,7 +165,11 @@ export function listGoalSavingsForPeriod(
 /** Money set aside for goals in a paycheck. After it ends, only what was really saved counts. */
 export function totalGoalSavings(lines: readonly GoalSavingsLine[], hasEnded: boolean): number {
   return lines.reduce(
-    (sum, line) => sum + (line.savedCents ?? (hasEnded ? 0 : line.plannedCents)),
+    (sum, line) =>
+      sum +
+      (line.isPersistent
+        ? Math.max(line.plannedCents, line.savedCents ?? 0)
+        : (line.savedCents ?? (hasEnded ? 0 : line.plannedCents))),
     0,
   );
 }

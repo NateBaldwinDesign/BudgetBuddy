@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Router } from 'wouter';
+import { Route, Router } from 'wouter';
+import { useHashLocation } from 'wouter/use-hash-location';
 import { memoryLocation } from 'wouter/memory-location';
 import { toastQueue } from '../../components/Toast/toastQueue';
 import type { Allowance, MiniBudgetGroup, MiniBudgetLine, Purchase } from '../../data/schemas';
@@ -89,8 +90,8 @@ const purchase = (id: string, amountCents: number, miniBudgetLineId: string | nu
 
 const save = vi.fn();
 
-function renderPage() {
-  const location = memoryLocation({ path: '/allowances/xmas', record: true });
+function renderPage(path = '/allowances/xmas') {
+  const location = memoryLocation({ path, record: true });
   const user = userEvent.setup();
   render(
     <Router hook={location.hook}>
@@ -173,6 +174,8 @@ describe('MiniBudgetPage', () => {
           periodId: 'p1',
           goalId: null,
           amountCents: 20000,
+          transferStatus: 'planned',
+          transferredCents: 0,
         },
         f2: {
           ...meta,
@@ -182,6 +185,8 @@ describe('MiniBudgetPage', () => {
           periodId: null,
           goalId: 'g1',
           amountCents: 30000,
+          transferStatus: 'untracked',
+          transferredCents: 0,
         },
       },
     });
@@ -202,7 +207,94 @@ describe('MiniBudgetPage', () => {
     await user.click(screen.getByRole('option', { name: 'Dec 18 paycheck' }));
     await user.type(screen.getByRole('textbox', { name: 'Amount' }), '20000');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(actions.setPaycheckFunding).toHaveBeenCalledWith('xmas', 'p2', 20000);
+    expect(actions.setPaycheckFunding).toHaveBeenCalledWith('xmas', 'p2', 20000, 'planned');
+  });
+
+  it('opens the exact funding query row and preserves its current status until saved', async () => {
+    useMiniBudgetFundingStore.setState({
+      byId: {
+        f1: {
+          ...meta,
+          id: 'f1',
+          allowanceId: 'xmas',
+          source: 'paycheck',
+          periodId: 'p1',
+          goalId: null,
+          amountCents: 20000,
+          transferStatus: 'transferred',
+          transferredCents: 20000,
+        },
+        f2: {
+          ...meta,
+          id: 'f2',
+          allowanceId: 'xmas',
+          source: 'paycheck',
+          periodId: 'p2',
+          goalId: null,
+          amountCents: 30000,
+          transferStatus: 'untracked',
+          transferredCents: 0,
+        },
+      },
+    });
+    const { user } = renderPage('/allowances/xmas?funding=f2');
+    const sheet = screen.getByRole('dialog', { name: 'Dec 18 paycheck' });
+    expect(within(sheet).getByRole('textbox', { name: 'Amount' })).toHaveValue('300.00');
+    expect(
+      within(sheet).getByText(/never recorded whether this money was moved/i),
+    ).toBeInTheDocument();
+    expect(actions.setPaycheckFunding).not.toHaveBeenCalled();
+    await user.click(within(sheet).getByRole('radio', { name: 'No transfer needed' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+    expect(actions.setPaycheckFunding).toHaveBeenCalledWith('xmas', 'p2', 30000, 'notNeeded');
+  });
+
+  it.each(['?funding=f1#/allowances/xmas', '#/allowances/xmas?funding=f1'])(
+    'opens funding from the hash-router URL %s',
+    (url) => {
+      useMiniBudgetFundingStore.setState({
+        byId: {
+          f1: {
+            ...meta,
+            id: 'f1',
+            allowanceId: 'xmas',
+            source: 'paycheck',
+            periodId: 'p1',
+            goalId: null,
+            amountCents: 20000,
+            transferStatus: 'planned',
+            transferredCents: 0,
+          },
+        },
+      });
+      const originalUrl = window.location.href;
+      window.history.replaceState(null, '', `/${url}`);
+      try {
+        render(
+          <Router hook={useHashLocation}>
+            <Route path="/allowances/:id" component={MiniBudgetPage} />
+          </Router>,
+        );
+        expect(screen.getByRole('dialog', { name: 'Dec 4 paycheck' })).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: 'Planned — not transferred yet' })).toBeChecked();
+        expect(actions.setPaycheckFunding).not.toHaveBeenCalled();
+      } finally {
+        window.history.replaceState(null, '', originalUrl);
+      }
+    },
+  );
+
+  it('keeps failed paycheck saves open and visible', async () => {
+    actions.setPaycheckFunding.mockRejectedValueOnce(new Error('Could not save funding.'));
+    const { user } = renderPage();
+    await user.click(screen.getByRole('button', { name: 'Add money' }));
+    await user.click(screen.getByRole('button', { name: /Paycheck/ }));
+    await user.click(screen.getByRole('option', { name: 'Dec 18 paycheck' }));
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '20000');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save funding.');
+    expect(screen.getByRole('dialog', { name: 'Add money' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('200.00');
   });
 
   it('pulls money from a savings goal', async () => {

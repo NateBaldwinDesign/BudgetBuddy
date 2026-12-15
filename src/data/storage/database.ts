@@ -49,6 +49,7 @@ export class BudgetDatabase extends Dexie {
   declare spendingLimits: EntityTables['spendingLimits'];
   declare savingsGoals: EntityTables['savingsGoals'];
   declare savingsActivity: EntityTables['savingsActivity'];
+  declare savingsPlans: EntityTables['savingsPlans'];
   declare miniBudgetGroups: EntityTables['miniBudgetGroups'];
   declare miniBudgetLines: EntityTables['miniBudgetLines'];
   declare miniBudgetFunding: EntityTables['miniBudgetFunding'];
@@ -113,6 +114,26 @@ export class BudgetDatabase extends Dexie {
       miniBudgetLines: 'id, allowanceId, groupId',
       miniBudgetFunding: 'id, allowanceId, periodId',
     });
+    this.version(4)
+      .stores({ savingsPlans: 'id, goalId, periodId' })
+      .upgrade(async (transaction) => {
+        const withTransferStatus = (row: Record<string, unknown> | null) =>
+          row ? { transferStatus: 'untracked', transferredCents: 0, ...row } : null;
+        await transaction
+          .table('miniBudgetFunding')
+          .toCollection()
+          .modify((row: Record<string, unknown>, reference: { value: unknown }) => {
+            reference.value = withTransferStatus(row);
+          });
+        await transaction
+          .table('outbox')
+          .toCollection()
+          .modify((entry: OutboxEntry) => {
+            if (entry.entity !== 'miniBudgetFunding') return;
+            entry.before = withTransferStatus(entry.before);
+            entry.after = withTransferStatus(entry.after) ?? entry.after;
+          });
+      });
   }
 
   entityTable<Name extends EntityName>(entity: Name): EntityTables[Name] {

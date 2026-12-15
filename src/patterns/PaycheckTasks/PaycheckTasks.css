@@ -1,0 +1,28 @@
+.paycheck-tasks {
+  border-block-start: var(--border-width) solid var(--color-border);
+  padding-block-start: var(--space-12);
+  margin-block-start: var(--space-16);
+}
+.paycheck-tasks__heading,
+.paycheck-tasks__amounts,
+.paycheck-tasks__panel h4 {
+  margin: 0;
+}
+.paycheck-tasks__amounts {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.paycheck-tasks__panel,
+.paycheck-tasks__panel section {
+  display: grid;
+  gap: var(--space-12);
+}
+.paycheck-tasks__panel {
+  padding-block-start: var(--space-16);
+}
+.paycheck-tasks__panel ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
