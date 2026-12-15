@@ -314,9 +314,11 @@ describe('PaycheckPage', () => {
       expect(screen.getByText('Dec 4 – Dec 17')).toBeInTheDocument();
     });
 
-    it('has the floating button to log a purchase on every tab', () => {
+    it('has the floating Add button on every tab, which can add money in', async () => {
       renderAt('/paycheck/purchases');
-      expect(screen.getByRole('button', { name: 'Purchase' })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Money in' }));
+      expect(screen.getByRole('dialog', { name: 'Add one-off income' })).toBeInTheDocument();
     });
   });
 

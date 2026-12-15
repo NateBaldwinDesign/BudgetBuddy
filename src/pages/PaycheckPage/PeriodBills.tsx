@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
-import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { FilterChips } from '../../components/FilterChips';
 import { Select } from '../../components/Select';
 import type { BillOccurrence } from '../../data/schemas';
-import { saveBill } from '../../data/stores/billActions';
 import { useCategories, useOccurrencesForPeriod } from '../../data/stores/entityStores';
-import { createId } from '../../functions/createId';
 import {
   countOccurrencesByFilter,
   filterOccurrences,
@@ -20,8 +17,8 @@ import {
 import { formatMoney } from '../../functions/formatMoney';
 import type { PlainDate } from '../../functions/plainDate';
 import { useAutoPayItemIds } from '../../data/stores/useAutoPayItemIds';
-import { BillForm, type BillFormValues } from '../../patterns/BillForm';
 import { ListFinder } from '../../patterns/ListFinder';
+import { OneTimeBillSheet } from '../../views/OneTimeBillSheet';
 import { OccurrenceList, type PeriodRange } from '../../patterns/OccurrenceList';
 
 const amountOf = (occurrence: BillOccurrence) =>
@@ -72,10 +69,6 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
   const hasEnded = (period?.endDate ?? today) < today;
   const defaultDueDate = period && today < period.startDate ? period.startDate : today;
 
-  const addOneTimeBill = (values: BillFormValues) => {
-    setIsAdding(false);
-    void saveBill({ id: createId(), endDate: null, active: true, ...values });
-  };
   const currentPeriod = hasEnded
     ? (periods.find((period) => period.startDate <= today && today <= period.endDate) ?? null)
     : null;
@@ -155,16 +148,11 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
           <Button variant="secondary" onPress={() => setIsAdding(true)}>
             Add one-time bill
           </Button>
-          <BottomSheet title="Add one-time bill" isOpen={isAdding} onOpenChange={setIsAdding}>
-            <BillForm
-              isOneTime
-              categories={categories}
-              today={defaultDueDate}
-              submitLabel="Add bill"
-              onSubmit={addOneTimeBill}
-              onCancel={() => setIsAdding(false)}
-            />
-          </BottomSheet>
+          <OneTimeBillSheet
+            isOpen={isAdding}
+            defaultDueDate={defaultDueDate}
+            onClose={() => setIsAdding(false)}
+          />
         </>
       )}
     </section>

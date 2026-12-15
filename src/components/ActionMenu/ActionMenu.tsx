@@ -1,4 +1,5 @@
 import { MoreHorizontal } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
 import { IconButton } from '../IconButton';
 import './ActionMenu.css';
@@ -18,15 +19,18 @@ export interface ActionMenuProps {
   /** Accessible name of the "more" button, e.g. "More for Internet". */
   label: string;
   items: readonly ActionMenuItem[];
+  /** A different button to open the menu (a project `Button`); defaults to the ⋯ button. */
+  trigger?: ReactNode;
+  placement?: 'bottom end' | 'top end';
 }
 
-/** A "more" (⋯) button that opens a short list of actions. */
-export function ActionMenu({ label, items }: ActionMenuProps) {
+/** A "more" (⋯) button, or a custom button, that opens a short list of actions. */
+export function ActionMenu({ label, items, trigger, placement = 'bottom end' }: ActionMenuProps) {
   const disabledKeys = items.filter((item) => item.isDisabled).map((item) => item.id);
   return (
     <MenuTrigger>
-      <IconButton label={label} icon={MoreHorizontal} />
-      <Popover className="action-menu__popover" placement="bottom end">
+      {trigger ?? <IconButton label={label} icon={MoreHorizontal} />}
+      <Popover className="action-menu__popover" placement={placement}>
         <Menu
           className="action-menu"
           disabledKeys={disabledKeys}

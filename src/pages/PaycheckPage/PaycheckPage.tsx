@@ -21,7 +21,7 @@ import { formatShortDate } from '../../functions/formatShortDate';
 import { INCOME_SOURCE_LABELS } from '../../functions/incomeSourceLabels';
 import { todayPlainDate } from '../../functions/plainDate';
 import { IncomeForm, type IncomeFormValues } from '../../patterns/IncomeForm';
-import { AddPurchaseButton } from '../../views/PurchaseSheet';
+import { AddMenu } from '../../views/AddMenu';
 import { AllowancesTab } from '../../views/AllowancesTab';
 import { PurchasesTab } from '../../views/PurchasesTab';
 import { IncomePaymentSheet } from '../../views/IncomePaymentSheet';
@@ -247,7 +247,7 @@ export function PaycheckPage() {
           onCancel={() => setIsAdding(false)}
         />
       </BottomSheet>
-      <AddPurchaseButton today={today} />
+      <AddMenu periodId={periodId} today={today} onAddMoneyIn={() => setIsAdding(true)} />
     </>
   );
 }

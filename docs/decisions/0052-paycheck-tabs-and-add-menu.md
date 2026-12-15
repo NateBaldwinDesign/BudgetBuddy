@@ -13,6 +13,8 @@ The old `SpendingTab` was split into `AllowancesTab` and `PurchasesTab` (reuse s
 
 **Skipping an allowance.** The per-paycheck amount sheet has **Skip this paycheck** (or **Skip December** for a monthly allowance, which covers the whole month). It saves a $0 limit for just that paycheck or month — the usual amount is untouched — and **Use usual amount** undoes it. On Allowances, a $0 allowance with nothing spent moves out of the card list into a small "Skipped this paycheck" list (tap one to bring it back). If a purchase is still logged to a skipped allowance, its card comes back and shows as over, exactly like any $0 budget with spending.
 
+**One Add menu.** The floating **Purchase** button became **+ Add**, which opens a menu: **Purchase** · **Transfer to savings** · **One-time bill** (hidden on a paycheck that has ended) · **Add money to _mini budget_** (one per mini budget open this paycheck; opens its page, where money is added) · **Money in** (the page's one-off income sheet). Each item opens an existing sheet: `PurchaseSheet` (now with `initialKind`), the one-time bill sheet split out of Bills into `OneTimeBillSheet` (step c), and `IncomeForm`. `ActionMenu` gained an optional `trigger` button and `placement` (step b). `AddPurchaseButton` was removed.
+
 ## Why
 
 One long Spending tab made it hard to see the allowance picture without scrolling past every purchase, and mini budgets showed up in two places.

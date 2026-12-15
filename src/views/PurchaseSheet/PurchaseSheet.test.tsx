@@ -9,7 +9,6 @@ import {
   usePurchasesStore,
   useSavingsGoalsStore,
 } from '../../data/stores/entityStores';
-import { AddPurchaseButton } from './AddPurchaseButton';
 import { PurchaseSheet } from './PurchaseSheet';
 
 const actions = vi.hoisted(() => ({
@@ -74,9 +73,9 @@ describe('PurchaseSheet', () => {
     usePurchasesStore.setState({ byId: { p1: purchase } });
   });
 
-  it('opens from the floating button and logs a purchase', async () => {
-    render(<AddPurchaseButton today="2026-12-20" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Purchase' }));
+  it('logs a purchase', async () => {
+    const onClose = vi.fn();
+    render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={onClose} />);
     expect(screen.getByRole('dialog', { name: 'Log a purchase' })).toBeInTheDocument();
     // Gas has been used before, so it comes first; "Unassigned" is always last.
     const chips = within(screen.getByRole('radiogroup', { name: 'Allowance' })).getAllByRole(
@@ -94,7 +93,7 @@ describe('PurchaseSheet', () => {
       merchant: '',
       note: '',
     });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('starts a new purchase from a draft without choosing an allowance', async () => {
@@ -134,8 +133,8 @@ describe('PurchaseSheet', () => {
   });
 
   it('saves a transfer to a savings goal instead of logging a purchase', async () => {
-    render(<AddPurchaseButton today="2026-12-20" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Purchase' }));
+    const onClose = vi.fn();
+    render(<PurchaseSheet isOpen purchase={null} today="2026-12-20" onClose={onClose} />);
     await userEvent.click(screen.getByRole('radio', { name: 'Transfer to savings' }));
     await userEvent.type(screen.getByLabelText('Amount'), '2500');
     await userEvent.click(screen.getByRole('button', { name: /Savings goal/ }));
@@ -149,7 +148,7 @@ describe('PurchaseSheet', () => {
     });
     expect(actions.savePurchase).not.toHaveBeenCalled();
     expect(actions.saveSplitPurchase).not.toHaveBeenCalled();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalled();
   });
 
   it.each([

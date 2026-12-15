@@ -99,7 +99,10 @@ export function PurchasesTab({ periodId, today }: PurchasesTabProps) {
           </ListFinder>
         )}
         {purchases.length === 0 ? (
-          <EmptyState title="No purchases in this pay period" message="Tap Purchase to log one." />
+          <EmptyState
+            title="No purchases in this pay period"
+            message="Tap Add, then Purchase, to log one."
+          />
         ) : shown.length === 0 ? (
           <EmptyState title="No purchases match" message="Try a different search or allowance." />
         ) : (

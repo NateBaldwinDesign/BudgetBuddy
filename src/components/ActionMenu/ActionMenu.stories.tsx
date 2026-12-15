@@ -1,5 +1,6 @@
 import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from '../Button';
 import { ActionMenu } from './ActionMenu';
 
 const meta = {
@@ -47,6 +48,19 @@ export const WithDisabledItems: Story = {
         isDisabled: true,
         onAction: fn(),
       },
+    ],
+  },
+};
+
+/** Opens from a project Button instead of the ⋯ button. */
+export const CustomTrigger: Story = {
+  args: {
+    label: 'Add',
+    placement: 'top end',
+    trigger: <Button variant="floating">Add</Button>,
+    items: [
+      { id: 'purchase', label: 'Purchase', onAction: fn() },
+      { id: 'bill', label: 'One-time bill', onAction: fn() },
     ],
   },
 };

@@ -21,6 +21,21 @@ const miniBudgets = [
 ];
 
 describe('PurchaseForm', () => {
+  it('can start as a transfer to savings', () => {
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        savingsGoals={[{ id: 'trip', name: 'Trip' }]}
+        today="2026-12-20"
+        initialEntryKind="savings"
+        onSubmit={vi.fn()}
+        onTransferSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('radio', { name: 'Transfer to savings' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Save transfer' })).toBeInTheDocument();
+  });
+
   it('saves a savings transfer without an allowance, merchant, or purchase parts', async () => {
     const onSubmit = vi.fn();
     const onTransferSubmit = vi.fn();

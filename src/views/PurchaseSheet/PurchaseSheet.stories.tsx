@@ -6,7 +6,6 @@ import {
   usePurchasesStore,
   useSavingsGoalsStore,
 } from '../../data/stores/entityStores';
-import { AddPurchaseButton } from './AddPurchaseButton';
 import { PurchaseSheet } from './PurchaseSheet';
 
 const meta = { updatedAt: '2026-12-01T00:00:00.000Z', updatedBy: 'story', deleted: false };
@@ -120,4 +119,5 @@ export const ReviewSplitBankAmount: Story = {
   ...EditSplitPurchase,
   args: { purchase: splitPart('s1', 6000, 'Groceries'), bankAmountCents: 10036 },
 };
-export const FloatingButton: Story = { render: () => <AddPurchaseButton today="2026-12-20" /> };
+/** Opened from Add → Transfer to savings. */
+export const StartsAsSavingsTransfer: Story = { args: { initialKind: 'savings' } };

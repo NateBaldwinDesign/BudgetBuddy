@@ -31,6 +31,8 @@ export interface PurchaseSheetProps {
   draft?: Pick<PurchaseFormValues, 'amountCents' | 'date' | 'merchant'>;
   /** Proposed total when reviewing an existing purchase against a bank charge. Saves only on submit. */
   bankAmountCents?: number;
+  /** For a new entry: start as a purchase (default) or a transfer to savings. */
+  initialKind?: 'purchase' | 'savings';
   today: PlainDate;
   onClose: () => void;
 }
@@ -41,6 +43,7 @@ export function PurchaseSheet({
   purchase,
   draft,
   bankAmountCents,
+  initialKind = 'purchase',
   today,
   onClose,
 }: PurchaseSheetProps) {
@@ -166,7 +169,9 @@ export function PurchaseSheet({
       <PurchaseForm
         key={
           (purchase ? `${purchase.id}-${bankAmountCents ?? 'edit'}` : undefined) ??
-          (draft ? `draft-${draft.date}-${draft.amountCents}-${draft.merchant}` : 'new')
+          (draft
+            ? `draft-${draft.date}-${draft.amountCents}-${draft.merchant}`
+            : `new-${initialKind}`)
         }
         allowances={ordered}
         merchants={merchants}
@@ -179,6 +184,7 @@ export function PurchaseSheet({
         }
         onRetrySavingsGoals={() => void useSavingsGoalsStore.getState().load()}
         {...(!purchase && {
+          initialEntryKind: initialKind,
           onTransferSubmit: (values: SavingsTransferFormValues) =>
             void handleTransferSubmit(values),
         })}

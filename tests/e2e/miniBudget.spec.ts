@@ -44,9 +44,10 @@ test('we plan Christmas as a mini budget, fund it, and log a gift to a line', as
   await moneySheet.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('list', { name: 'Money in' })).toContainText('$150.00');
 
-  // Log a gift to Ava from the paycheck's Spending tab (paychecks start Dec 18).
+  // Log a gift to Ava from the paycheck's Add menu (paychecks start Dec 18).
   await page.goto('./#/paycheck/allowances');
-  await page.getByRole('button', { name: 'Purchase' }).click();
+  await page.getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('menuitem', { name: 'Purchase' }).click();
   const purchaseSheet = page.getByRole('dialog', { name: 'Log a purchase' });
   await purchaseSheet.getByRole('textbox', { name: 'Amount' }).fill('40.00');
   await purchaseSheet.getByLabel('Date').fill('2026-12-19');

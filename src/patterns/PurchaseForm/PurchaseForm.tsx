@@ -86,6 +86,8 @@ export interface PurchaseFormProps {
   onRetrySavingsGoals?: () => void;
   /** Present only when logging a new entry, not editing an existing purchase. */
   onTransferSubmit?: (values: SavingsTransferFormValues) => void;
+  /** Start as a purchase (default) or a transfer to savings. */
+  initialEntryKind?: 'purchase' | 'savings';
   isSaving?: boolean;
   /** A purchase to edit, or a partial draft (e.g. from a bank file) with no allowance picked. */
   initialValues?: Partial<PurchaseFormValues>;
@@ -109,6 +111,7 @@ export function PurchaseForm({
   savingsGoalsStatus = 'ready',
   onRetrySavingsGoals,
   onTransferSubmit,
+  initialEntryKind = 'purchase',
   isSaving = false,
   initialValues,
   today,
@@ -117,7 +120,7 @@ export function PurchaseForm({
   onCancel,
   onDelete,
 }: PurchaseFormProps) {
-  const [entryKind, setEntryKind] = useState<'purchase' | 'savings'>('purchase');
+  const [entryKind, setEntryKind] = useState<'purchase' | 'savings'>(initialEntryKind);
   const isTransfer = onTransferSubmit !== undefined && entryKind === 'savings';
   const [goalId, setGoalId] = useState<string | null>(null);
   const [amountCents, setAmountCents] = useState<number | null>(initialValues?.amountCents ?? null);
