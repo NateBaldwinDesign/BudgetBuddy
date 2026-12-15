@@ -119,6 +119,43 @@ describe('AllowancesTab', () => {
     expect(screen.queryByRole('region', { name: 'Purchases' })).not.toBeInTheDocument();
   });
 
+  describe('a skipped allowance', () => {
+    const skipped: SpendingLimit = {
+      ...groceriesLimit,
+      id: 'limit_food_period',
+      periodId: period.id,
+      amountCents: 0,
+    };
+
+    it('hides its card and lists it as skipped, ready to bring back', async () => {
+      useSpendingLimitsStore.setState({
+        byId: { [groceriesLimit.id]: groceriesLimit, [skipped.id]: skipped },
+      });
+      renderTab();
+      expect(
+        screen.queryByRole('button', { name: 'Change Groceries for this paycheck' }),
+      ).not.toBeInTheDocument();
+      const list = screen.getByRole('region', { name: 'Skipped this paycheck' });
+      await userEvent.click(within(list).getByRole('button', { name: 'Groceries' }));
+      const sheet = screen.getByRole('dialog', { name: 'Groceries' });
+      expect(within(sheet).getByRole('button', { name: 'Use usual amount' })).toBeInTheDocument();
+    });
+
+    it('still shows its card, over budget, when something was spent on it', () => {
+      useSpendingLimitsStore.setState({
+        byId: { [groceriesLimit.id]: groceriesLimit, [skipped.id]: skipped },
+      });
+      usePurchasesStore.setState({ byId: { a: purchase('a', 1500, 'Milk') } });
+      renderTab();
+      expect(
+        screen.getByRole('button', { name: 'Change Groceries for this paycheck' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('region', { name: 'Skipped this paycheck' }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe('mini budgets', () => {
     const christmas = (startDate: string, endDate: string) => ({
       ...meta,

@@ -96,6 +96,40 @@ describe('PeriodLimitSheet', () => {
     expect(actions.saveSpendingLimit).toHaveBeenCalledWith('food', first, 55000);
   });
 
+  it('skips the allowance for this paycheck only', async () => {
+    setLimits(limit(null, 40000));
+    const onClose = renderSheet();
+    await userEvent.click(screen.getByRole('button', { name: 'Skip this paycheck' }));
+    expect(actions.saveSpendingLimit).toHaveBeenCalledWith('food', PERIOD, 0);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('offers no skip when the allowance is already skipped, only the usual amount', () => {
+    setLimits(limit(null, 40000), limit(PERIOD, 0));
+    renderSheet();
+    expect(screen.queryByRole('button', { name: 'Skip this paycheck' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use usual amount' })).toBeInTheDocument();
+  });
+
+  it('skips a monthly allowance for the whole month', async () => {
+    const first = 'pay-2026-12-04';
+    setLimits(limit(null, 60000));
+    render(
+      <PeriodLimitSheet
+        allowance={{
+          id: 'food',
+          name: 'Groceries',
+          month: { label: 'December', firstPeriodId: first },
+        }}
+        periodId={PERIOD}
+        periodLabel="Dec 18"
+        onClose={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Skip December' }));
+    expect(actions.saveSpendingLimit).toHaveBeenCalledWith('food', first, 0);
+  });
+
   it('hides "Use usual amount" when this paycheck already uses it', () => {
     setLimits(limit(null, 40000));
     renderSheet();

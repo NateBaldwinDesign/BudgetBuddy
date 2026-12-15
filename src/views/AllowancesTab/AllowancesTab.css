@@ -35,3 +35,21 @@
 .allowances-tab__section > h2 {
   margin: 0;
 }
+
+.allowances-tab__skipped {
+  display: grid;
+  gap: var(--space-8);
+  margin-block-start: var(--space-24);
+}
+
+.allowances-tab__skipped-heading {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.allowances-tab__skipped-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}

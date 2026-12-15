@@ -119,6 +119,22 @@ export const Empty: Story = { beforeEach: () => setUp(false) };
 /** Bills and allowances add up to more than the paycheck, so fun money is suggested for trimming. */
 export const ShortPaycheck: Story = { beforeEach: () => setUp(true, 50000) };
 
+/** Fun is skipped this paycheck ($0, nothing spent), so it moves to the "Skipped" list. */
+export const WithSkippedAllowance: Story = {
+  beforeEach: () => {
+    setUp(true);
+    const limits = useSpendingLimitsStore.getState().byId;
+    const skip = {
+      ...limit,
+      id: 'limit_fun_period',
+      allowanceId: 'fun',
+      periodId: period.id,
+      amountCents: 0,
+    };
+    useSpendingLimitsStore.setState({ byId: { ...limits, [skip.id]: skip } });
+  },
+};
+
 /** A Christmas mini budget is open during this paycheck, so it gets its own card. */
 export const WithMiniBudget: Story = {
   beforeEach: () => {

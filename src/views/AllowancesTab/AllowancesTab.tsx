@@ -29,6 +29,22 @@ export function AllowancesTab({ periodId, periodLabel, today }: AllowancesTabPro
   const levels = useWarningLevels();
   const plan = useMonthlyPlan();
   const [limitAllowance, setLimitAllowance] = useState<LimitSheetAllowance | null>(null);
+  // A $0 allowance with nothing spent was skipped (or never planned) for this paycheck.
+  const isSkipped = ({ summary }: (typeof summaries)[number]) =>
+    summary.limitCents === 0 && summary.usedCents === 0;
+  const shownSummaries = summaries.filter((row) => !isSkipped(row));
+  const skippedSummaries = summaries.filter(isSkipped);
+  const openLimitSheet = ({ summary }: (typeof summaries)[number]) =>
+    setLimitAllowance({
+      id: summary.allowanceId,
+      name: summary.allowanceName,
+      month: summary.monthLabel
+        ? {
+            label: summary.monthLabel,
+            firstPeriodId: listMonthPeriodIds(plan.periods, periodId)[0] ?? periodId,
+          }
+        : undefined,
+    });
 
   return (
     <>
@@ -47,28 +63,35 @@ export function AllowancesTab({ periodId, periodLabel, today }: AllowancesTabPro
           />
         ) : (
           <ul className="allowances-tab__cards">
-            {summaries.map(({ summary, status }) => (
+            {shownSummaries.map((row) => (
               <LimitCard
-                key={summary.allowanceId}
-                summary={summary}
-                status={status}
-                onPress={() =>
-                  setLimitAllowance({
-                    id: summary.allowanceId,
-                    name: summary.allowanceName,
-                    month: summary.monthLabel
-                      ? {
-                          label: summary.monthLabel,
-                          firstPeriodId: listMonthPeriodIds(plan.periods, periodId)[0] ?? periodId,
-                        }
-                      : undefined,
-                  })
-                }
+                key={row.summary.allowanceId}
+                summary={row.summary}
+                status={row.status}
+                onPress={() => openLimitSheet(row)}
               />
             ))}
           </ul>
         )}
       </section>
+      {skippedSummaries.length > 0 && (
+        <section className="allowances-tab__skipped" aria-labelledby="skipped-heading">
+          <h3 id="skipped-heading" className="allowances-tab__skipped-heading">
+            Skipped this paycheck
+          </h3>
+          <div className="allowances-tab__skipped-list">
+            {skippedSummaries.map((row) => (
+              <Button
+                key={row.summary.allowanceId}
+                variant="secondary"
+                onPress={() => openLimitSheet(row)}
+              >
+                {row.summary.allowanceName}
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
       {miniBudgets.length > 0 && (
         <section className="allowances-tab__section" aria-labelledby="mini-budgets-heading">
           <h2 id="mini-budgets-heading">Mini budgets</h2>

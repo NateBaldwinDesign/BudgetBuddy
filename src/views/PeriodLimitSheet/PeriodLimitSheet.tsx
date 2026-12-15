@@ -25,7 +25,7 @@ export interface PeriodLimitSheetProps {
 
 /**
  * Changes how much one allowance gets for one paycheck (or one month, for monthly allowances),
- * without touching the usual amount.
+ * without touching the usual amount. Skipping saves $0 for just that paycheck or month.
  */
 export function PeriodLimitSheet({
   allowance,
@@ -101,6 +101,11 @@ function PeriodLimitForm({
         <Button variant="primary" isFullWidth onPress={() => void save(amount)}>
           Save
         </Button>
+        {(own ?? usual) !== 0 && (
+          <Button variant="secondary" isFullWidth onPress={() => void save(0)}>
+            {month ? `Skip ${month.label}` : 'Skip this paycheck'}
+          </Button>
+        )}
         {own !== null && usual !== null && (
           <Button variant="secondary" isFullWidth onPress={() => void save(null)}>
             Use usual amount

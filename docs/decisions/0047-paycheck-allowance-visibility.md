@@ -10,6 +10,10 @@ Date: 2026-12-14
 - A **monthly** allowance set to "first paycheck" or "second paycheck" shows its card only on that
   paycheck. It also shows on another paycheck that month while that paycheck has purchases for it.
 
+- A **skipped** allowance ($0 for this paycheck or month, with nothing spent) moves from the card
+  list to a "Skipped this paycheck" list on the Allowances tab. Spending on it brings its card back,
+  shown as over. See 0052.
+
 ## Why
 
 Nate archived an allowance and changed another to "second paycheck only", but both kept showing on
