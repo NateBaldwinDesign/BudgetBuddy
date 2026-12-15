@@ -9,7 +9,6 @@ import {
 import {
   addOneOffIncome,
   editIncomePayment,
-  applyPayCalendarDates,
   fillUpcoming,
   movePaycheck,
   removeIncomeSource,
@@ -100,17 +99,6 @@ describe('addOneOffIncome', () => {
       expectedCents: 4500,
       isReceived: true,
     });
-  });
-});
-
-describe('applyPayCalendarDates', () => {
-  it('replaces future paydays and moves the paychecks to match', async () => {
-    await applyPayCalendarDates(['2026-12-17', '2026-12-31'], TODAY);
-    const starts = periods().map((period) => period.startDate);
-    expect(starts.slice(0, 4)).toEqual(['2026-12-04', '2026-12-17', '2026-12-31', '2027-01-14']);
-    const paycheckDates = entries().map((entry) => entry.date);
-    expect(paycheckDates.slice(0, 3)).toEqual(['2026-12-04', '2026-12-17', '2026-12-31']);
-    expect(paycheckDates).not.toContain('2026-12-18');
   });
 });
 

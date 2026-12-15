@@ -150,7 +150,9 @@ export function App() {
             </Route>
             <Route path="/more" component={MorePage} />
             <Route path="/more/categories" component={CategoriesPage} />
-            <Route path="/more/pay-calendar" component={PayCalendarPage} />
+            <Route path="/more/pay-calendar">
+              <PayCalendarPage />
+            </Route>
             <Route path="/more/sheet-check" component={SheetCheckPage} />
             <Route path="/more/bank-check" component={BankCheckPage} />
             <Route path="/more/import" component={ImportPage} />

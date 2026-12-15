@@ -32,3 +32,9 @@
 .pay-calendar-page__note ul {
   margin-block: var(--space-8) 0;
 }
+
+.pay-calendar-page__preview summary {
+  min-block-size: var(--tap-target);
+  padding-block: var(--space-12);
+  cursor: pointer;
+}

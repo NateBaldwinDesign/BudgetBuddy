@@ -1,4 +1,3 @@
-import { applyPayCalendar } from '../../functions/applyPayCalendar';
 import { createId } from '../../functions/createId';
 import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import { generateIncomeEntries } from '../../functions/generateIncomeEntries';
@@ -184,29 +183,4 @@ export async function addOneOffIncome(income: OneOffIncome): Promise<string | nu
     notes: income.notes,
   });
   return null;
-}
-
-/** Replaces future paydays with a pasted pay calendar, then re-files income and fills in paychecks. */
-export async function applyPayCalendarDates(
-  dates: readonly PlainDate[],
-  today: PlainDate = todayPlainDate(),
-): Promise<void> {
-  const changes = applyPayCalendar(listPeriods(), dates, today, periodLengthDays());
-  const periodsStore = usePayPeriodsStore.getState();
-  for (const period of changes.remove) await periodsStore.remove(period.id);
-  for (const period of changes.save) {
-    const saved = periodsStore.byId[period.id];
-    await periodsStore.save(saved ? { ...saved, ...period } : period);
-  }
-  const paydays = new Set(listPeriods().map((period) => period.startDate));
-  const entriesStore = useIncomeEntriesStore.getState();
-  for (const entry of listVisible(entriesStore.byId)) {
-    const isOldPaycheck = entry.source === 'paycheck' && entry.sourceId && !entry.isReceived;
-    if (isOldPaycheck && entry.date > today && !paydays.has(entry.date)) {
-      await entriesStore.remove(entry.id);
-    }
-  }
-  await placeIncomeInPeriods();
-  await placeOccurrencesInPeriods();
-  await fillUpcoming(today);
 }
