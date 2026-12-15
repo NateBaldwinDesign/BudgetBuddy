@@ -1,4 +1,5 @@
 import type { BillOccurrence } from '../data/schemas';
+import { matchesSearch } from './matchesSearch';
 
 export type OccurrenceFilter = 'all' | 'unpaid' | 'paid' | 'autoPay' | 'manualPay';
 export const OCCURRENCE_FILTERS: readonly OccurrenceFilter[] = [
@@ -42,4 +43,30 @@ export function countOccurrencesByFilter(
     counts[filter] = filterOccurrences(occurrences, filter, autoPayItemIds).length;
   }
   return counts;
+}
+
+export interface OccurrenceSearch {
+  search: string;
+  categoryId: string | 'all';
+}
+
+export const NO_OCCURRENCE_SEARCH: OccurrenceSearch = { search: '', categoryId: 'all' };
+
+/** The bills that match the search box (name, category, or note) and the chosen category. */
+export function narrowOccurrences<
+  Row extends Pick<BillOccurrence, 'name' | 'categoryId' | 'notes'>,
+>(
+  occurrences: readonly Row[],
+  { search, categoryId }: OccurrenceSearch,
+  categoryName: (categoryId: string) => string | undefined,
+): Row[] {
+  return occurrences.filter(
+    (occurrence) =>
+      (categoryId === 'all' || occurrence.categoryId === categoryId) &&
+      matchesSearch(search, [
+        occurrence.name,
+        categoryName(occurrence.categoryId),
+        occurrence.notes,
+      ]),
+  );
 }

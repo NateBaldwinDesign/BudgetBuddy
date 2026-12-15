@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { countOccurrencesByFilter, filterOccurrences } from './filterOccurrences';
+import {
+  countOccurrencesByFilter,
+  filterOccurrences,
+  narrowOccurrences,
+} from './filterOccurrences';
 
 const rows = [
   { id: 'a', itemId: 'net', isPaid: true },
@@ -29,5 +33,25 @@ describe('filterOccurrences', () => {
       autoPay: 2,
       manualPay: 1,
     });
+  });
+});
+
+describe('narrowOccurrences', () => {
+  const bills = [
+    { id: 'a', name: 'Verizon', categoryId: 'phone', notes: '' },
+    { id: 'b', name: 'Rocky Mountain Power', categoryId: 'utilities', notes: 'electric' },
+    { id: 'c', name: 'Dominion', categoryId: 'utilities', notes: '' },
+  ];
+  const categoryName = (id: string) => ({ phone: 'Phone', utilities: 'Utilities' })[id];
+
+  it.each([
+    ['', 'all', ['a', 'b', 'c']],
+    ['verizon', 'all', ['a']],
+    ['ELECTRIC', 'all', ['b']],
+    ['utilities', 'all', ['b', 'c']],
+    ['', 'utilities', ['b', 'c']],
+    ['power', 'phone', []],
+  ])('search "%s" in category %s → %j', (search, categoryId, expected) => {
+    expect(ids(narrowOccurrences(bills, { search, categoryId }, categoryName))).toEqual(expected);
   });
 });

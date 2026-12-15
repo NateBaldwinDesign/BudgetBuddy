@@ -4,6 +4,7 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { FilterChips } from '../../components/FilterChips';
+import { Select } from '../../components/Select';
 import type { BillOccurrence } from '../../data/schemas';
 import { saveBill } from '../../data/stores/billActions';
 import { useCategories, useOccurrencesForPeriod } from '../../data/stores/entityStores';
@@ -11,12 +12,16 @@ import { createId } from '../../functions/createId';
 import {
   countOccurrencesByFilter,
   filterOccurrences,
+  narrowOccurrences,
+  NO_OCCURRENCE_SEARCH,
   type OccurrenceFilter,
+  type OccurrenceSearch,
 } from '../../functions/filterOccurrences';
 import { formatMoney } from '../../functions/formatMoney';
 import type { PlainDate } from '../../functions/plainDate';
 import { useAutoPayItemIds } from '../../data/stores/useAutoPayItemIds';
 import { BillForm, type BillFormValues } from '../../patterns/BillForm';
+import { ListFinder } from '../../patterns/ListFinder';
 import { OccurrenceList, type PeriodRange } from '../../patterns/OccurrenceList';
 
 const amountOf = (occurrence: BillOccurrence) =>
@@ -51,10 +56,17 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
   const autoPayItemIds = useAutoPayItemIds();
   const categories = useCategories();
   const [filter, setFilter] = useState<OccurrenceFilter>('all');
+  const [search, setSearch] = useState<OccurrenceSearch>(NO_OCCURRENCE_SEARCH);
   const [isAdding, setIsAdding] = useState(false);
   const total = occurrences.reduce((sum, occurrence) => sum + amountOf(occurrence), 0);
-  const counts = countOccurrencesByFilter(occurrences, autoPayItemIds);
-  const shown = filterOccurrences(occurrences, filter, autoPayItemIds);
+  const categoryName = (id: string) => categories.find((category) => category.id === id)?.name;
+  const usedCategories = categories.filter((category) =>
+    occurrences.some((occurrence) => occurrence.categoryId === category.id),
+  );
+  const searched = narrowOccurrences(occurrences, search, categoryName);
+  const counts = countOccurrencesByFilter(searched, autoPayItemIds);
+  const shown = filterOccurrences(searched, filter, autoPayItemIds);
+  const isSearching = search.search.trim() !== '' || search.categoryId !== 'all';
   // Bills in a paycheck that has ended stay put, so the history matches what happened.
   const period = periods.find((candidate) => candidate.id === periodId);
   const hasEnded = (period?.endDate ?? today) < today;
@@ -75,20 +87,49 @@ export function PeriodBills({ periodId, periods, today }: PeriodBillsProps) {
         <span className="paycheck-page__total">{formatMoney(total)}</span>
       </div>
       {occurrences.length > 0 && (
-        <FilterChips
-          label="Show bills"
-          value={filter}
-          onChange={setFilter}
-          options={(Object.keys(FILTER_LABELS) as OccurrenceFilter[]).map((id) => ({
-            id,
-            label: FILTER_LABELS[id],
-            count: counts[id],
-          }))}
-        />
+        <ListFinder
+          searchLabel="Search bills"
+          placeholder="Search by name, category, or note"
+          search={search.search}
+          onSearchChange={(text) => setSearch({ ...search, search: text })}
+          shownCount={shown.length}
+          totalCount={occurrences.length}
+          isNarrowed={isSearching || filter !== 'all'}
+          onClear={() => {
+            setSearch(NO_OCCURRENCE_SEARCH);
+            setFilter('all');
+          }}
+        >
+          <FilterChips
+            label="Show bills"
+            value={filter}
+            onChange={setFilter}
+            options={(Object.keys(FILTER_LABELS) as OccurrenceFilter[]).map((id) => ({
+              id,
+              label: FILTER_LABELS[id],
+              count: counts[id],
+            }))}
+          />
+          {usedCategories.length > 1 && (
+            <Select
+              label="Category"
+              value={search.categoryId}
+              onChange={(categoryId) => setSearch({ ...search, categoryId })}
+              options={[
+                { value: 'all', label: 'All categories' },
+                ...usedCategories.map((category) => ({ value: category.id, label: category.name })),
+              ]}
+            />
+          )}
+        </ListFinder>
       )}
       {shown.length === 0 ? (
         <EmptyState
-          title={EMPTY_MESSAGES[occurrences.length === 0 ? 'all' : filter]}
+          title={
+            occurrences.length > 0 && isSearching
+              ? 'No bills match'
+              : EMPTY_MESSAGES[occurrences.length === 0 ? 'all' : filter]
+          }
           message={
             hasEnded && occurrences.length === 0
               ? 'If this paycheck is in your old spreadsheet, you can bring its tab in.'

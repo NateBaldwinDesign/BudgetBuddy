@@ -185,6 +185,33 @@ describe('PeriodBills', () => {
     expect(within(list).getByText('Power')).toBeInTheDocument();
   });
 
+  it('finds bills by name or note, and by category', async () => {
+    useCategoriesStore.setState({
+      status: 'ready',
+      byId: {
+        'cat-internet': { ...meta, id: 'cat-internet', name: 'Utilities', archived: false },
+        'cat-home': { ...meta, id: 'cat-home', name: 'Home', archived: false },
+      },
+    } as never);
+    useBillOccurrencesStore.setState({
+      byId: {
+        ...useBillOccurrencesStore.getState().byId,
+        b: occurrence('b', { name: 'Trash', categoryId: 'cat-home', notes: 'city pickup' }),
+      },
+    });
+    renderBills();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search bills' }), 'pickup');
+    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText('Showing 1 of 3')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await userEvent.click(screen.getByRole('button', { name: /Category/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Utilities' }));
+    const list = screen.getByRole('list');
+    expect(within(list).getByText('Internet')).toBeInTheDocument();
+    expect(within(list).queryByText('Trash')).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'All 2' })).toBeInTheDocument();
+  });
+
   it('offers to move a bill to the next paycheck from its "more" menu', async () => {
     useBillOccurrencesStore.setState({ byId: { a: occurrence('a', {}) } });
     render(

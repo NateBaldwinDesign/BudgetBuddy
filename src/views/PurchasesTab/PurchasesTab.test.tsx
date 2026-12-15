@@ -148,6 +148,27 @@ describe('PurchasesTab', () => {
     expect(within(list).getByText(/Non-budget spending/)).toBeInTheDocument();
   });
 
+  it('finds purchases by search and allowance, totaling what is shown', async () => {
+    usePurchasesStore.setState({
+      byId: {
+        a: { ...purchase('a', 3000, ''), merchant: 'Costco' },
+        b: { ...purchase('b', 2000, ''), merchant: 'Maverik' },
+        c: { ...purchase('c', 500, 'Parking'), allowanceId: null },
+      },
+    });
+    renderTab();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search purchases' }), 'costco');
+    const list = screen.getByRole('region', { name: 'Purchases' });
+    expect(within(list).getByText('Showing 1 of 3')).toBeInTheDocument();
+    expect(within(list).queryByText('Maverik')).not.toBeInTheDocument();
+    expect(within(list).getAllByText('$30.00')).toHaveLength(2);
+    await userEvent.click(within(list).getByRole('button', { name: 'Clear filters' }));
+    await userEvent.click(within(list).getByRole('button', { name: /Allowance/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Non-budget spending' }));
+    expect(within(list).getByText('Parking')).toBeInTheDocument();
+    expect(within(list).queryByText('Costco')).not.toBeInTheDocument();
+  });
+
   it('opens a purchase to edit it', async () => {
     usePurchasesStore.setState({ byId: { a: purchase('a', 3000, 'Costco') } });
     renderTab();
