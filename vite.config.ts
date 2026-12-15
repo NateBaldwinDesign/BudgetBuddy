@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -21,10 +22,27 @@ function allowedEmailHashes(mode: string): string[] {
     .map((email) => createHash('sha256').update(email).digest('hex'));
 }
 
+/** The date and short code of the change being published, shown on the More page as the app version. */
+function appVersion(mode: string): { date: string; commit: string } {
+  if (mode === 'test') return { date: '2026-12-15', commit: 'test' };
+  const fromGit = (command: string) => {
+    try {
+      return execSync(command, { encoding: 'utf8' }).trim();
+    } catch {
+      return '';
+    }
+  };
+  return {
+    date: fromGit('git log -1 --format=%cs') || new Date().toISOString().slice(0, 10),
+    commit: process.env.GITHUB_SHA?.slice(0, 7) || fromGit('git rev-parse --short HEAD') || 'local',
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   base: '/BudgetBuddy/',
   define: {
     __ALLOWED_EMAIL_HASHES__: JSON.stringify(mode === 'test' ? [] : allowedEmailHashes(mode)),
+    __APP_VERSION__: JSON.stringify(appVersion(mode)),
   },
   plugins: [
     react(),

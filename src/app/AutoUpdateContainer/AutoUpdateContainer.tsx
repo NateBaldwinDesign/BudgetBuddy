@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { setServiceWorkerRegistration } from '../appUpdate';
 
 export const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 
@@ -27,6 +28,7 @@ export function AutoUpdateContainer() {
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       registrationRef.current = registration;
+      setServiceWorkerRegistration(registration);
     },
   });
 

@@ -13,6 +13,7 @@ import {
   type ContrastPreference,
   type ThemePreference,
 } from '../../data/stores/preferencesStore';
+import { AppVersionSection } from './AppVersionSection';
 import { BudgetSettingsSection } from './BudgetSettingsSection';
 import { SharingSection } from './SharingSection';
 import { SignOutSection } from './SignOutSection';
@@ -134,6 +135,7 @@ export function MorePage() {
         />
       </section>
       <SignOutSection />
+      <AppVersionSection />
     </>
   );
 }
