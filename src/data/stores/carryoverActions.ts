@@ -20,7 +20,7 @@ import {
 import { listPeriods, listVisible } from './listPeriods';
 import { getGoalSavingsForPeriod } from './goalSavings';
 import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
-import { getMiniBudgetSetAside, totalSetAside } from './miniBudgetSetAside';
+import { getMiniBudgetOverspend, getMiniBudgetSetAside, totalSetAside } from './miniBudgetSetAside';
 import { getMonthlyPlan } from './monthlyPlan';
 
 /** Old "Roll over" choices added the leftover as an income entry with this id prefix. */
@@ -57,6 +57,7 @@ function readData() {
     limits: Object.values(useSpendingLimitsStore.getState().byId),
     periodsById: usePayPeriodsStore.getState().byId,
     plan: getMonthlyPlan(),
+    miniBudgetOverspend: getMiniBudgetOverspend(),
   };
 }
 
@@ -82,9 +83,9 @@ function leftBeforeCarryover(data: Data, periodId: string, hasEnded: boolean): n
     income: data.incomeByPeriod.get(periodId) ?? [],
     occurrences: data.occurrencesByPeriod.get(periodId) ?? [],
     allowancesCents: hasEnded ? 0 : totalLimitsForPeriod(limits, periodId, data.plan),
-    overagesCents: hasEnded
-      ? 0
-      : totalOverspentForPeriod(limits, data.purchases, periodId, data.plan),
+    overagesCents:
+      (hasEnded ? 0 : totalOverspentForPeriod(limits, data.purchases, periodId, data.plan)) +
+      (data.miniBudgetOverspend.get(periodId) ?? 0),
     nonBudgetSpendingCents: nonBudgetCents(
       hasEnded ? purchases : purchases.filter((purchase) => purchase.allowanceId === null),
     ),

@@ -117,6 +117,13 @@ describe('mini budgets in the leftover', () => {
     await setPaycheckFunding(id, FIRST, 20000);
     expect(calculateLeftover(FIRST)).toBe(60000 - 20000);
   });
+
+  it('spending past what was set aside is not left over either', async () => {
+    const id = await createMiniBudget({ name: 'Christmas', startDate: null, endDate: null });
+    await setPaycheckFunding(id, FIRST, 20000);
+    await savePurchase({ amountCents: 25000, allowanceId: id, date: '2026-12-07', note: '' });
+    expect(calculateLeftover(FIRST)).toBe(60000 - 20000 - 5000);
+  });
 });
 
 describe('carryovers', () => {

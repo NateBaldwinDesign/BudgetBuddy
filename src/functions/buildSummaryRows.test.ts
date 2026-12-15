@@ -27,6 +27,21 @@ const input: SummaryInput = {
     { allowanceId: 'g', allowanceName: 'Groceries', limitCents: 40000, usedCents: 12500 },
     { allowanceId: 'm', allowanceName: 'Misc', limitCents: null, usedCents: 2000 },
   ],
+  totals: {
+    incomeInCents: 320000,
+    incomeNotReceivedCents: 0,
+    carryoverCents: -1000,
+    correctionCents: 0,
+    billsCents: 159000,
+    allowancesCents: 40000,
+    overagesCents: 2000,
+    nonBudgetSpendingCents: 3000,
+    savingsCents: 2500,
+    setAsideCents: 0,
+    leftInPaycheckCents: 112500,
+    payoffCents: 0,
+    leftIfPaidOffCents: 112500,
+  },
 };
 
 describe('buildSummaryRows', () => {
@@ -65,12 +80,16 @@ describe('buildSummaryRows', () => {
     ]);
   });
 
-  it('ends with the bottom line', () => {
-    expect(after('Bottom line', 4)).toEqual([
+  it('ends with the same bottom line as the app, skipping empty lines', () => {
+    expect(after('Bottom line', 8)).toEqual([
       ['Money in', '$3,200.00'],
-      ['Bills', '$1,590.00'],
-      ['Spent', '$145.00'],
-      ['Left over', '$1,465.00'],
+      ['From last paycheck', '-$10.00'],
+      ['Bills', '-$1,590.00'],
+      ['Allowances', '-$400.00'],
+      ['Savings', '-$25.00'],
+      ['Overages', '-$20.00'],
+      ['Non-budget spending', '-$30.00'],
+      ['Left in paycheck', '$1,125.00'],
     ]);
   });
 

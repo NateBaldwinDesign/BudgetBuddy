@@ -5,6 +5,7 @@ import { summarizeLimits } from '../../functions/summarizeLimits';
 import { withoutArchivedLimits } from '../../functions/withoutArchivedLimits';
 import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import { getMonthlyPlan } from './monthlyPlan';
+import { getPeriodTotals } from './usePeriodTotals';
 import {
   useAllowancesStore,
   useBillOccurrencesStore,
@@ -71,5 +72,6 @@ export function buildCurrentSummaryRows(today: PlainDate): string[][] | null {
       periodId: period.id,
       plan,
     }),
+    totals: getPeriodTotals(period.id, today),
   });
 }

@@ -2,6 +2,7 @@ import { formatMoney } from './formatMoney';
 import { formatDateRange, formatShortDate } from './formatShortDate';
 import type { PlainDate } from './plainDate';
 import type { LimitSummary } from './summarizeLimits';
+import type { PeriodTotals } from './summarizePeriod';
 
 export interface SummaryInput {
   startDate: PlainDate;
@@ -16,6 +17,8 @@ export interface SummaryInput {
   }[];
   income: readonly { date: PlainDate; name: string; amountCents: number; isReceived: boolean }[];
   limits: readonly LimitSummary[];
+  /** The same totals the Paycheck screen shows, so "Left in paycheck" matches the app. */
+  totals: PeriodTotals;
 }
 
 const sum = (amounts: readonly number[]) => amounts.reduce((total, amount) => total + amount, 0);
@@ -30,7 +33,6 @@ export function buildSummaryRows(input: SummaryInput): string[][] {
   const income = [...input.income].sort((a, b) => a.date.localeCompare(b.date));
   const billsTotal = sum(bills.map((bill) => bill.amountCents));
   const incomeTotal = sum(income.map((entry) => entry.amountCents));
-  const spentTotal = sum(input.limits.map((limit) => limit.usedCents));
   const paidCount = bills.filter((bill) => bill.isPaid).length;
 
   const billRows =
@@ -91,9 +93,25 @@ export function buildSummaryRows(input: SummaryInput): string[][] {
     ...limitRows,
     [],
     ['Bottom line'],
-    ['Money in', formatMoney(incomeTotal)],
-    ['Bills', formatMoney(billsTotal)],
-    ['Spent', formatMoney(spentTotal)],
-    ['Left over', formatMoney(incomeTotal - billsTotal - spentTotal)],
+    ...bottomLine(input.totals),
   ];
+}
+
+/** Same lines, labels, and order as the Paycheck screen's summary; empty lines are left out. */
+function bottomLine(totals: PeriodTotals): string[][] {
+  const lines: [string, number, boolean][] = [
+    ['Money in', totals.incomeInCents, true],
+    ['From last paycheck', totals.carryoverCents, totals.carryoverCents !== 0],
+    ['Bills', -totals.billsCents, true],
+    ['Allowances', -totals.allowancesCents, true],
+    ['Savings', -totals.savingsCents, totals.savingsCents > 0],
+    ['Set aside', -totals.setAsideCents, totals.setAsideCents > 0],
+    ['Overages', -totals.overagesCents, totals.overagesCents > 0],
+    ['Non-budget spending', -totals.nonBudgetSpendingCents, totals.nonBudgetSpendingCents > 0],
+    ['Balance correction', totals.correctionCents, totals.correctionCents !== 0],
+    ['Left in paycheck', totals.leftInPaycheckCents, true],
+  ];
+  return lines
+    .filter(([, , isShown]) => isShown)
+    .map(([label, cents]) => [label, formatMoney(cents)]);
 }

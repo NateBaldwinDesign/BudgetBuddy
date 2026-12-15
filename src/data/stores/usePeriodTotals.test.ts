@@ -5,12 +5,13 @@ import {
   useBillOccurrencesStore,
   useBillsStore,
   useIncomeEntriesStore,
+  useMiniBudgetFundingStore,
   usePurchasesStore,
   useSavingsActivityStore,
   useSavingsGoalsStore,
   useSpendingLimitsStore,
 } from './entityStores';
-import { usePeriodTotals } from './usePeriodTotals';
+import { getPeriodTotals, usePeriodTotals } from './usePeriodTotals';
 import { goalPaymentId } from '../../functions/planGoalSavings';
 
 const meta = {
@@ -85,6 +86,7 @@ describe('usePeriodTotals', () => {
       },
     });
     usePurchasesStore.setState({ byId: {} });
+    useMiniBudgetFundingStore.setState({ byId: {} });
     useSavingsGoalsStore.setState({ byId: {} });
     useSavingsActivityStore.setState({ byId: {} });
     useSpendingLimitsStore.setState({
@@ -131,47 +133,76 @@ describe('usePeriodTotals', () => {
     expect(result.current.leftInPaycheckCents).toBe(46300);
   });
 
-  it('leaves mini budget purchases out, since that money was set aside already', () => {
-    useAllowancesStore.setState({
-      byId: {
-        xmas: {
-          ...meta,
-          id: 'xmas',
-          name: 'Christmas',
-          archived: false,
-          categoryId: null,
-          flexible: false,
-          frequency: 'paycheck',
-          monthPaycheck: 'split',
-          kind: 'miniBudget',
-          startDate: null,
-          endDate: null,
-          otherMoneyCents: 0,
-          splitMode: 'dollars',
+  describe('mini budget purchases (decision 0051)', () => {
+    beforeEach(() => {
+      useAllowancesStore.setState({
+        byId: {
+          xmas: {
+            ...meta,
+            id: 'xmas',
+            name: 'Christmas',
+            archived: false,
+            categoryId: null,
+            flexible: false,
+            frequency: 'paycheck',
+            monthPaycheck: 'split',
+            kind: 'miniBudget',
+            startDate: null,
+            endDate: null,
+            otherMoneyCents: 0,
+            splitMode: 'dollars',
+          },
         },
-      },
-    });
-    usePurchasesStore.setState({
-      byId: {
-        a: {
-          ...meta,
-          id: 'a',
-          date: '2026-12-05',
-          amountCents: 1200,
-          allowanceId: 'xmas',
-          periodId: 'p1',
-          note: '',
-          enteredBy: 'nate@example.com',
-          miniBudgetLineId: null,
-          merchant: '',
-          splitId: null,
+      });
+      usePurchasesStore.setState({
+        byId: {
+          a: {
+            ...meta,
+            id: 'a',
+            date: '2026-12-05',
+            amountCents: 1200,
+            allowanceId: 'xmas',
+            periodId: 'p1',
+            note: '',
+            enteredBy: 'nate@example.com',
+            miniBudgetLineId: null,
+            merchant: '',
+            splitId: null,
+          },
         },
-      },
+      });
+      return () => useAllowancesStore.setState({ byId: {} });
     });
-    const { result } = renderHook(() => usePeriodTotals('p1'));
-    expect(result.current.overagesCents).toBe(0);
-    expect(result.current.leftInPaycheckCents).toBe(47500);
-    useAllowancesStore.setState({ byId: {} });
+
+    it('leaves them out when money set aside covers them', () => {
+      useMiniBudgetFundingStore.setState({
+        byId: {
+          f: {
+            ...meta,
+            id: 'f',
+            allowanceId: 'xmas',
+            source: 'savings',
+            periodId: null,
+            goalId: 'trip',
+            amountCents: 1200,
+          },
+        },
+      });
+      const { result } = renderHook(() => usePeriodTotals('p1'));
+      expect(result.current.overagesCents).toBe(0);
+      expect(result.current.leftInPaycheckCents).toBe(47500);
+    });
+
+    it('takes spending past the money added out of this paycheck', () => {
+      const { result } = renderHook(() => usePeriodTotals('p1'));
+      expect(result.current.overagesCents).toBe(1200);
+      expect(result.current.leftInPaycheckCents).toBe(46300);
+    });
+
+    it('gives the sheet tab the same numbers as the app', () => {
+      const { result } = renderHook(() => usePeriodTotals('p1'));
+      expect(getPeriodTotals('p1')).toEqual(result.current);
+    });
   });
 
   it('counts transferred savings once without using an allowance or counting as spending', () => {
