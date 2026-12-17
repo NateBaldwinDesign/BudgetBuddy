@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { PurchaseForm } from './PurchaseForm';
 
 const allowances = ['Groceries', 'Gas', 'Household needs', 'Entertainment', 'Health', 'Misc'].map(
@@ -96,6 +96,77 @@ export const SplitPurchase: Story = {
       ],
     },
     onDelete: fn(),
+  },
+};
+
+const christmasShopping = {
+  ...christmas,
+  name: 'Christmas shopping',
+  lines: [
+    { id: 'miralee-azalea', label: 'Miralee budget - For Azalea' },
+    { id: 'miralee-mom', label: 'Miralee budget - For Mom' },
+    { id: 'nate-azalea', label: 'Nate budget - For Azalea and the extended family' },
+  ],
+};
+
+export const SplitMiniBudget: Story = {
+  args: {
+    miniBudgets: [christmasShopping],
+    initialValues: {
+      amountCents: 37589,
+      splitParts: [
+        { amountCents: 3000, allowanceId: 'xmas', miniBudgetLineId: 'miralee-azalea' },
+        { amountCents: 2800, allowanceId: 'xmas', miniBudgetLineId: 'miralee-mom' },
+        { amountCents: 1889, allowanceId: 'xmas', miniBudgetLineId: null },
+        { amountCents: 29900, allowanceId: 'xmas', miniBudgetLineId: 'nate-azalea' },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const parts = canvas.getAllByRole('region', { name: /^Part \d+$/ });
+    for (const part of parts.slice(0, -1)) {
+      const picker = within(part).getByRole('button', { name: /Line item/ });
+      const amount = within(part).getByRole('textbox', { name: 'Amount' });
+      const pickerBounds = picker.getBoundingClientRect();
+      const amountBounds = amount.getBoundingClientRect();
+      await expect(
+        pickerBounds.right <= amountBounds.left || pickerBounds.bottom <= amountBounds.top,
+      ).toBe(true);
+    }
+    const root = canvasElement.ownerDocument.documentElement;
+    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+  },
+};
+
+export const SplitMiniBudgetNarrow: Story = {
+  ...SplitMiniBudget,
+  render: (args) => (
+    <div style={{ maxInlineSize: 'calc(var(--space-64) * 5)' }}>
+      <PurchaseForm {...args} />
+    </div>
+  ),
+};
+
+export const SplitMultipleMiniBudgets: Story = {
+  args: {
+    miniBudgets: [
+      christmasShopping,
+      {
+        ...christmasShopping,
+        id: 'birthday',
+        name: 'Birthday gifts for family and friends',
+      },
+    ],
+    initialValues: {
+      amountCents: 1000000,
+      splitParts: [
+        { amountCents: 500000, allowanceId: 'xmas', miniBudgetLineId: 'miralee-azalea' },
+        { amountCents: 1500, allowanceId: 'groceries' },
+        { amountCents: 2000, allowanceId: 'birthday', miniBudgetLineId: 'miralee-azalea' },
+        { amountCents: 496500, allowanceId: 'xmas', miniBudgetLineId: null },
+      ],
+    },
   },
 };
 

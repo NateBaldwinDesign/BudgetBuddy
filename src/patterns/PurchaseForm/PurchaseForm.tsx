@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { Fragment, useId, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { ChoiceGroup } from '../../components/ChoiceGroup';
 import { ComboField } from '../../components/ComboField';
@@ -6,7 +6,7 @@ import { DateField } from '../../components/DateField';
 import { formatMoney } from '../../functions/formatMoney';
 import { FilterChips } from '../../components/FilterChips';
 import { MoneyField } from '../../components/MoneyField';
-import { Select } from '../../components/Select';
+import { Select, type SelectOption, type SelectOptionGroup } from '../../components/Select';
 import { TextField } from '../../components/TextField';
 import { matchMerchants } from '../../functions/matchMerchants';
 import type { PlainDate } from '../../functions/plainDate';
@@ -150,7 +150,11 @@ export function PurchaseForm({
 
   const partChoices = new Map<
     string,
-    { label: string; part: Omit<PurchaseFormPart, 'amountCents'> }
+    {
+      label: string;
+      part: Omit<PurchaseFormPart, 'amountCents'>;
+      budget?: Pick<PurchaseFormMiniBudget, 'id' | 'name'>;
+    }
   >();
   for (const allowance of allowances) {
     partChoices.set(`allowance:${allowance.id}`, {
@@ -158,19 +162,35 @@ export function PurchaseForm({
       part: { allowanceId: allowance.id },
     });
   }
+  const partOptions: (SelectOption<string> | SelectOptionGroup<string>)[] = [];
+  if (allowances.length > 0) {
+    partOptions.push({
+      id: 'allowances',
+      label: 'Allowances',
+      options: [...partChoices].map(([value, { label }]) => ({ value, label })),
+    });
+  }
   const pickedChoices = new Set(parts?.map((part) => part.choice));
   for (const budget of miniBudgets) {
     const lines = [...budget.lines, { id: null, label: 'Not planned yet' }].map((line) => ({
-      label: `${budget.name} · ${line.label}`,
+      label: line.label,
       part: { allowanceId: budget.id, miniBudgetLineId: line.id },
+      budget,
     }));
     const isShown =
       (date && isMiniBudgetOpen(budget, date)) ||
       lines.some((line) => pickedChoices.has(choiceKey(line.part)));
-    if (isShown) for (const line of lines) partChoices.set(choiceKey(line.part), line);
+    if (isShown) {
+      for (const line of lines) partChoices.set(choiceKey(line.part), line);
+      partOptions.push({
+        id: `budget:${budget.id}`,
+        label: budget.name,
+        options: lines.map((line) => ({ value: choiceKey(line.part), label: line.label })),
+      });
+    }
   }
   partChoices.set(UNASSIGNED, { label: 'Unassigned', part: { allowanceId: null } });
-  const partOptions = [...partChoices].map(([value, { label }]) => ({ value, label }));
+  partOptions.push({ value: UNASSIGNED, label: 'Unassigned' });
 
   const earlierPartsCents = (parts ?? [])
     .slice(0, -1)
@@ -294,55 +314,76 @@ export function PurchaseForm({
             const partNumber = index + 1;
             const isLast = index === parts.length - 1;
             const headingId = `${partIdPrefix}-${index}`;
+            const budget = partChoices.get(part.choice ?? '')?.budget;
+            const previousBudget = partChoices.get(parts[index - 1]?.choice ?? '')?.budget;
+            const PartHeading = budget ? 'h4' : 'h3';
             return (
-              <section key={index} className="purchase-form__part" aria-labelledby={headingId}>
-                <div className="purchase-form__part-header">
-                  <h3 id={headingId} className="purchase-form__part-title">
-                    Part {partNumber}
+              <Fragment key={index}>
+                {budget && (
+                  <h3
+                    id={`${headingId}-budget`}
+                    className="purchase-form__budget-title"
+                    hidden={budget.id === previousBudget?.id}
+                  >
+                    {budget.name}
                   </h3>
-                  {parts.length > 2 && (
-                    <Button
-                      variant="quiet"
-                      aria-label={`Remove part ${partNumber}`}
-                      onPress={() => setParts(parts.filter((_, partIndex) => partIndex !== index))}
-                    >
-                      Remove
-                    </Button>
-                  )}
-                </div>
-                <div className="purchase-form__part-fields">
-                  <Select
-                    label="Line item"
-                    options={partOptions}
-                    value={part.choice}
-                    onChange={(choice) => updatePart(index, { choice })}
-                    placeholder="What’s it for?"
-                    errorMessage={
-                      showErrors && !partChoices.has(part.choice ?? '')
-                        ? 'Pick what it’s for'
-                        : undefined
-                    }
-                  />
-                  {isLast ? (
-                    <div className="purchase-form__leftover">
-                      <span className="purchase-form__leftover-label">Amount</span>
-                      <span className="purchase-form__leftover-value">
-                        {formatMoney(Math.max(leftoverCents, 0))}
-                      </span>
-                      <span className="purchase-form__leftover-hint">What’s left</span>
-                    </div>
-                  ) : (
-                    <MoneyField
-                      label="Amount"
-                      valueCents={part.amountCents}
-                      onChange={(next) => updatePart(index, { amountCents: next })}
+                )}
+                <section
+                  key="part"
+                  className="purchase-form__part"
+                  aria-labelledby={headingId}
+                  aria-describedby={budget ? `${headingId}-budget` : undefined}
+                >
+                  <div className="purchase-form__part-header">
+                    <PartHeading id={headingId} className="purchase-form__part-title">
+                      Part {partNumber}
+                    </PartHeading>
+                    {parts.length > 2 && (
+                      <Button
+                        variant="quiet"
+                        aria-label={`Remove part ${partNumber}`}
+                        onPress={() =>
+                          setParts(parts.filter((_, partIndex) => partIndex !== index))
+                        }
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                  <div className="purchase-form__part-fields">
+                    <Select
+                      label="Line item"
+                      options={partOptions}
+                      value={part.choice}
+                      onChange={(choice) => updatePart(index, { choice })}
+                      placeholder="What’s it for?"
                       errorMessage={
-                        showErrors && part.amountCents === null ? 'Enter an amount' : undefined
+                        showErrors && !partChoices.has(part.choice ?? '')
+                          ? 'Pick what it’s for'
+                          : undefined
                       }
                     />
-                  )}
-                </div>
-              </section>
+                    {isLast ? (
+                      <div className="purchase-form__leftover">
+                        <span className="purchase-form__leftover-label">Amount</span>
+                        <span className="purchase-form__leftover-value">
+                          {formatMoney(Math.max(leftoverCents, 0))}
+                        </span>
+                        <span className="purchase-form__leftover-hint">What’s left</span>
+                      </div>
+                    ) : (
+                      <MoneyField
+                        label="Amount"
+                        valueCents={part.amountCents}
+                        onChange={(next) => updatePart(index, { amountCents: next })}
+                        errorMessage={
+                          showErrors && part.amountCents === null ? 'Enter an amount' : undefined
+                        }
+                      />
+                    )}
+                  </div>
+                </section>
+              </Fragment>
             );
           })}
           {splitError && (

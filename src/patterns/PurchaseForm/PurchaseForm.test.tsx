@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { PurchaseForm } from './PurchaseForm';
@@ -304,11 +304,13 @@ describe('PurchaseForm', () => {
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'Groceries',
       'Gas',
-      'Christmas · Kids · Ava → Mom',
-      'Christmas · Kids · Ava → Dad',
-      'Christmas · Not planned yet',
+      'Kids · Ava → Mom',
+      'Kids · Ava → Dad',
+      'Not planned yet',
       'Unassigned',
     ]);
+    expect(screen.getByRole('group', { name: 'Allowances' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Christmas' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('option', { name: 'Groceries' }));
     await userEvent.type(
       within(screen.getByRole('region', { name: 'Part 1' })).getByLabelText('Amount'),
@@ -319,7 +321,7 @@ describe('PurchaseForm', () => {
         name: /Line item/,
       }),
     );
-    await userEvent.click(screen.getByRole('option', { name: 'Christmas · Kids · Ava → Dad' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Kids · Ava → Dad' }));
     expect(
       within(screen.getByRole('region', { name: 'Part 2' })).getByText('$40.00'),
     ).toBeInTheDocument();
@@ -335,6 +337,89 @@ describe('PurchaseForm', () => {
         { amountCents: 4000, allowanceId: 'xmas', miniBudgetLineId: 'ava-dad' },
       ],
     });
+  });
+
+  it('shares mini-budget headings for adjacent parts without reordering parts or changing the remainder', async () => {
+    const onSubmit = vi.fn();
+    const splitParts = [
+      { amountCents: 2000, allowanceId: 'xmas', miniBudgetLineId: 'ava-mom' },
+      { amountCents: 1000, allowanceId: 'xmas', miniBudgetLineId: 'ava-dad' },
+      { amountCents: 3000, allowanceId: 'food' },
+      { amountCents: 4000, allowanceId: 'xmas', miniBudgetLineId: null },
+    ];
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        miniBudgets={miniBudgets}
+        today="2026-12-20"
+        initialValues={{ amountCents: 10000, splitParts }}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.getAllByRole('heading', { name: 'Christmas' })).toHaveLength(2);
+    expect(
+      within(screen.getByRole('region', { name: 'Part 1' })).getByRole('button', {
+        name: /Line item/,
+      }),
+    ).toHaveTextContent('Kids · Ava → Mom');
+    expect(
+      within(screen.getByRole('region', { name: 'Part 4' })).getByText('$40.00'),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ splitParts }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove part 3' }));
+    expect(screen.getAllByRole('heading', { name: 'Christmas' })).toHaveLength(1);
+    expect(
+      within(screen.getByRole('region', { name: 'Part 3' })).getByText('$70.00'),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps identically named lines in different mini budgets distinct and retains an already-picked closed budget', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <PurchaseForm
+        allowances={allowances}
+        miniBudgets={[
+          ...miniBudgets,
+          {
+            id: 'birthday',
+            name: 'Birthday',
+            startDate: null,
+            endDate: null,
+            lines: [{ id: 'birthday-mom', label: 'Kids · Ava → Mom' }],
+          },
+        ]}
+        today="2027-01-10"
+        initialValues={{
+          amountCents: 10000,
+          splitParts: [
+            { amountCents: 2000, allowanceId: 'xmas', miniBudgetLineId: null },
+            { amountCents: 8000, allowanceId: null },
+          ],
+        }}
+        onSubmit={onSubmit}
+      />,
+    );
+    const part = within(screen.getByRole('region', { name: 'Part 2' }));
+    await userEvent.click(part.getByRole('button', { name: /Line item/ }));
+    expect(screen.getByRole('group', { name: 'Christmas' })).toBeInTheDocument();
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Birthday' })).getByRole('option', {
+        name: 'Kids · Ava → Mom',
+      }),
+    );
+    expect(screen.getByRole('heading', { name: 'Birthday' })).toBeInTheDocument();
+    await waitFor(() => expect(part.getByRole('button', { name: /Line item/ })).toHaveFocus());
+    await userEvent.click(screen.getByRole('button', { name: 'Save purchase' }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        splitParts: [
+          { amountCents: 2000, allowanceId: 'xmas', miniBudgetLineId: null },
+          { amountCents: 8000, allowanceId: 'birthday', miniBudgetLineId: 'birthday-mom' },
+        ],
+      }),
+    );
   });
 
   it('asks what each part is for, refuses parts over the total, and can stop splitting', async () => {

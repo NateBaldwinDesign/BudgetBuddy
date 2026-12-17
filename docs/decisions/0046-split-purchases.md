@@ -6,4 +6,6 @@
 
 **Showing it:** The Spending tab shows a split purchase once, with its total and "Split N ways"; tapping it opens all the parts together. Deleting it deletes every part. The bank check (0045) compares a split purchase's total, since the bank sees one charge.
 
+**Allocation layout:** The line picker groups allowances and each mini budget under named headings. Mini-budget options show only "Group · Line" (or "Not planned yet"), without repeating the budget name. In the form, adjacent parts from the same mini budget share a heading; the heading repeats if another allowance separates them. Parts are never reordered, since the last part receives the remainder. The picker wraps long names beside a compact amount field when there is room; narrow layouts stack the fields. These are presentation changes only.
+
 **Rejected alternative:** Storing all parts in one row (e.g. a list of parts in one cell). The sheet would be hard to read and edit by hand, and every total in the app and sheet would need to learn to read it.

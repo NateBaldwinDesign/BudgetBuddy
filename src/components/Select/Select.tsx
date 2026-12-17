@@ -2,9 +2,11 @@ import { ChevronDown } from 'lucide-react';
 import {
   Button,
   FieldError,
+  Header,
   Label,
   ListBox,
   ListBoxItem,
+  ListBoxSection,
   Popover,
   Select as AriaSelect,
   SelectValue,
@@ -17,9 +19,15 @@ export interface SelectOption<Value extends string> {
   label: string;
 }
 
-export interface SelectProps<Value extends string> {
+export interface SelectOptionGroup<Value extends string> {
+  id: string;
   label: string;
   options: readonly SelectOption<Value>[];
+}
+
+export interface SelectProps<Value extends string> {
+  label: string;
+  options: readonly (SelectOption<Value> | SelectOptionGroup<Value>)[];
   value: Value | null;
   onChange: (value: Value) => void;
   placeholder?: string;
@@ -40,6 +48,20 @@ export function Select<Value extends string>({
   errorMessage,
   ...props
 }: SelectProps<Value>) {
+  const flatOptions = options.flatMap((option) =>
+    'options' in option ? option.options : [option],
+  );
+  const renderOption = (option: SelectOption<Value>) => (
+    <ListBoxItem
+      key={option.value}
+      id={option.value}
+      textValue={option.label}
+      className="select__option"
+    >
+      {option.label}
+    </ListBoxItem>
+  );
+
   return (
     <AriaSelect
       {...props}
@@ -48,7 +70,7 @@ export function Select<Value extends string>({
       placeholder={placeholder}
       isInvalid={Boolean(errorMessage)}
       onChange={(next) => {
-        const match = options.find((option) => option.value === next);
+        const match = flatOptions.find((option) => option.value === next);
         if (match) onChange(match.value);
       }}
     >
@@ -65,11 +87,16 @@ export function Select<Value extends string>({
       <FieldError className="select__error">{errorMessage}</FieldError>
       <Popover className="select__popover">
         <ListBox className="select__list">
-          {options.map((option) => (
-            <ListBoxItem key={option.value} id={option.value} className="select__option">
-              {option.label}
-            </ListBoxItem>
-          ))}
+          {options.map((option) =>
+            'options' in option ? (
+              <ListBoxSection key={option.id} id={option.id} className="select__section">
+                <Header className="select__heading">{option.label}</Header>
+                {option.options.map(renderOption)}
+              </ListBoxSection>
+            ) : (
+              renderOption(option)
+            ),
+          )}
         </ListBox>
       </Popover>
     </AriaSelect>
