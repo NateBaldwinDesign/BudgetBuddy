@@ -14,6 +14,7 @@ import { formatMoney } from '../../functions/formatMoney';
 import {
   FREQUENCY_OPTIONS,
   MONTH_PAYCHECK_HINTS,
+  SECOND_PAYCHECK_SPENDING_HINT,
   MONTH_PAYCHECK_LABELS,
   MONTH_PAYCHECK_OPTIONS,
 } from '../../functions/monthPaycheckOptions';
@@ -256,7 +257,10 @@ export function AllowanceManager({
                   value={monthPaycheck}
                   onChange={setMonthPaycheck}
                 />
-                <p className="allowance-manager__hint">{MONTH_PAYCHECK_HINTS[monthPaycheck]}</p>
+                <p className="allowance-manager__hint">
+                  {MONTH_PAYCHECK_HINTS[monthPaycheck]}
+                  {monthPaycheck === 'second' && ` ${SECOND_PAYCHECK_SPENDING_HINT}`}
+                </p>
               </>
             )}
             <MoneyField

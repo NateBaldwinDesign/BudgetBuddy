@@ -91,6 +91,9 @@ describe('AllowanceManager', () => {
       '60000',
     );
     await userEvent.click(within(dialog).getByRole('radio', { name: '2nd paycheck' }));
+    expect(
+      within(dialog).getByText(/Spending counts against it until next month’s second paycheck/),
+    ).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(props.onAdd).toHaveBeenCalledWith({
       name: 'Groceries',

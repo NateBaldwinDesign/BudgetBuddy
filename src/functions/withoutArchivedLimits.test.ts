@@ -81,4 +81,26 @@ describe('withoutArchivedLimits', () => {
     });
     expect(ids(result)).toEqual(['food', 'gifts']);
   });
+
+  it('keeps a 2nd-paycheck allowance while its allowance period has purchases for it', () => {
+    const onSecond = {
+      monthlyIds: new Set(['gifts']),
+      periods: [
+        ...plan.periods,
+        { id: 'p3', startDate: '2027-01-01' },
+        { id: 'p4', startDate: '2027-01-15' },
+      ],
+      paycheckById: new Map([['gifts', 'second' as const]]),
+    };
+    const purchases = [{ ...row, allowanceId: 'gifts', amountCents: 2000, periodId: 'p2' }];
+    const result = withoutArchivedLimits({
+      limits,
+      allowances,
+      purchases,
+      periodId: 'p3',
+      hasEnded: false,
+      plan: onSecond,
+    });
+    expect(ids(result)).toEqual(['food', 'gifts']);
+  });
 });

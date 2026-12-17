@@ -42,6 +42,12 @@ describe('LimitCard', () => {
     expect(onPress).toHaveBeenCalled();
   });
 
+  it('labels a 2nd-paycheck allowance with its dates', () => {
+    renderCard({ summary: { ...summary, monthLabel: 'Dec 19 – Jan 15', isDateRange: true } });
+    expect(screen.getByText('Groceries · Dec 19 – Jan 15')).toBeInTheDocument();
+    expect(screen.getByText('$325.00 left')).toBeInTheDocument();
+  });
+
   it('says how much it is over', () => {
     renderCard({ summary: { ...summary, usedCents: 41250 }, status: 'danger' });
     expect(screen.getByText('Over by $12.50')).toBeInTheDocument();

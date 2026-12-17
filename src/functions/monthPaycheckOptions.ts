@@ -21,6 +21,10 @@ export const MONTH_PAYCHECK_HINTS: Record<MonthPaycheck, string> = {
     'Split evenly across the paychecks that start in each month. In months with three paychecks, each one sets aside a little less.',
 };
 
+/** Extra hint for a 2nd-paycheck allowance: when its spending starts fresh. */
+export const SECOND_PAYCHECK_SPENDING_HINT =
+  'Spending counts against it until next month’s second paycheck, then it starts fresh.';
+
 export const MONTH_PAYCHECK_LABELS: Record<MonthPaycheck, string> = {
   first: 'Monthly, 1st paycheck',
   second: 'Monthly, 2nd paycheck',

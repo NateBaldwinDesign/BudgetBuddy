@@ -87,4 +87,38 @@ describe('monthly allowances', () => {
     expect(totalOverspentForPeriod(limits, purchases, 'jan1', plan)).toBe(10000);
     expect(totalOverspentForPeriod(limits, purchases, 'jan2', plan)).toBe(2000);
   });
+
+  describe('set to the 2nd paycheck', () => {
+    const onSecond = {
+      monthlyIds: new Set(['gas']),
+      periods: [
+        { id: 'dec1', startDate: '2025-12-05' },
+        { id: 'dec2', startDate: '2025-12-19' },
+        { id: 'jan1', startDate: '2026-01-02' },
+        { id: 'jan2', startDate: '2026-01-16' },
+      ],
+      paycheckById: new Map([['gas', 'second' as const]]),
+    };
+    const gasLimits = [limit('gas', 25000)];
+    const purchases = [
+      purchase('gas', 10000, { periodId: 'dec1' }),
+      purchase('gas', 30000, { periodId: 'dec2' }),
+      purchase('gas', 5000, { periodId: 'jan1' }),
+      purchase('gas', 1000, { periodId: 'jan2' }),
+    ];
+    const over = (periodId: string) =>
+      totalOverspentForPeriod(gasLimits, purchases, periodId, onSecond);
+
+    it('doesn’t count spending from before the allowance started', () => {
+      expect(over('dec2')).toBe(5000);
+    });
+
+    it('keeps counting into the next month until the next 2nd paycheck', () => {
+      expect(over('jan1')).toBe(5000);
+    });
+
+    it('starts fresh on the next 2nd paycheck', () => {
+      expect(over('jan2')).toBe(0);
+    });
+  });
 });

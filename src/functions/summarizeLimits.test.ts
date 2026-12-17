@@ -83,4 +83,47 @@ describe('summarizeLimits for monthly allowances', () => {
       expect(hasGas('p1', withGas)).toBe(true);
     });
   });
+
+  describe('set to the 2nd paycheck', () => {
+    const plan = {
+      monthlyIds: new Set(['gas']),
+      periods: [
+        { id: 'dec1', startDate: '2025-12-05', endDate: '2025-12-18' },
+        { id: 'dec2', startDate: '2025-12-19', endDate: '2026-01-01' },
+        { id: 'jan1', startDate: '2026-01-02', endDate: '2026-01-15' },
+        { id: 'jan2', startDate: '2026-01-16', endDate: '2026-01-29' },
+      ],
+      paycheckById: new Map([['gas', 'second' as const]]),
+    };
+    const gasLimits = [{ ...row, allowanceId: 'gas', amountCents: 25000, periodId: null }];
+    const gasSpending = [
+      { ...row, allowanceId: 'gas', amountCents: 4000, periodId: 'dec1' },
+      { ...row, allowanceId: 'gas', amountCents: 30000, periodId: 'dec2' },
+      { ...row, allowanceId: 'gas', amountCents: 5000, periodId: 'jan1' },
+      { ...row, allowanceId: 'gas', amountCents: 1000, periodId: 'jan2' },
+    ];
+    const gasOn = (periodId: string) =>
+      summarizeLimits({
+        allowances,
+        limits: gasLimits,
+        purchases: gasSpending,
+        periodId,
+        plan,
+      }).find((summary) => summary.allowanceId === 'gas');
+
+    it('counts spending from its paycheck until the next month’s 2nd paycheck', () => {
+      expect(gasOn('jan1')).toEqual({
+        allowanceId: 'gas',
+        allowanceName: 'Gas',
+        limitCents: 25000,
+        usedCents: 35000,
+        monthLabel: 'Dec 19 – Jan 15',
+        isDateRange: true,
+      });
+    });
+
+    it('starts fresh on the next 2nd paycheck, without the last overage', () => {
+      expect(gasOn('jan2')).toMatchObject({ limitCents: 25000, usedCents: 1000 });
+    });
+  });
 });

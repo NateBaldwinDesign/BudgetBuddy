@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { listMonthPeriodIds, shareForPaycheck, splitEvenly } from './monthlyAllowances';
+import {
+  allowanceMonthStartId,
+  formatAllowancePeriodLabel,
+  listAllowancePeriodIds,
+  listMonthPeriodIds,
+  shareForPaycheck,
+  splitEvenly,
+} from './monthlyAllowances';
 
 const periods = [
   { id: 'jan2', startDate: '2026-01-16' },
@@ -16,6 +23,49 @@ describe('listMonthPeriodIds', () => {
 
   it('returns just the paycheck when it is unknown', () => {
     expect(listMonthPeriodIds(periods, 'other')).toEqual(['other']);
+  });
+});
+
+describe('allowance periods', () => {
+  const year = [
+    { id: 'dec1', startDate: '2025-12-05', endDate: '2025-12-18' },
+    { id: 'dec2', startDate: '2025-12-19', endDate: '2026-01-01' },
+    { id: 'jan1', startDate: '2026-01-02', endDate: '2026-01-15' },
+    { id: 'jan2', startDate: '2026-01-16', endDate: '2026-01-29' },
+    { id: 'jan3', startDate: '2026-01-30', endDate: '2026-02-12' },
+    { id: 'feb1', startDate: '2026-02-13', endDate: '2026-02-26' },
+    { id: 'feb2', startDate: '2026-02-27', endDate: '2026-03-12' },
+  ];
+
+  it.each([
+    ['dec2', ['dec2', 'jan1']],
+    ['jan1', ['dec2', 'jan1']],
+    ['jan2', ['jan2', 'jan3', 'feb1']],
+    ['feb1', ['jan2', 'jan3', 'feb1']],
+    ['feb2', ['feb2']],
+    ['dec1', ['dec1']],
+  ])('a 2nd-paycheck allowance on %s covers %j', (periodId, expected) => {
+    expect(listAllowancePeriodIds(year, periodId, 'second')).toEqual(expected);
+  });
+
+  it('uses the calendar month for 1st-paycheck and split allowances', () => {
+    expect(listAllowancePeriodIds(year, 'jan2', 'first')).toEqual(['jan1', 'jan2', 'jan3']);
+    expect(listAllowancePeriodIds(year, 'jan1', 'split')).toEqual(['jan1', 'jan2', 'jan3']);
+  });
+
+  it('returns just the paycheck when it is unknown', () => {
+    expect(listAllowancePeriodIds(year, 'other', 'second')).toEqual(['other']);
+  });
+
+  it('finds the first paycheck of the month the allowance period started in', () => {
+    expect(allowanceMonthStartId(year, 'jan1', 'second')).toBe('dec1');
+    expect(allowanceMonthStartId(year, 'jan2', 'second')).toBe('jan1');
+    expect(allowanceMonthStartId(year, 'jan2', 'split')).toBe('jan1');
+  });
+
+  it('labels a 2nd-paycheck period with its dates, and others with the month', () => {
+    expect(formatAllowancePeriodLabel(year, 'jan1', 'second')).toBe('Dec 19 – Jan 15');
+    expect(formatAllowancePeriodLabel(year, 'jan1', 'first')).toBe('January');
   });
 });
 

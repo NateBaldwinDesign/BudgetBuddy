@@ -10,7 +10,7 @@ import { formatMoney } from '../../functions/formatMoney';
 import type { PlainDate } from '../../functions/plainDate';
 import { PeriodLimitSheet, type LimitSheetAllowance } from '../PeriodLimitSheet';
 import { useMonthlyPlan } from '../../data/stores/monthlyPlan';
-import { listMonthPeriodIds } from '../../functions/monthlyAllowances';
+import { allowanceMonthStartId, paycheckFor } from '../../functions/monthlyAllowances';
 import { ShortfallBanner } from './ShortfallBanner';
 import './AllowancesTab.css';
 
@@ -41,7 +41,11 @@ export function AllowancesTab({ periodId, periodLabel, today }: AllowancesTabPro
       month: summary.monthLabel
         ? {
             label: summary.monthLabel,
-            firstPeriodId: listMonthPeriodIds(plan.periods, periodId)[0] ?? periodId,
+            firstPeriodId: allowanceMonthStartId(
+              plan.periods,
+              periodId,
+              paycheckFor(plan, summary.allowanceId),
+            ),
           }
         : undefined,
     });

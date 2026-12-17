@@ -2,7 +2,13 @@ import { getCurrentUserEmail } from '../storage/currentUser';
 import { createId } from '../../functions/createId';
 import { findPeriodForDate } from '../../functions/findPeriodForDate';
 import type { PlainDate } from '../../functions/plainDate';
-import { listMonthPeriodIds } from '../../functions/monthlyAllowances';
+import {
+  allowanceMonthStartId,
+  isChosenPaycheck,
+  listAllowancePeriodIds,
+  listMonthPeriodIds,
+  paycheckFor,
+} from '../../functions/monthlyAllowances';
 import { listLimitsForPeriod, listMonthLimits } from '../../functions/totalLimitsForPeriod';
 import {
   useAllowancesStore,
@@ -152,13 +158,14 @@ export async function saveSpendingLimit(
 }
 
 /**
- * The paycheck that holds a "this month only" amount for a monthly allowance (the month's
- * first paycheck), or the paycheck itself for a per-paycheck allowance.
+ * The paycheck that holds a "this month only" amount for a monthly allowance (the first
+ * paycheck of the month its allowance period started in), or the paycheck itself for a
+ * per-paycheck allowance.
  */
 export function limitPeriodIdFor(allowanceId: string, periodId: string): string {
   const plan = getMonthlyPlan();
   if (!plan.monthlyIds.has(allowanceId)) return periodId;
-  return listMonthPeriodIds(plan.periods, periodId)[0] ?? periodId;
+  return allowanceMonthStartId(plan.periods, periodId, paycheckFor(plan, allowanceId));
 }
 
 /**
@@ -175,16 +182,24 @@ export async function saveDefaultLimit(
   const oldAmount = current && !current.deleted ? current.amountCents : null;
   if (oldAmount !== null && oldAmount !== amountCents) {
     const periods = listPeriods();
-    const isMonthly = getMonthlyPlan().monthlyIds.has(allowanceId);
-    const monthEnded = (periodId: string) =>
-      listMonthPeriodIds(periods, periodId).every(
+    const plan = getMonthlyPlan();
+    const isMonthly = plan.monthlyIds.has(allowanceId);
+    const paycheck = paycheckFor(plan, allowanceId);
+    // A month's amount is stored on its first paycheck, and stays changeable until the
+    // allowance period that starts on the month's chosen paycheck has ended.
+    const monthEnded = (firstId: string) => {
+      const monthIds = listMonthPeriodIds(periods, firstId);
+      const chosenId =
+        monthIds.find((_, index) => isChosenPaycheck(monthIds.length, index, paycheck)) ?? firstId;
+      return listAllowancePeriodIds(periods, chosenId, paycheck).every(
         (id) => (periods.find((period) => period.id === id)?.endDate ?? '') < today,
       );
+    };
     for (const period of periods) {
       if (period.endDate >= today) continue;
       if (
         isMonthly &&
-        (limitPeriodIdFor(allowanceId, period.id) !== period.id || !monthEnded(period.id))
+        (listMonthPeriodIds(periods, period.id)[0] !== period.id || !monthEnded(period.id))
       )
         continue;
       const own = limits[limitId(allowanceId, period.id)];

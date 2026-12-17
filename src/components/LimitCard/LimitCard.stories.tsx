@@ -41,6 +41,9 @@ export const ZeroAllowance: Story = {
 };
 export const NoLimit: Story = { args: { summary: { ...summary, limitCents: null } } };
 export const Monthly: Story = { args: { summary: { ...summary, monthLabel: 'December' } } };
+export const SecondPaycheck: Story = {
+  args: { summary: { ...summary, monthLabel: 'Dec 19 – Jan 15', isDateRange: true } },
+};
 export const Tappable: Story = { args: { onPress: () => undefined } };
 export const MiniBudget: Story = {
   args: {

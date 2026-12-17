@@ -290,6 +290,34 @@ describe('saveDefaultLimit', () => {
     useAllowancesStore.setState({ byId: {} });
   });
 
+  it('keeps a 2nd-paycheck allowance changing until the next month’s 2nd paycheck', async () => {
+    useAllowancesStore.setState({
+      byId: {
+        food: {
+          ...meta,
+          id: 'food',
+          name: 'Groceries',
+          categoryId: null,
+          flexible: false,
+          frequency: 'month',
+          monthPaycheck: 'second',
+          kind: 'regular',
+          startDate: null,
+          endDate: null,
+          otherMoneyCents: 0,
+          splitMode: 'dollars',
+          archived: false,
+        },
+      },
+    });
+    await saveSpendingLimit('food', null, 40000);
+    await saveDefaultLimit('food', 45000, '2027-01-05');
+    expect(limit(ended)).toBeUndefined();
+    await saveDefaultLimit('food', 50000, '2027-01-20');
+    expect(limit(ended)).toMatchObject({ amountCents: 45000 });
+    useAllowancesStore.setState({ byId: {} });
+  });
+
   it('sets a first usual amount without touching ended paychecks', async () => {
     await saveDefaultLimit('food', 40000, today);
     expect(limit('limit_food_all')).toMatchObject({ amountCents: 40000 });

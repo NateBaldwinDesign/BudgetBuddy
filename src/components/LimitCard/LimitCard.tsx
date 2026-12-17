@@ -27,9 +27,9 @@ const STATUS_TEXT: Record<LimitStatus, { label: string; Icon: typeof Info }> = {
 
 /** One category's spending this pay period against its limit, with color, icon, and words. */
 export function LimitCard({ summary, status, onPress, pressLabel, note }: LimitCardProps) {
-  const { allowanceName, usedCents, limitCents, monthLabel } = summary;
+  const { allowanceName, usedCents, limitCents, monthLabel, isDateRange } = summary;
   const title = monthLabel ? `${allowanceName} · ${monthLabel}` : allowanceName;
-  const leftWhen = monthLabel ? ' this month' : '';
+  const leftWhen = monthLabel && !isDateRange ? ' this month' : '';
   const pressable = onPress ? ' limit-card--pressable' : '';
   const noteLine = note && <span className="limit-card__note">{note}</span>;
   const press = onPress && (

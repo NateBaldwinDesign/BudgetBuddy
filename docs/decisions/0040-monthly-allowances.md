@@ -24,3 +24,18 @@ A monthly allowance can go entirely on the **1st** or **2nd** paycheck of the mo
 three paychecks, the extra paycheck sets nothing aside. If a month only has one paycheck so far,
 "2nd" falls back to that one. "Split evenly" is kept as an option. Existing allowances migrate
 to "Split" (schema 9); new monthly allowances start on "1st paycheck".
+
+## Update: 2nd-paycheck allowances reset on their own paycheck
+
+A **2nd paycheck** allowance's period now runs from a month's 2nd paycheck until the next
+month's 2nd paycheck (for example Dec 19 – Jan 15), not the calendar month. Spending from
+the month's 1st paycheck counts toward the previous allowance period, and going over never
+carries into the next one — it only lowers that paycheck's "what's left". In months with
+three paychecks, the extra paycheck stays in the current allowance period. The Spending tab
+labels these with their dates ("Gas · Dec 19 – Jan 15"). "This month only" amounts are still
+stored on the first paycheck of the month the allowance period started in, so no data changed.
+**1st paycheck** and **Split evenly** keep using the calendar month (Split stays one shared
+pool for the month).
+
+**Rejected alternative:** strictly every two paychecks (13 times a year) — it drifts away from
+the 1st/2nd paycheck of the month.

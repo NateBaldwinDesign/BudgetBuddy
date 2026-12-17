@@ -1,5 +1,11 @@
 import type { SpendingLimit } from '../data/schemas';
-import { listMonthPeriodIds, shareForPaycheck, type MonthlyPlan } from './monthlyAllowances';
+import {
+  allowanceMonthStartId,
+  listMonthPeriodIds,
+  paycheckFor,
+  shareForPaycheck,
+  type MonthlyPlan,
+} from './monthlyAllowances';
 
 export type LimitFields = Pick<
   SpendingLimit,
@@ -20,18 +26,22 @@ function listOwnLimits(limits: readonly LimitFields[], periodId: string): Map<st
 }
 
 /**
- * Monthly allowances' amounts for the month this paycheck starts in. A "this month only"
- * amount is stored on the month's first paycheck.
+ * Monthly allowances' amounts for the allowance period this paycheck is in. A "this month
+ * only" amount is stored on the first paycheck of the month the allowance period started in.
  */
 export function listMonthLimits(
   limits: readonly LimitFields[],
   periodId: string,
   plan: MonthlyPlan,
 ): Map<string, number> {
-  const firstId = listMonthPeriodIds(plan.periods, periodId)[0] ?? periodId;
-  const byAllowance = listOwnLimits(limits, firstId);
-  for (const allowanceId of byAllowance.keys()) {
-    if (!plan.monthlyIds.has(allowanceId)) byAllowance.delete(allowanceId);
+  const byAllowance = new Map<string, number>();
+  const ownByStartId = new Map<string, Map<string, number>>();
+  for (const allowanceId of plan.monthlyIds) {
+    const startId = allowanceMonthStartId(plan.periods, periodId, paycheckFor(plan, allowanceId));
+    const own = ownByStartId.get(startId) ?? listOwnLimits(limits, startId);
+    ownByStartId.set(startId, own);
+    const amount = own.get(allowanceId);
+    if (amount !== undefined) byAllowance.set(allowanceId, amount);
   }
   return byAllowance;
 }
@@ -51,7 +61,7 @@ export function listLimitsForPeriod(
   const monthIds = listMonthPeriodIds(plan.periods, periodId);
   const index = Math.max(0, monthIds.indexOf(periodId));
   for (const [allowanceId, monthCents] of listMonthLimits(limits, periodId, plan)) {
-    const paycheck = plan.paycheckById?.get(allowanceId) ?? 'split';
+    const paycheck = paycheckFor(plan, allowanceId);
     byAllowance.set(allowanceId, shareForPaycheck(monthCents, monthIds.length, index, paycheck));
   }
   return byAllowance;

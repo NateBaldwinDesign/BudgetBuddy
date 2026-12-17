@@ -1,5 +1,5 @@
 import type { Purchase } from '../data/schemas';
-import { listMonthPeriodIds, type MonthlyPlan } from './monthlyAllowances';
+import { listAllowancePeriodIds, paycheckFor, type MonthlyPlan } from './monthlyAllowances';
 import { listLimitsForPeriod, listMonthLimits, type LimitFields } from './totalLimitsForPeriod';
 
 export type PurchaseFields = Pick<Purchase, 'allowanceId' | 'amountCents' | 'periodId' | 'deleted'>;
@@ -21,7 +21,8 @@ export function sumSpendingByAllowance(
 /**
  * How much was spent beyond each allowance's limit in a pay period, added up, in cents.
  * An allowance with no limit counts as $0, so all of its spending is over. A monthly
- * allowance's overage lands in the paycheck whose spending went past the month's limit.
+ * allowance's overage lands in the paycheck whose spending went past its allowance period's limit
+ * (see listAllowancePeriodIds).
  */
 export function totalOverspentForPeriod(
   limits: readonly LimitFields[],
@@ -38,12 +39,12 @@ export function totalOverspentForPeriod(
   }
   if (!plan || monthlyIds.size === 0) return total;
 
-  const monthIds = listMonthPeriodIds(plan.periods, periodId);
-  const throughIds = monthIds.slice(0, monthIds.indexOf(periodId) + 1);
-  const before = sumSpendingByAllowance(purchases, new Set(throughIds.slice(0, -1)));
-  const through = sumSpendingByAllowance(purchases, new Set(throughIds));
   const monthLimits = listMonthLimits(limits, periodId, plan);
   for (const allowanceId of monthlyIds) {
+    const ids = listAllowancePeriodIds(plan.periods, periodId, paycheckFor(plan, allowanceId));
+    const throughIds = ids.slice(0, ids.indexOf(periodId) + 1);
+    const before = sumSpendingByAllowance(purchases, new Set(throughIds.slice(0, -1)));
+    const through = sumSpendingByAllowance(purchases, new Set(throughIds));
     const limit = monthLimits.get(allowanceId) ?? 0;
     const overThrough = Math.max(0, (through.get(allowanceId) ?? 0) - limit);
     const overBefore = Math.max(0, (before.get(allowanceId) ?? 0) - limit);
