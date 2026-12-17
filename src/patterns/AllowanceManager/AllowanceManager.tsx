@@ -65,6 +65,7 @@ export interface AllowanceManagerProps {
   onAddMiniBudget: (values: MiniBudgetValues) => void;
   /** Opens a mini budget's own page. Mini budgets are edited there, not in this sheet. */
   onOpen: (allowance: Allowance) => void;
+  onMoveFunding?: (allowance: Allowance) => void;
   /** Only these allowances are listed (e.g. search results). All are listed when left out. */
   visibleIds?: ReadonlySet<string>;
   /** Shown instead of the lists when `visibleIds` leaves nothing to show. */
@@ -84,6 +85,7 @@ export function AllowanceManager({
   onRemove,
   onAddMiniBudget,
   onOpen,
+  onMoveFunding,
   visibleIds,
   emptyState,
 }: AllowanceManagerProps) {
@@ -248,6 +250,12 @@ export function AllowanceManager({
               options={FREQUENCY_OPTIONS}
               value={frequency}
               onChange={setFrequency}
+              isDisabled={Boolean(current && onMoveFunding)}
+              description={
+                current && onMoveFunding
+                  ? 'Existing timing stays unchanged to protect earlier paychecks.'
+                  : undefined
+              }
             />
             {frequency === 'month' && (
               <>
@@ -256,11 +264,23 @@ export function AllowanceManager({
                   options={MONTH_PAYCHECK_OPTIONS}
                   value={monthPaycheck}
                   onChange={setMonthPaycheck}
+                  isDisabled={Boolean(current && onMoveFunding)}
                 />
                 <p className="allowance-manager__hint">
                   {MONTH_PAYCHECK_HINTS[monthPaycheck]}
                   {monthPaycheck === 'second' && ` ${SECOND_PAYCHECK_SPENDING_HINT}`}
                 </p>
+                {current && onMoveFunding && current.monthPaycheck !== 'split' && (
+                  <Button
+                    variant="secondary"
+                    onPress={() => {
+                      close();
+                      onMoveFunding(current);
+                    }}
+                  >
+                    Move allowance funding
+                  </Button>
+                )}
               </>
             )}
             <MoneyField

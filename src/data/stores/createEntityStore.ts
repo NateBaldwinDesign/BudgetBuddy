@@ -31,6 +31,7 @@ export async function readValidatedEntityRows<Name extends EntityName>(
 ): Promise<EntityOf<Name>[]> {
   const accountingEntity = [
     'allowances',
+    'allowanceFundingChanges',
     'purchases',
     'payPeriods',
     'savingsGoals',

@@ -27,6 +27,12 @@ Any feature that changes data, or any change to sync, sign-in, or the Sheets cli
 
 ## Rules
 
+- Monthly allowance moves use `previewAllowanceFundingMove` /
+  `applyAllowanceFundingMove`: revalidate the snapshot, save a complete grouped
+  command and outbox atomically, publish after commit. Different-row proposals
+  can conflict; resolution is another forward-only validated command, never
+  timestamp selection or deletion of consumed history.
+
 - Financial mini-budget actions use `withMiniBudgetAccounting` to commit source/purchase,
   savings activity, goal balance, and outbox changes together. Publish stores after commit.
 - Generated linked-savings withdrawals are deterministic and reconciled by delta, never

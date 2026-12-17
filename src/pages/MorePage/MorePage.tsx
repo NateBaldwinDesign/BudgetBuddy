@@ -36,15 +36,23 @@ function SyncIssuesSection() {
   const conflicts = useSyncStatusStore((state) => state.conflicts);
   const needsAttention = useSyncStatusStore((state) => state.needsAttention);
   const [busyConflictId, setBusyConflictId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   if (conflicts.length === 0 && needsAttention.length === 0) return null;
 
   const spreadsheetId = useConnectionStore.getState().spreadsheetId;
   const handleResolve = async (conflict: ConflictRecord, choice: ConflictChoice) => {
     setBusyConflictId(conflict.id);
+    setError(null);
     try {
       await resolveConflict(conflict, choice);
       await syncController.refreshCounts();
       syncScheduler.syncNow();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'The funding choice could not be saved. Try again.',
+      );
     } finally {
       setBusyConflictId(null);
     }
@@ -53,6 +61,7 @@ function SyncIssuesSection() {
   return (
     <section className="more-page__section" aria-labelledby="sync-heading">
       <h2 id="sync-heading">Saving to Google Sheets</h2>
+      {error && <p role="alert">{error}</p>}
       <SyncIssuesView
         conflicts={conflicts}
         needsAttention={needsAttention}

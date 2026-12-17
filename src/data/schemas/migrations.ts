@@ -187,6 +187,12 @@ export const MIGRATIONS: Migrations = {
     })),
   }),
   16: migrateMiniBudgetLedger,
+  /** Existing purchases retain their funding history; no move is inferred from legacy data. */
+  17: (data) => ({
+    ...data,
+    purchases: data.purchases?.map((row) => ({ allowanceCoverage: null, ...row })),
+    allowanceFundingChanges: data.allowanceFundingChanges ?? [],
+  }),
 };
 
 export function migrateSnapshot(

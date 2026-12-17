@@ -23,6 +23,7 @@ import { getMonthlyPlan } from './monthlyPlan';
 import { getDatabase } from '../storage/database';
 import { saveEntity } from '../storage/saveEntity';
 import { readFinanceRows, withMiniBudgetAccounting } from './miniBudgetReserveActions';
+import { resolveAllowanceFunding } from '../../functions/resolveAllowanceFunding';
 
 export interface PurchaseDetails {
   /** Leave out to log a new purchase. */
@@ -72,7 +73,7 @@ async function writePurchase(details: PurchaseDetails): Promise<string | null> {
     ? ((await getDatabase().purchases.get(details.id)) ??
       usePurchasesStore.getState().byId[details.id])
     : undefined;
-  await saveEntity('purchases', {
+  const input = {
     ...existing,
     id: existing?.id ?? details.id ?? createId(),
     amountCents: details.amountCents,
@@ -90,7 +91,52 @@ async function writePurchase(details: PurchaseDetails): Promise<string | null> {
     note: details.note,
     enteredBy: existing?.enteredBy ?? getCurrentUserEmail(),
     splitId: details.splitId !== undefined ? details.splitId : (existing?.splitId ?? null),
-  });
+    allowanceCoverage: existing?.allowanceCoverage ?? null,
+  };
+  const financialEdit =
+    !existing ||
+    existing.amountCents !== input.amountCents ||
+    existing.date !== input.date ||
+    existing.allowanceId !== input.allowanceId ||
+    existing.periodId !== input.periodId;
+  if (financialEdit) input.allowanceCoverage = null;
+  const plan = getMonthlyPlan();
+  plan.periods = (await readFinanceRows('payPeriods')).filter((row) => !row.deleted);
+  plan.fundingChanges = await readFinanceRows('allowanceFundingChanges');
+  const currentPurchases = (await readFinanceRows('purchases')).filter(
+    (row) => row.id !== input.id,
+  );
+  const next = {
+    ...input,
+    deleted: false,
+    updatedAt: existing?.updatedAt ?? new Date().toISOString(),
+    updatedBy: existing?.updatedBy ?? '',
+  };
+  const funding = resolveAllowanceFunding(
+    await readFinanceRows('spendingLimits'),
+    [...currentPurchases, next],
+    plan,
+  );
+  const boundary = input.allowanceId ? funding.managedFrom.get(input.allowanceId) : undefined;
+  if (financialEdit && boundary && period.startDate >= boundary) {
+    const issues = funding.issues.filter((issue) => issue.allowanceId === input.allowanceId);
+    if (issues.length) return issues.map((issue) => issue.message).join(' ');
+    const coverage = funding.purchases.get(input.id);
+    const changeId = plan.fundingChanges.findLast(
+      (row) =>
+        !row.deleted &&
+        row.proposal.entries.some((entry) => entry.allowanceId === input.allowanceId),
+    )?.id;
+    if (!coverage || !changeId)
+      return 'The allowance funding source could not be read. Reopen this paycheck.';
+    input.allowanceCoverage = {
+      changeId,
+      windowId: coverage.coverage[0]?.windowId ?? null,
+      coveredCents: coverage.coverage.reduce((sum, part) => sum + part.amountCents, 0),
+      directCents: coverage.directCents,
+    };
+  }
+  await saveEntity('purchases', input);
   return null;
 }
 
@@ -187,6 +233,26 @@ export async function saveSpendingLimit(
 export function limitPeriodIdFor(allowanceId: string, periodId: string): string {
   const plan = getMonthlyPlan();
   if (!plan.monthlyIds.has(allowanceId)) return periodId;
+  const funding = resolveAllowanceFunding(
+    Object.values(useSpendingLimitsStore.getState().byId),
+    plan.purchases ?? [],
+    plan,
+  );
+  const date = plan.periods.find((row) => row.id === periodId)?.startDate;
+  const boundary = funding.managedFrom.get(allowanceId);
+  if (boundary && date && date >= boundary) {
+    const window = funding.windows.find(
+      (row) =>
+        row.allowanceId === allowanceId &&
+        row.startDate <= date &&
+        (!row.nextDate || date < row.nextDate),
+    );
+    return window
+      ? (plan.periods
+          .filter((row) => row.startDate.slice(0, 7) === window.month)
+          .sort((a, b) => a.startDate.localeCompare(b.startDate))[0]?.id ?? periodId)
+      : periodId;
+  }
   return allowanceMonthStartId(plan.periods, periodId, paycheckFor(plan, allowanceId));
 }
 
@@ -207,6 +273,27 @@ export async function saveDefaultLimit(
     const plan = getMonthlyPlan();
     const isMonthly = plan.monthlyIds.has(allowanceId);
     const paycheck = paycheckFor(plan, allowanceId);
+    const funding = resolveAllowanceFunding(Object.values(limits), plan.purchases ?? [], plan);
+    for (const window of funding.windows.filter(
+      (row) => row.allowanceId === allowanceId && funding.managedFrom.has(allowanceId),
+    )) {
+      const target = periods
+        .filter((row) => row.startDate.slice(0, 7) === window.month)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))[0]?.id;
+      if (!target) continue;
+      const own = limits[limitId(allowanceId, target)];
+      if (window.nextDate && window.nextDate <= today) {
+        if (!own || own.deleted) await saveSpendingLimit(allowanceId, target, window.amountCents);
+      } else if (
+        window.startDate <= today ||
+        (funding.managedFrom.get(allowanceId) ?? '9999-12-31') <= window.startDate
+      ) {
+        const protectedCents = window.lots.reduce((sum, lot) => sum + lot.usedCents, 0);
+        if (amountCents !== null && amountCents < protectedCents)
+          throw new Error('The usual amount cannot be below recorded allowance spending.');
+        await saveSpendingLimit(allowanceId, target, amountCents);
+      }
+    }
     // A month's amount is stored on its first paycheck, and stays changeable until the
     // allowance period that starts on the month's chosen paycheck has ended.
     const monthEnded = (firstId: string) => {

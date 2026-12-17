@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AllowanceFundingChangeSchema,
   AllowanceSchema,
   BillOccurrenceSchema,
   BillSchema,
@@ -220,6 +221,7 @@ describe('entity schemas', () => {
   it('has a schema for every stored entity', () => {
     expect(Object.keys(ENTITY_SCHEMAS).sort()).toEqual(
       [
+        'allowanceFundingChanges',
         'allowances',
         'billOccurrences',
         'bills',
@@ -242,6 +244,160 @@ describe('entity schemas', () => {
         'spendingLimits',
       ].sort(),
     );
+  });
+
+  describe('allowance funding commands', () => {
+    const purchase = {
+      purchaseId: 'purchase1',
+      date: '2026-12-05',
+      periodId: 'p1',
+      amountCents: 300,
+      updatedAt: base.updatedAt,
+      coverage: [{ windowId: 'window1', periodId: 'p1', amountCents: 200 }],
+      directCents: 100,
+    };
+    const entry = {
+      allowanceId: 'food',
+      windowId: 'window1',
+      month: '2026-12',
+      sourcePeriodId: 'p1',
+      amountCents: 1000,
+      protectedCents: 200,
+      movableCents: 800,
+      legacyPaycheck: 'first',
+      parentChangeId: null,
+      purchases: [purchase],
+    };
+    const proposal = {
+      destinationPeriodId: 'p2',
+      effectiveDate: '2026-12-18',
+      scope: 'once',
+      placement: 'second',
+      entries: [entry],
+      resolves: [],
+    };
+
+    it('retains a complete grouped command and its parent and resolution history', () => {
+      const grouped = {
+        ...proposal,
+        scope: 'future',
+        placement: 'last',
+        resolves: ['old-change'],
+        entries: [
+          entry,
+          { ...entry, allowanceId: 'gas', parentChangeId: 'old-change', purchases: [] },
+        ],
+      };
+      expect(AllowanceFundingChangeSchema.parse({ ...base, proposal: grouped })).toEqual({
+        ...base,
+        proposal: grouped,
+      });
+    });
+
+    it.each([
+      ['empty group', { entries: [] }],
+      ['invalid effective date', { effectiveDate: '2026-02-30' }],
+      ['invalid scope', { scope: 'all' }],
+      ['invalid placement', { placement: 'split' }],
+      ['duplicate allowance', { entries: [entry, entry] }],
+      ['invalid month', { entries: [{ ...entry, month: '2026-13' }] }],
+      ['unbalanced funding', { entries: [{ ...entry, amountCents: 1001 }] }],
+      ['no movable funding', { entries: [{ ...entry, amountCents: 200, movableCents: 0 }] }],
+      ['negative protected money', { entries: [{ ...entry, protectedCents: -1 }] }],
+      ['fractional money', { entries: [{ ...entry, movableCents: 800.5 }] }],
+      ['invalid legacy paycheck', { entries: [{ ...entry, legacyPaycheck: 'last' }] }],
+      [
+        'unbalanced purchase',
+        { entries: [{ ...entry, purchases: [{ ...purchase, directCents: 99 }] }] },
+      ],
+      ['zero purchase', { entries: [{ ...entry, purchases: [{ ...purchase, amountCents: 0 }] }] }],
+      [
+        'invalid purchase date',
+        { entries: [{ ...entry, purchases: [{ ...purchase, date: '2026-02-30' }] }] },
+      ],
+      [
+        'invalid purchase timestamp',
+        { entries: [{ ...entry, purchases: [{ ...purchase, updatedAt: 'yesterday' }] }] },
+      ],
+      [
+        'duplicate purchase within an entry',
+        { entries: [{ ...entry, purchases: [purchase, purchase] }] },
+      ],
+      ['duplicate purchase across entries', { entries: [entry, { ...entry, allowanceId: 'gas' }] }],
+      [
+        'negative coverage',
+        {
+          entries: [
+            {
+              ...entry,
+              purchases: [
+                {
+                  ...purchase,
+                  coverage: [{ windowId: 'window1', periodId: 'p1', amountCents: -1 }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      [
+        'negative direct money',
+        { entries: [{ ...entry, purchases: [{ ...purchase, directCents: -1 }] }] },
+      ],
+    ])('rejects %s', (_label, change) => {
+      expect(
+        AllowanceFundingChangeSchema.safeParse({ ...base, proposal: { ...proposal, ...change } })
+          .success,
+      ).toBe(false);
+    });
+
+    it('accepts no purchases and wholly direct purchase snapshots', () => {
+      expect(
+        AllowanceFundingChangeSchema.safeParse({
+          ...base,
+          proposal: {
+            ...proposal,
+            placement: 'first',
+            entries: [
+              {
+                ...entry,
+                legacyPaycheck: 'second',
+                purchases: [{ ...purchase, coverage: [], directCents: 300 }],
+              },
+            ],
+          },
+        }).success,
+      ).toBe(true);
+    });
+
+    it('keeps purchase coverage optional and nullable, and validates explicit allocations', () => {
+      const row = { ...base, date: '2026-12-05', periodId: 'p1', amountCents: 300 };
+      expect(PurchaseSchema.parse(row)).not.toHaveProperty('allowanceCoverage');
+      expect(
+        PurchaseSchema.parse({ ...row, allowanceCoverage: null }).allowanceCoverage,
+      ).toBeNull();
+      const allowanceCoverage = {
+        changeId: 'change1',
+        windowId: null,
+        coveredCents: 200,
+        directCents: 100,
+      };
+      expect(PurchaseSchema.parse({ ...row, allowanceCoverage }).allowanceCoverage).toEqual(
+        allowanceCoverage,
+      );
+      expect(
+        PurchaseSchema.safeParse({
+          ...row,
+          allowanceCoverage: { ...allowanceCoverage, coveredCents: -1 },
+        }).success,
+      ).toBe(false);
+      expect(
+        PurchaseSchema.safeParse({
+          ...row,
+          allowanceCoverage: { ...allowanceCoverage, directCents: 0.5 },
+        }).success,
+      ).toBe(false);
+    });
   });
 
   it('accepts a zero recurring override but rejects invalid savings plan money or dates', () => {

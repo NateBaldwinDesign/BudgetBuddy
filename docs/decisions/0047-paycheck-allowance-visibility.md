@@ -18,3 +18,11 @@ Date: 2026-12-14
 
 Nate archived an allowance and changed another to "second paycheck only", but both kept showing on
 every paycheck, which made the Spending tab confusing.
+
+## Update: moved monthly funding
+
+Decision [0056](0056-forward-only-allowance-funding.md) places a managed card on
+its actual funding paycheck, including a source retaining protected spending.
+Other paychecks still show it when purchases exist. The persistent **Move
+allowance funding** action lists eligible allowances independently of card
+visibility, so an unfunded destination does not hide the action.

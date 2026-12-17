@@ -12,6 +12,7 @@ import { createAllowancesFromCategories } from '../../functions/createAllowances
 import { saveEntity } from '../storage/saveEntity';
 import { buildTabSetup } from './createBudgetSpreadsheet';
 import { SHEET_TABS, cellsToRow, idHeaderOf, rowToCells, type SheetContext } from './sheetTabs';
+import { refreshAllowanceFundingConflicts } from './allowanceFundingConflicts';
 
 export interface SheetProblem {
   tab: string;
@@ -284,7 +285,8 @@ export function createSyncEngine({
       }
       await database.conflicts.bulkPut(conflicts);
     });
-    return { sent: entries.length, conflicts: conflicts.length };
+    await refreshAllowanceFundingConflicts(database);
+    return { sent: entries.length, conflicts: await database.conflicts.count() };
   }
 
   async function pull(): Promise<PullResult> {
@@ -390,6 +392,13 @@ export function createSyncEngine({
     }
 
     const createdAllowances = await splitAllowancesFromCategories(tabs);
+    if (schemaVersion !== null && schemaVersion < SCHEMA_VERSION && needsAttention.length === 0)
+      await saveEntity(
+        'settings',
+        { id: 'schemaVersion', value: String(SCHEMA_VERSION) },
+        { database, userEmail, now: now() },
+      );
+    if (needsAttention.length === 0) await refreshAllowanceFundingConflicts(database);
 
     await database.syncMeta.bulkPut([
       { key: NEEDS_ATTENTION_KEY, value: needsAttention },

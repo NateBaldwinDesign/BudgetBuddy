@@ -26,6 +26,8 @@ import {
   type MiniBudgetValues,
 } from '../../patterns/AllowanceManager';
 import { ListFinder } from '../../patterns/ListFinder';
+import { MoveAllowanceFundingSheet } from '../../views/MoveAllowanceFundingSheet';
+import { usePayPeriodsStore } from '../../data/stores/entityStores';
 import './AllowancesPage.css';
 
 const allRows = <Row,>(byId: Record<string, Row>) => Object.values(byId);
@@ -66,6 +68,9 @@ export function AllowancesPage() {
   const today = todayPlainDate();
   const [, navigate] = useLocation();
   const [filters, setFilters] = useState<AllowanceFilters>(NO_ALLOWANCE_FILTERS);
+  const [fundingPeriodId, setFundingPeriodId] = useState<string | null>(null);
+  const periodsById = usePayPeriodsStore((state) => state.byId);
+  const [fundingError, setFundingError] = useState<string | null>(null);
   const setFilter = (next: Partial<AllowanceFilters>) => setFilters({ ...filters, ...next });
   const clearFilters = () => setFilters(NO_ALLOWANCE_FILTERS);
   const isNarrowed = isAllowanceListNarrowed(filters);
@@ -85,6 +90,15 @@ export function AllowancesPage() {
   const handleSave = async (allowance: Allowance, values: AllowanceValues) => {
     const { usualAmountCents, ...fields } = values;
     if (
+      fields.frequency !== allowance.frequency ||
+      fields.monthPaycheck !== allowance.monthPaycheck
+    ) {
+      setFundingError(
+        'Use Move allowance funding on a paycheck to change timing without changing history.',
+      );
+      return;
+    }
+    if (
       fields.name !== allowance.name ||
       fields.flexible !== allowance.flexible ||
       fields.frequency !== allowance.frequency ||
@@ -100,6 +114,7 @@ export function AllowancesPage() {
   return (
     <>
       <h1>Allowances</h1>
+      {fundingError && <p role="alert">{fundingError}</p>}
       <p className="allowances-page__hint">
         How much you plan to spend on each thing every paycheck, like groceries or gas. Mark fun
         money as flexible so we can suggest trimming it when a paycheck runs short. To change just
@@ -141,6 +156,19 @@ export function AllowancesPage() {
         />
       </ListFinder>
       <AllowanceManager
+        onMoveFunding={() => {
+          const current = Object.values(periodsById)
+            .filter((row) => !row.deleted && row.status === 'open' && row.endDate >= today)
+            .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+          if (!current)
+            setFundingError(
+              'Open your paycheck calendar and add a current or future paycheck first.',
+            );
+          else {
+            setFundingError(null);
+            setFundingPeriodId(current.id);
+          }
+        }}
         allowances={allowances}
         visibleIds={isNarrowed ? new Set(visible.map((allowance) => allowance.id)) : undefined}
         emptyState={
@@ -158,6 +186,13 @@ export function AllowancesPage() {
         onAddMiniBudget={(values) => void handleAddMiniBudget(values)}
         onOpen={(allowance) => navigate(`/allowances/${allowance.id}`)}
       />
+      {fundingPeriodId && (
+        <MoveAllowanceFundingSheet
+          periodId={fundingPeriodId}
+          today={today}
+          onClose={() => setFundingPeriodId(null)}
+        />
+      )}
     </>
   );
 }

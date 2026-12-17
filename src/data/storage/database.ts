@@ -40,6 +40,7 @@ export const DEFAULT_DATABASE_NAME = 'budget-buddy';
 export class BudgetDatabase extends Dexie {
   declare categories: EntityTables['categories'];
   declare allowances: EntityTables['allowances'];
+  declare allowanceFundingChanges: EntityTables['allowanceFundingChanges'];
   declare bills: EntityTables['bills'];
   declare debts: EntityTables['debts'];
   declare incomeSources: EntityTables['incomeSources'];
@@ -169,6 +170,16 @@ export class BudgetDatabase extends Dexie {
                   ]?.[0] ?? row);
             entry.before = migrate(entry.before);
             entry.after = migrate(entry.after) ?? entry.after;
+          });
+      });
+    this.version(6)
+      .stores({ allowanceFundingChanges: 'id' })
+      .upgrade(async (transaction) => {
+        await transaction
+          .table('purchases')
+          .toCollection()
+          .modify((row: Record<string, unknown>) => {
+            if (!('allowanceCoverage' in row)) row.allowanceCoverage = null;
           });
       });
   }

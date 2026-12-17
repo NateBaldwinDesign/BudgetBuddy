@@ -24,6 +24,11 @@ Any code that adds, compares, formats, or parses money or dates, generates sched
 
 ## Schedules and pay periods
 
+- Ordinary monthly funding moves use `resolveAllowanceFunding` and stable
+  allowance/month window IDs. Never shift existing `monthPaycheck` globally.
+  Recorded coverage stays protected; only unused funding moves. Active monthly
+  reserves survive paycheck closure and release unused cash forward at renewal.
+
 - `listScheduleDates(schedule, from, to)` is the only way to expand a schedule.
 - A pay period runs from a paycheck date through the day before the next paycheck. `findPeriodForDate(date, periods)`.
 - Occurrence IDs are predictable: `${itemId}_${originalDueDate}`.

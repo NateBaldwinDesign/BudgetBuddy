@@ -1,4 +1,6 @@
 import type { Allowance } from '../data/schemas';
+import { isFundingManaged, resolveAllowanceFunding } from './resolveAllowanceFunding';
+import { formatShortDate } from './formatShortDate';
 import {
   formatAllowancePeriodLabel,
   isChosenPaycheck,
@@ -23,6 +25,8 @@ export interface LimitSummary {
   monthLabel?: string;
   /** True when monthLabel is a date range rather than a month name. */
   isDateRange?: boolean;
+  fundingNote?: string;
+  fundingMonthStartId?: string;
 }
 
 interface SummarizeLimitsInput {
@@ -69,10 +73,24 @@ export function summarizeLimits({
   const index = Math.max(0, monthPeriodIds.indexOf(periodId));
   // A "first"/"second" paycheck allowance shows on other paychecks only while they have purchases for it.
   const usedHere = sumSpendingByAllowance(purchases, new Set([periodId]));
+  const funding = plan ? resolveAllowanceFunding(limits, plan.purchases ?? [], plan) : undefined;
+  const date = plan?.periods.find((row) => row.id === periodId)?.startDate;
+  const managed = (id: string) =>
+    Boolean(plan && funding && isFundingManaged(funding, plan, id, periodId));
+  const activeWindow = (id: string) =>
+    funding?.windows.find(
+      (row) =>
+        row.allowanceId === id &&
+        date &&
+        row.startDate <= date &&
+        (!row.nextDate || date < row.nextDate),
+    );
   const monthIds = [...monthlyIds].filter(
     (id) =>
       (monthLimits.has(id) || monthUsed.has(id)) &&
-      (isChosenPaycheck(monthPeriodIds.length, index, plan ? paycheckFor(plan, id) : 'split') ||
+      ((managed(id)
+        ? (funding?.periods.get(periodId)?.deductions.get(id) ?? 0) > 0
+        : isChosenPaycheck(monthPeriodIds.length, index, plan ? paycheckFor(plan, id) : 'split')) ||
         usedHere.has(id)),
   );
   return [
@@ -83,6 +101,44 @@ export function summarizeLimits({
       usedCents: usedByAllowance.get(allowanceId) ?? 0,
     })),
     ...monthIds.map((allowanceId) => {
+      if (managed(allowanceId)) {
+        const window = activeWindow(allowanceId);
+        const usedCents = [...(funding?.purchases.values() ?? [])]
+          .filter(
+            (row) =>
+              row.coverage.some((part) => part.windowId === window?.id) ||
+              (row.coverage.length === 0 &&
+                date &&
+                plan?.periods.some(
+                  (period) =>
+                    period.id === row.periodId &&
+                    window &&
+                    period.startDate >= window.startDate &&
+                    (!window.nextDate || period.startDate < window.nextDate),
+                )),
+          )
+          .filter(
+            (row) =>
+              plan?.purchases?.find((purchase) => purchase.id === row.purchaseId)?.allowanceId ===
+              allowanceId,
+          )
+          .reduce((sum, row) => sum + row.amountCents, 0);
+        return {
+          allowanceId,
+          allowanceName: nameOf(allowanceId),
+          limitCents: window?.amountCents ?? 0,
+          usedCents,
+          monthLabel: window ? `${formatShortDate(window.startDate)} funding` : 'No active funding',
+          fundingNote: window
+            ? `Funded from ${formatShortDate(window.startDate)}. Earlier purchases keep their original charges.`
+            : 'No funding available yet.',
+          fundingMonthStartId: window
+            ? plan?.periods
+                .filter((period) => period.startDate.slice(0, 7) === window.month)
+                .sort((a, b) => a.startDate.localeCompare(b.startDate))[0]?.id
+            : undefined,
+        };
+      }
       const paycheck = plan ? paycheckFor(plan, allowanceId) : 'split';
       return {
         allowanceId,

@@ -1,0 +1,20 @@
+.move-allowance-funding-sheet {
+  display: grid;
+  gap: var(--space-24);
+  container-type: inline-size;
+}
+
+.move-allowance-funding-sheet__allowance {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.move-allowance-funding-sheet__preview {
+  display: grid;
+  gap: var(--space-24);
+  padding: var(--space-16);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+}

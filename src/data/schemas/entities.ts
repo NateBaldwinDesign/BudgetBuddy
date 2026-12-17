@@ -158,6 +158,97 @@ export const PurchaseSchema = EntityBaseSchema.extend({
   merchant: z.string().default(''),
   /** Parts of one split purchase share this id; null = not split. */
   splitId: IdSchema.nullable().default(null),
+  allowanceCoverage: z
+    .object({
+      changeId: IdSchema,
+      windowId: IdSchema.nullable(),
+      coveredCents: NonNegativeCentsSchema,
+      directCents: NonNegativeCentsSchema,
+    })
+    .nullable()
+    .optional(),
+});
+
+const AllowanceFundingPurchaseSchema = z
+  .object({
+    purchaseId: IdSchema,
+    date: PlainDateSchema,
+    periodId: IdSchema,
+    amountCents: PositiveCentsSchema,
+    updatedAt: z.iso.datetime(),
+    coverage: z.array(
+      z.object({
+        windowId: IdSchema,
+        periodId: IdSchema,
+        amountCents: NonNegativeCentsSchema,
+      }),
+    ),
+    directCents: NonNegativeCentsSchema,
+  })
+  .refine(
+    (purchase) =>
+      purchase.amountCents ===
+      purchase.coverage.reduce((total, coverage) => total + coverage.amountCents, 0) +
+        purchase.directCents,
+    {
+      message: 'Purchase coverage and direct money must equal the purchase amount.',
+      path: ['amountCents'],
+    },
+  );
+
+const AllowanceFundingEntrySchema = z
+  .object({
+    allowanceId: IdSchema,
+    windowId: IdSchema,
+    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use a month written YYYY-MM'),
+    sourcePeriodId: IdSchema,
+    amountCents: NonNegativeCentsSchema,
+    protectedCents: NonNegativeCentsSchema,
+    movableCents: PositiveCentsSchema,
+    legacyPaycheck: z.enum(['first', 'second']),
+    parentChangeId: IdSchema.nullable(),
+    purchases: z.array(AllowanceFundingPurchaseSchema),
+  })
+  .refine((entry) => entry.amountCents === entry.protectedCents + entry.movableCents, {
+    message: 'Protected and movable money must equal the funding amount.',
+    path: ['amountCents'],
+  });
+
+/** One complete command for a grouped funding move; history is retained in new command rows. */
+export const AllowanceFundingChangeSchema = EntityBaseSchema.extend({
+  proposal: z
+    .object({
+      destinationPeriodId: IdSchema,
+      effectiveDate: PlainDateSchema,
+      scope: z.enum(['once', 'future']),
+      placement: z.enum(['first', 'second', 'last']),
+      entries: z.array(AllowanceFundingEntrySchema).min(1),
+      resolves: z.array(IdSchema),
+    })
+    .superRefine((proposal, context) => {
+      const allowanceIds = new Set<string>();
+      const purchaseIds = new Set<string>();
+      proposal.entries.forEach((entry, entryIndex) => {
+        if (allowanceIds.has(entry.allowanceId)) {
+          context.addIssue({
+            code: 'custom',
+            message: 'Each allowance must appear only once in a funding move.',
+            path: ['entries', entryIndex, 'allowanceId'],
+          });
+        }
+        allowanceIds.add(entry.allowanceId);
+        entry.purchases.forEach((purchase, purchaseIndex) => {
+          if (purchaseIds.has(purchase.purchaseId)) {
+            context.addIssue({
+              code: 'custom',
+              message: 'Each purchase must appear only once in a funding move.',
+              path: ['entries', entryIndex, 'purchases', purchaseIndex, 'purchaseId'],
+            });
+          }
+          purchaseIds.add(purchase.purchaseId);
+        });
+      });
+    }),
 });
 
 /** A per-period spending limit. periodId null = the default for every period. */
@@ -308,6 +399,7 @@ export const SettingSchema = EntityBaseSchema.extend({
 export const ENTITY_SCHEMAS = {
   categories: CategorySchema,
   allowances: AllowanceSchema,
+  allowanceFundingChanges: AllowanceFundingChangeSchema,
   bills: BillSchema,
   debts: DebtSchema,
   incomeSources: IncomeSourceSchema,
@@ -340,6 +432,7 @@ export type EntityInput<Name extends EntityName> = Omit<
 
 export type Category = EntityOf<'categories'>;
 export type Allowance = EntityOf<'allowances'>;
+export type AllowanceFundingChange = EntityOf<'allowanceFundingChanges'>;
 export type Bill = EntityOf<'bills'>;
 export type Debt = EntityOf<'debts'>;
 export type IncomeSource = EntityOf<'incomeSources'>;

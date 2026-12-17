@@ -15,6 +15,9 @@ import { ENTITY_STORES } from './entityStores';
 
 export const MINI_BUDGET_FINANCE_TABLES = [
   'allowances',
+  'spendingLimits',
+  'settings',
+  'allowanceFundingChanges',
   'miniBudgetFunding',
   'miniBudgetSavingsLinks',
   'miniBudgetReleases',

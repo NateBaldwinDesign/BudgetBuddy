@@ -11,6 +11,11 @@ Adding or changing an entity, a field, a sheet tab, or a sheet column.
 
 ## Rules
 
+- Allowance funding changes store one complete typed JSON proposal per grouped
+  action. Purchase coverage is optional/null for legacy rows. Migration must
+  not infer moves or change financial history; dependent coverage and parent
+  references are validated after complete pulls.
+
 - One Zod schema per entity in `src/data/schemas/`, e.g. `BillSchema`. Types come from `z.infer`.
 - Every entity row has: `id` (string), `updatedAt` (ISO timestamp), `updatedBy` (email), `deleted` (boolean).
 - Money fields are integer cents (`…Cents`) in code; the sheet mapper converts to dollars.

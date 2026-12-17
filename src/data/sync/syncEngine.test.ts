@@ -6,6 +6,7 @@ import { SHEET_TABS, cellsToRow, rowToCells } from './sheetTabs';
 import { SheetsTemporaryError } from './SheetsClient';
 import { createSyncEngine } from './syncEngine';
 import { buildTabSetups } from './createBudgetSpreadsheet';
+import { SCHEMA_VERSION } from '../schemas';
 
 let database: BudgetDatabase;
 let client: FakeSheetsClient;
@@ -72,7 +73,9 @@ describe('push', () => {
       migrationState: 'ready',
     });
     expect(await database.savingsActivity.get('fund')).toMatchObject({ amountCents: -2000 });
-    expect(await database.settings.get('schemaVersion')).toMatchObject({ value: '16' });
+    expect(await database.settings.get('schemaVersion')).toMatchObject({
+      value: String(SCHEMA_VERSION),
+    });
     expect(await database.outbox.count()).toBe(0);
   });
   it('refuses newer sheet data before changing headers, tabs, rows, or the outbox', async () => {

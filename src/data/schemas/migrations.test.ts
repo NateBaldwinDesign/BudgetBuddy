@@ -2,6 +2,37 @@ import { describe, expect, it } from 'vitest';
 import { migrateSnapshot, type Migrations } from './migrations';
 import { SCHEMA_VERSION } from './version';
 
+describe('version 17', () => {
+  it('adds only missing purchase coverage and an empty command table without changing queued edits', () => {
+    const coverage = { changeId: 'change1', windowId: null, coveredCents: 100, directCents: 200 };
+    const purchases = [
+      { id: 'legacy', amountCents: 300, periodId: 'p1', date: '2026-12-01' },
+      { id: 'covered', amountCents: 300, allowanceCoverage: coverage },
+      { id: 'null', allowanceCoverage: null },
+    ];
+    const outbox = [{ id: 'queue', before: { amountCents: 200 }, after: purchases[0] }];
+    const allowances = [{ id: 'food', monthPaycheck: 'first' }];
+    const result = migrateSnapshot({ purchases, outbox, allowances }, 16, { toVersion: 17 });
+    expect(result).toEqual({
+      purchases: [{ ...purchases[0], allowanceCoverage: null }, purchases[1], purchases[2]],
+      outbox,
+      allowances,
+      allowanceFundingChanges: [],
+    });
+    expect(result.outbox).toBe(outbox);
+    expect(purchases[0]).not.toHaveProperty('allowanceCoverage');
+  });
+
+  it('preserves existing commands and creates no financial rows in an empty snapshot', () => {
+    const commands = [{ id: 'change1', proposal: { destinationPeriodId: 'p2' } }];
+    expect(migrateSnapshot({}, 16, { toVersion: 17 }).allowanceFundingChanges).toEqual([]);
+    expect(
+      migrateSnapshot({ allowanceFundingChanges: commands }, 16, { toVersion: 17 })
+        .allowanceFundingChanges,
+    ).toBe(commands);
+  });
+});
+
 describe('migrateSnapshot', () => {
   it('returns data unchanged when already current', () => {
     const snapshot = { categories: [{ id: 'a', name: 'Gas' }] };

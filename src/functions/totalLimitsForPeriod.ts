@@ -1,4 +1,5 @@
 import type { SpendingLimit } from '../data/schemas';
+import { isFundingManaged, resolveAllowanceFunding } from './resolveAllowanceFunding';
 import {
   allowanceMonthStartId,
   listMonthPeriodIds,
@@ -43,6 +44,21 @@ export function listMonthLimits(
     const amount = own.get(allowanceId);
     if (amount !== undefined) byAllowance.set(allowanceId, amount);
   }
+  if (plan.fundingChanges?.length) {
+    const funding = resolveAllowanceFunding(limits, plan.purchases ?? [], plan);
+    const date = plan.periods.find((period) => period.id === periodId)?.startDate;
+    for (const allowanceId of plan.monthlyIds) {
+      if (!isFundingManaged(funding, plan, allowanceId, periodId)) continue;
+      const window = funding.windows.find(
+        (row) =>
+          row.allowanceId === allowanceId &&
+          date &&
+          row.startDate <= date &&
+          (!row.nextDate || date < row.nextDate),
+      );
+      byAllowance.set(allowanceId, window?.amountCents ?? 0);
+    }
+  }
   return byAllowance;
 }
 
@@ -63,6 +79,16 @@ export function listLimitsForPeriod(
   for (const [allowanceId, monthCents] of listMonthLimits(limits, periodId, plan)) {
     const paycheck = paycheckFor(plan, allowanceId);
     byAllowance.set(allowanceId, shareForPaycheck(monthCents, monthIds.length, index, paycheck));
+  }
+  if (plan.fundingChanges?.length) {
+    const funding = resolveAllowanceFunding(limits, plan.purchases ?? [], plan);
+    for (const allowanceId of plan.monthlyIds) {
+      if (isFundingManaged(funding, plan, allowanceId, periodId))
+        byAllowance.set(
+          allowanceId,
+          funding.periods.get(periodId)?.deductions.get(allowanceId) ?? 0,
+        );
+    }
   }
   return byAllowance;
 }

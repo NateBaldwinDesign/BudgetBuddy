@@ -16,6 +16,7 @@ import { PeriodLimitSheet, type LimitSheetAllowance } from '../PeriodLimitSheet'
 import { useMonthlyPlan } from '../../data/stores/monthlyPlan';
 import { allowanceMonthStartId, paycheckFor } from '../../functions/monthlyAllowances';
 import { ShortfallBanner } from './ShortfallBanner';
+import { MoveAllowanceFundingSheet } from '../MoveAllowanceFundingSheet';
 import './AllowancesTab.css';
 
 export interface AllowancesTabProps {
@@ -72,6 +73,7 @@ export function AllowancesTab({ periodId, periodLabel, today }: AllowancesTabPro
     }
   };
   const [limitAllowance, setLimitAllowance] = useState<LimitSheetAllowance | null>(null);
+  const [isMovingFunding, setIsMovingFunding] = useState(false);
   // A $0 allowance with nothing spent was skipped (or never planned) for this paycheck.
   const isSkipped = ({ summary }: (typeof summaries)[number]) =>
     summary.limitCents === 0 && summary.usedCents === 0;
@@ -84,11 +86,9 @@ export function AllowancesTab({ periodId, periodLabel, today }: AllowancesTabPro
       month: summary.monthLabel
         ? {
             label: summary.monthLabel,
-            firstPeriodId: allowanceMonthStartId(
-              plan.periods,
-              periodId,
-              paycheckFor(plan, summary.allowanceId),
-            ),
+            firstPeriodId:
+              summary.fundingMonthStartId ??
+              allowanceMonthStartId(plan.periods, periodId, paycheckFor(plan, summary.allowanceId)),
           }
         : undefined,
     });
@@ -98,6 +98,9 @@ export function AllowancesTab({ periodId, periodLabel, today }: AllowancesTabPro
       <ShortfallBanner periodId={periodId} today={today} onConfirmBudgetStart={openBudgetStart} />
       <section className="allowances-tab__section" aria-labelledby="limits-heading">
         <h2 id="limits-heading">Everyday spending</h2>
+        <Button variant="secondary" onPress={() => setIsMovingFunding(true)}>
+          Move allowance funding
+        </Button>
         {summaries.length === 0 ? (
           <EmptyState
             title="No allowances yet"
@@ -115,6 +118,7 @@ export function AllowancesTab({ periodId, periodLabel, today }: AllowancesTabPro
                 key={row.summary.allowanceId}
                 summary={row.summary}
                 status={row.status}
+                note={row.summary.fundingNote}
                 onPress={() => openLimitSheet(row)}
               />
             ))}
@@ -177,6 +181,13 @@ export function AllowancesTab({ periodId, periodLabel, today }: AllowancesTabPro
         periodLabel={periodLabel}
         onClose={() => setLimitAllowance(null)}
       />
+      {isMovingFunding && (
+        <MoveAllowanceFundingSheet
+          periodId={periodId}
+          today={today}
+          onClose={() => setIsMovingFunding(false)}
+        />
+      )}
       <BottomSheet
         title="Confirm budget start"
         isOpen={isConfirmingStart}

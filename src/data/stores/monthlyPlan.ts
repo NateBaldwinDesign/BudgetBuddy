@@ -2,13 +2,21 @@ import { useMemo } from 'react';
 import type { MonthlyPlan } from '../../functions/monthlyAllowances';
 import { isPlainDate, type PlainDate } from '../../functions/plainDate';
 import type { EntityOf } from '../schemas';
-import { useAllowancesStore, usePayPeriodsStore, useSettingsStore } from './entityStores';
+import {
+  useAllowancesStore,
+  usePayPeriodsStore,
+  useSettingsStore,
+  useAllowanceFundingChangesStore,
+  usePurchasesStore,
+} from './entityStores';
 import { listVisible } from './listPeriods';
 
 function buildPlan(
   allowancesById: Record<string, EntityOf<'allowances'>>,
   periodsById: Record<string, EntityOf<'payPeriods'>>,
   trackingStartDate: PlainDate | undefined,
+  fundingChanges: readonly EntityOf<'allowanceFundingChanges'>[] = [],
+  purchases: readonly EntityOf<'purchases'>[] = [],
 ): MonthlyPlan {
   return {
     ...(trackingStartDate ? { trackingStartDate } : {}),
@@ -18,6 +26,8 @@ function buildPlan(
         .map((allowance) => allowance.id),
     ),
     periods: listVisible(periodsById),
+    fundingChanges,
+    purchases,
     paycheckById: new Map(
       listVisible(allowancesById).map((allowance) => [allowance.id, allowance.monthPaycheck]),
     ),
@@ -37,6 +47,8 @@ export function getMonthlyPlan(): MonthlyPlan {
     useAllowancesStore.getState().byId,
     usePayPeriodsStore.getState().byId,
     trackingStartDateFrom(useSettingsStore.getState().byId),
+    Object.values(useAllowanceFundingChangesStore.getState().byId),
+    Object.values(usePurchasesStore.getState().byId),
   );
 }
 
@@ -45,8 +57,17 @@ export function useMonthlyPlan(): MonthlyPlan {
   const allowancesById = useAllowancesStore((state) => state.byId);
   const periodsById = usePayPeriodsStore((state) => state.byId);
   const trackingStartDate = useSettingsStore((state) => trackingStartDateFrom(state.byId));
+  const changes = useAllowanceFundingChangesStore((state) => state.byId);
+  const purchases = usePurchasesStore((state) => state.byId);
   return useMemo(
-    () => buildPlan(allowancesById, periodsById, trackingStartDate),
-    [allowancesById, periodsById, trackingStartDate],
+    () =>
+      buildPlan(
+        allowancesById,
+        periodsById,
+        trackingStartDate,
+        Object.values(changes),
+        Object.values(purchases),
+      ),
+    [allowancesById, periodsById, trackingStartDate, changes, purchases],
   );
 }

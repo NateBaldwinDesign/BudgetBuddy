@@ -26,6 +26,8 @@ import { getGoalSavingsForPeriod } from './goalSavings';
 import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import { getMiniBudgetPeriod, totalSetAside } from './miniBudgetSetAside';
 import { getMonthlyPlan } from './monthlyPlan';
+import { isFundingManaged, resolveAllowanceFunding } from '../../functions/resolveAllowanceFunding';
+import { useAllowanceFundingChangesStore } from './entityStores';
 
 /** Old "Roll over" choices added the leftover as an income entry with this id prefix. */
 const OLD_ROLLOVER_PREFIX = 'rollover_';
@@ -88,17 +90,25 @@ function leftBeforeCarryover(
   });
   const nonBudgetCents = (rows: typeof purchases) =>
     rows.reduce((sum, purchase) => sum + purchase.amountCents, 0);
+  const ordinaryFunding = resolveAllowanceFunding(data.limits, data.purchases, data.plan);
+  const managed = (allowanceId: string | null) =>
+    allowanceId !== null && isFundingManaged(ordinaryFunding, data.plan, allowanceId, periodId);
+  const managedFunding = ordinaryFunding.periods.get(periodId);
   return summarizePeriod({
     income: data.incomeByPeriod.get(periodId) ?? [],
     occurrences: data.occurrencesByPeriod.get(periodId) ?? [],
-    allowancesCents: hasEnded ? 0 : totalLimitsForPeriod(limits, periodId, data.plan),
+    allowancesCents: hasEnded
+      ? [...(managedFunding?.deductions.values() ?? [])].reduce((sum, cents) => sum + cents, 0)
+      : totalLimitsForPeriod(limits, periodId, data.plan),
     overagesCents: hasEnded
-      ? 0
+      ? [...(managedFunding?.direct.values() ?? [])].reduce((sum, cents) => sum + cents, 0)
       : totalOverspentForPeriod(limits, data.purchases, periodId, data.plan),
     miniBudgetSpendingCents: miniBudget.spendingCents,
-    releasedReserveCents: miniBudget.releasedReserveCents,
+    releasedReserveCents: miniBudget.releasedReserveCents + (managedFunding?.releasedCents ?? 0),
     nonBudgetSpendingCents: nonBudgetCents(
-      hasEnded ? purchases : purchases.filter((purchase) => purchase.allowanceId === null),
+      hasEnded
+        ? purchases.filter((purchase) => !managed(purchase.allowanceId))
+        : purchases.filter((purchase) => purchase.allowanceId === null),
     ),
     savingsCents: totalGoalSavings(getGoalSavingsForPeriod(periodId, today), hasEnded),
     setAsideCents: totalSetAside(miniBudget.setAside),
@@ -139,6 +149,7 @@ export function useCarryover(periodId: string): Carryover {
   const linksById = useMiniBudgetSavingsLinksStore((state) => state.byId);
   const releasesById = useMiniBudgetReleasesStore((state) => state.byId);
   const settingsById = useSettingsStore((state) => state.byId);
+  const allowanceChangesById = useAllowanceFundingChangesStore((state) => state.byId);
   return useMemo(
     () => getCarryovers()[periodId] ?? NO_CARRYOVER,
     // getCarryovers reads these stores directly; listing them recomputes when they change.
@@ -158,14 +169,21 @@ export function useCarryover(periodId: string): Carryover {
       linksById,
       releasesById,
       settingsById,
+      allowanceChangesById,
     ],
   );
 }
 
 /** A finished paycheck's leftover: money in plus what it carried in, minus bills and real spending. */
-export function calculateLeftover(periodId: string): number {
-  const carryover = getCarryovers()[periodId] ?? NO_CARRYOVER;
-  return leftBeforeCarryover(readData(), periodId, true) + carryover.cents;
+export function calculateLeftover(periodId: string, today: PlainDate = todayPlainDate()): number {
+  const data = readData();
+  const period = data.plan.periods.find((row) => row.id === periodId);
+  const issues = resolveAllowanceFunding(data.limits, data.purchases, data.plan).issues.filter(
+    (issue) => period && issue.effectiveDate <= period.startDate,
+  );
+  if (issues.length) throw new Error(issues.map((issue) => issue.message).join(' '));
+  const carryover = getCarryovers(today)[periodId] ?? NO_CARRYOVER;
+  return leftBeforeCarryover(data, periodId, true, today) + carryover.cents;
 }
 
 /**

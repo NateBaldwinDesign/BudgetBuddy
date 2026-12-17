@@ -1,4 +1,5 @@
 import type { Purchase } from '../data/schemas';
+import { isFundingManaged, resolveAllowanceFunding } from './resolveAllowanceFunding';
 import {
   hasUntrackedAllowanceFunding,
   listAllowancePeriodIds,
@@ -51,6 +52,16 @@ export function listMonthlyAllowanceHistoryIssues(
   const issues: string[] = [];
   for (const allowanceId of plan.monthlyIds) {
     if (
+      plan.fundingChanges?.length &&
+      isFundingManaged(
+        resolveAllowanceFunding(limits, plan.purchases ?? [], plan),
+        plan,
+        allowanceId,
+        periodId,
+      )
+    )
+      continue;
+    if (
       paycheckFor(plan, allowanceId) !== 'second' ||
       (spending.get(allowanceId) ?? 0) <= 0 ||
       hasUntrackedAllowanceFunding(plan, periodId, allowanceId)
@@ -90,7 +101,14 @@ export function totalOverspentForPeriod(
   if (!plan || monthlyIds.size === 0) return total;
 
   const monthLimits = listMonthLimits(limits, periodId, plan);
+  const funding = plan.fundingChanges?.length
+    ? resolveAllowanceFunding(limits, plan.purchases ?? [], plan)
+    : undefined;
   for (const allowanceId of monthlyIds) {
+    if (funding && isFundingManaged(funding, plan, allowanceId, periodId)) {
+      total += funding.periods.get(periodId)?.direct.get(allowanceId) ?? 0;
+      continue;
+    }
     const paycheck = paycheckFor(plan, allowanceId);
     const ids = listAllowancePeriodIds(plan.periods, periodId, paycheck);
     const fundingOverrideCents =

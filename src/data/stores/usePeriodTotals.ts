@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { EntityOf } from '../schemas';
 import type { MonthlyPlan } from '../../functions/monthlyAllowances';
+import { resolveAllowanceFunding } from '../../functions/resolveAllowanceFunding';
 import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
 import { totalGoalSavings, type GoalSavingsLine } from '../../functions/planGoalSavings';
 import { summarizePeriod, type PeriodTotals } from '../../functions/summarizePeriod';
@@ -70,15 +71,21 @@ function computePeriodTotals(periodId: string, sources: TotalsSources): PeriodTo
       listMonthlyAllowanceHistoryIssues(sources.limits, purchases, period.id, sources.plan).length >
       0,
   );
+  const ordinaryFunding = resolveAllowanceFunding(sources.limits, purchases, sources.plan);
+  const date = sources.plan.periods.find((row) => row.id === periodId)?.startDate;
   return summarizePeriod({
     income: sources.income,
     occurrences: sources.occurrences,
     allowancesCents: totalLimitsForPeriod(limits, periodId, sources.plan),
     overagesCents: totalOverspentForPeriod(limits, purchases, periodId, sources.plan),
     miniBudgetSpendingCents: sources.miniBudgetSpendingCents,
-    releasedReserveCents: sources.releasedReserveCents,
+    releasedReserveCents:
+      sources.releasedReserveCents + (ordinaryFunding.periods.get(periodId)?.releasedCents ?? 0),
     accountingIssues: [
       ...sources.accountingIssues,
+      ...ordinaryFunding.issues
+        .filter((issue) => date && issue.effectiveDate <= date)
+        .map((issue) => issue.message),
       ...(needsMonthlyHistory
         ? ['Confirm when this budget started so monthly reserves are not guessed.']
         : []),

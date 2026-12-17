@@ -39,3 +39,11 @@ pool for the month).
 
 **Rejected alternative:** strictly every two paychecks (13 times a year) — it drifts away from
 the 1st/2nd paycheck of the month.
+
+## Update: forward-only funding moves
+
+Decision [0056](0056-forward-only-allowance-funding.md) adds effective-dated
+funding moves for single-funded monthly allowances. Existing legacy placement
+is not edited globally. Managed windows retain stable monthly identities,
+protect recorded charges, and reset on their funding dates. Split allowances
+and unchanged legacy windows keep the behavior above.

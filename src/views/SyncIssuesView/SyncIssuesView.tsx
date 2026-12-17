@@ -2,6 +2,7 @@ import type { ConflictRecord } from '../../data/storage/database';
 import { describeField } from '../../data/sync/sheetTabs';
 import type { SheetProblem } from '../../data/sync/syncEngine';
 import type { ConflictChoice } from '../../data/sync/resolveConflict';
+import { describeFundingProposal } from '../../data/sync/allowanceFundingConflicts';
 import { ConflictCard } from '../../patterns/ConflictCard';
 import { SheetNeedsAttention } from '../../patterns/SheetNeedsAttention';
 import './SyncIssuesView.css';
@@ -32,8 +33,14 @@ export function SyncIssuesView({
           <h3 id="needs-your-choice-heading">Needs your choice</h3>
           <p>You both changed the same thing at the same time. Pick the version to keep.</p>
           {conflicts.map((conflict) => {
-            const ours = describeField(conflict.entity, conflict.field, conflict.ourValue);
-            const theirs = describeField(conflict.entity, conflict.field, conflict.theirValue);
+            const ours =
+              conflict.field === 'fundingProposal'
+                ? { label: 'Funding move', value: describeFundingProposal(conflict.ourValue) }
+                : describeField(conflict.entity, conflict.field, conflict.ourValue);
+            const theirs =
+              conflict.field === 'fundingProposal'
+                ? { label: 'Funding move', value: describeFundingProposal(conflict.theirValue) }
+                : describeField(conflict.entity, conflict.field, conflict.theirValue);
             return (
               <ConflictCard
                 key={conflict.id}

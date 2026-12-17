@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import type { AllowanceFundingChange, Purchase } from '../data/schemas';
 import { comparePlainDates, fromPlainDate, type PlainDate } from './plainDate';
 
 export interface PeriodStart {
@@ -18,6 +19,8 @@ export interface MonthlyPlan {
   paycheckById?: ReadonlyMap<string, MonthPaycheck>;
   /** First payday tracked by this budget; absent when its history boundary is unknown. */
   trackingStartDate?: PlainDate;
+  fundingChanges?: readonly AllowanceFundingChange[];
+  purchases?: readonly Purchase[];
 }
 
 /** Which paycheck a monthly allowance goes on; "split" when not set. */

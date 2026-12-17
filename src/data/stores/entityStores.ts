@@ -13,6 +13,7 @@ export const useBillOccurrencesStore = createEntityStore('billOccurrences');
 export const useIncomeEntriesStore = createEntityStore('incomeEntries');
 export const usePurchasesStore = createEntityStore('purchases');
 export const useSpendingLimitsStore = createEntityStore('spendingLimits');
+export const useAllowanceFundingChangesStore = createEntityStore('allowanceFundingChanges');
 export const useSavingsGoalsStore = createEntityStore('savingsGoals');
 export const useSavingsActivityStore = createEntityStore('savingsActivity');
 export const useSavingsPlansStore = createEntityStore('savingsPlans');
@@ -35,6 +36,7 @@ export const ENTITY_STORES = {
   incomeEntries: useIncomeEntriesStore,
   purchases: usePurchasesStore,
   spendingLimits: useSpendingLimitsStore,
+  allowanceFundingChanges: useAllowanceFundingChangesStore,
   savingsGoals: useSavingsGoalsStore,
   savingsActivity: useSavingsActivityStore,
   savingsPlans: useSavingsPlansStore,

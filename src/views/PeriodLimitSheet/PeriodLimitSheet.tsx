@@ -74,10 +74,22 @@ function PeriodLimitForm({
   const usual = useLimitAmount(allowance.id, null);
   const own = useLimitAmount(allowance.id, targetPeriodId);
   const [amount, setAmount] = useState<number | null>(own ?? usual);
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const save = async (next: number | null) => {
-    await saveSpendingLimit(allowance.id, targetPeriodId, next === usual ? null : next);
-    onClose();
+    setIsSaving(true);
+    setError(null);
+    try {
+      await saveSpendingLimit(allowance.id, targetPeriodId, next === usual ? null : next);
+      onClose();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'The amount could not be saved. Try again.',
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -98,7 +110,13 @@ function PeriodLimitForm({
         }
       />
       <div className="period-limit-sheet__actions">
-        <Button variant="primary" isFullWidth onPress={() => void save(amount)}>
+        {error && <p role="alert">{error}</p>}
+        <Button
+          variant="primary"
+          isFullWidth
+          isDisabled={isSaving}
+          onPress={() => void save(amount)}
+        >
           Save
         </Button>
         {(own ?? usual) !== 0 && (

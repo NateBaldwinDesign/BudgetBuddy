@@ -28,6 +28,113 @@ const context = {
 const billHeaders = SHEET_TABS.bills.columns.map((column) => column.header);
 
 describe('sheet tab mapping', () => {
+  it('round-trips complete allowance funding commands through reordered JSON headers', () => {
+    const command = {
+      id: 'change1',
+      updatedAt: bill.updatedAt,
+      updatedBy: bill.updatedBy,
+      deleted: false,
+      proposal: {
+        destinationPeriodId: 'p2',
+        effectiveDate: '2026-12-18',
+        scope: 'future' as const,
+        placement: 'last' as const,
+        resolves: ['old-change'],
+        entries: [
+          {
+            allowanceId: 'food',
+            windowId: 'window1',
+            month: '2026-12',
+            sourcePeriodId: 'p1',
+            amountCents: 1000,
+            protectedCents: 200,
+            movableCents: 800,
+            legacyPaycheck: 'first' as const,
+            parentChangeId: 'old-change',
+            purchases: [
+              {
+                purchaseId: 'purchase1',
+                date: '2026-12-05',
+                periodId: 'p1',
+                amountCents: 300,
+                updatedAt: bill.updatedAt,
+                coverage: [{ windowId: 'window1', periodId: 'p1', amountCents: 200 }],
+                directCents: 100,
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const tab = SHEET_TABS.allowanceFundingChanges;
+    expect(tab.title).toBe('Allowance Funding Changes');
+    expect(tab.createIfMissing).toBe(true);
+    expect(tab.columns.map((column) => column.header)).toEqual([
+      'ID',
+      'Proposal',
+      'Updated',
+      'Updated By',
+      'Deleted',
+    ]);
+    const headers = tab.columns.map((column) => column.header).reverse();
+    const cells = rowToCells('allowanceFundingChanges', command, headers, context);
+    expect(cells[headers.indexOf('Proposal')]).toBe(JSON.stringify(command.proposal));
+    expect(cellsToRow('allowanceFundingChanges', headers, cells)).toEqual({
+      ok: true,
+      row: command,
+    });
+    for (const proposal of [
+      'not-json',
+      '{}',
+      JSON.stringify({ ...command.proposal, entries: [] }),
+    ]) {
+      const result = cellsToRow(
+        'allowanceFundingChanges',
+        ['ID', 'Proposal'],
+        ['change1', proposal],
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.message).toContain('Proposal');
+    }
+  });
+
+  it('appends purchase coverage after all existing headers and validates its JSON', () => {
+    const headers = SHEET_TABS.purchases.columns.map((column) => column.header);
+    expect(headers.slice(-4)).toEqual(['Updated', 'Updated By', 'Deleted', 'Allowance Coverage']);
+    const row = ENTITY_SCHEMAS.purchases.parse({
+      id: 'purchase1',
+      updatedAt: bill.updatedAt,
+      updatedBy: bill.updatedBy,
+      deleted: false,
+      date: '2026-12-05',
+      amountCents: 300,
+      periodId: 'p1',
+      allowanceCoverage: {
+        changeId: 'change1',
+        windowId: null,
+        coveredCents: 200,
+        directCents: 100,
+      },
+    });
+    const reordered = headers.toReversed();
+    expect(
+      cellsToRow('purchases', reordered, rowToCells('purchases', row, reordered, context)),
+    ).toEqual({ ok: true, row });
+    const legacyHeaders = ['ID', 'Date', 'Amount', 'Pay Period'];
+    expect(
+      cellsToRow('purchases', legacyHeaders, ['purchase1', '2026-12-05', 3, 'p1']),
+    ).toMatchObject({ ok: true });
+    for (const coverage of ['not-json', '{"coveredCents":-1}']) {
+      expect(
+        cellsToRow(
+          'purchases',
+          [...legacyHeaders, 'Allowance Coverage'],
+          ['purchase1', '2026-12-05', 3, 'p1', coverage],
+        ).ok,
+      ).toBe(false);
+    }
+  });
+
   it('round-trips planned and previously transferred savings through the new auto-created tab', () => {
     const headers = SHEET_TABS.savingsPlans.columns.map((column) => column.header).reverse();
     const plan = {

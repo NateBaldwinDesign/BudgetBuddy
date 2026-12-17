@@ -30,13 +30,103 @@ describe('BudgetDatabase upgrade to version 2', () => {
     old.close();
 
     const database = new BudgetDatabase(name);
-    expect(await database.purchases.get('p1')).toEqual({ id: 'p1', allowanceId: 'groceries' });
+    expect(await database.purchases.get('p1')).toEqual({
+      id: 'p1',
+      allowanceId: 'groceries',
+      allowanceCoverage: null,
+    });
     expect(await database.spendingLimits.get('l1')).toEqual({ id: 'l1', allowanceId: 'groceries' });
     const [purchaseEntry, billEntry] = await database.outbox.orderBy('seq').toArray();
     expect(purchaseEntry?.after).toEqual({ id: 'p1', allowanceId: 'groceries' });
     expect(billEntry?.after).toEqual({ id: 'b1', categoryId: 'net' });
     expect(await database.allowances.count()).toBe(0);
     database.close();
+  });
+});
+
+describe('BudgetDatabase upgrade to version 6', () => {
+  it('creates an empty command table and preserves financial values and both queued edit sides', async () => {
+    const old = new Dexie(name);
+    old.version(5).stores({
+      purchases: 'id, periodId, allowanceId',
+      allowances: 'id',
+      outbox: '++seq, [entity+entityId]',
+    });
+    const legacy = {
+      id: 'purchase1',
+      amountCents: 300,
+      date: '2026-12-01',
+      periodId: 'p1',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      updatedBy: 'nate@example.com',
+      deleted: false,
+    };
+    const covered = {
+      ...legacy,
+      id: 'purchase2',
+      allowanceCoverage: {
+        changeId: 'change1',
+        windowId: 'window1',
+        coveredCents: 100,
+        directCents: 200,
+      },
+    };
+    const allowance = { id: 'food', monthPaycheck: 'first' };
+    const queued = {
+      seq: 1,
+      entity: 'purchases',
+      entityId: 'purchase1',
+      before: { ...legacy, amountCents: 200 },
+      after: legacy,
+      createdAt: legacy.updatedAt,
+    };
+    await old.table('purchases').bulkPut([legacy, covered]);
+    await old.table('allowances').put(allowance);
+    await old.table('outbox').put(queued);
+    old.close();
+    const database = new BudgetDatabase(name);
+    try {
+      expect(await database.allowanceFundingChanges.count()).toBe(0);
+      expect(database.verno).toBe(6);
+      expect(await database.purchases.get(legacy.id)).toEqual({
+        ...legacy,
+        allowanceCoverage: null,
+      });
+      expect(await database.purchases.get(covered.id)).toEqual(covered);
+      expect(await database.allowances.get(allowance.id)).toEqual(allowance);
+      expect(await database.outbox.toArray()).toEqual([queued]);
+      const command = {
+        id: 'change1',
+        updatedAt: legacy.updatedAt,
+        updatedBy: legacy.updatedBy,
+        deleted: false,
+        proposal: {
+          destinationPeriodId: 'p2',
+          effectiveDate: '2026-12-18',
+          scope: 'once' as const,
+          placement: 'second' as const,
+          entries: [
+            {
+              allowanceId: 'food',
+              windowId: 'window1',
+              month: '2026-12',
+              sourcePeriodId: 'p1',
+              amountCents: 300,
+              protectedCents: 100,
+              movableCents: 200,
+              legacyPaycheck: 'first' as const,
+              parentChangeId: null,
+              purchases: [],
+            },
+          ],
+          resolves: [],
+        },
+      };
+      await database.entityTable('allowanceFundingChanges').put(command);
+      expect(await database.allowanceFundingChanges.get(command.id)).toEqual(command);
+    } finally {
+      database.close();
+    }
   });
 });
 
