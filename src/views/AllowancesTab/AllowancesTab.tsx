@@ -179,6 +179,7 @@ export function AllowancesTab({ periodId, periodLabel, today }: AllowancesTabPro
         allowance={limitAllowance}
         periodId={periodId}
         periodLabel={periodLabel}
+        today={today}
         onClose={() => setLimitAllowance(null)}
       />
       {isMovingFunding && (

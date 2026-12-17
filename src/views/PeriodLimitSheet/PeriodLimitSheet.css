@@ -13,3 +13,20 @@
   display: grid;
   gap: var(--space-12);
 }
+
+.period-limit-sheet__preview {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.period-limit-sheet__preview p {
+  margin: 0;
+}
+
+.period-limit-sheet__impacts {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding-inline-start: var(--space-24);
+  font-variant-numeric: tabular-nums;
+}
