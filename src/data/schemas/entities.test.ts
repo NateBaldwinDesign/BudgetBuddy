@@ -230,6 +230,8 @@ describe('entity schemas', () => {
         'miniBudgetFunding',
         'miniBudgetGroups',
         'miniBudgetLines',
+        'miniBudgetReleases',
+        'miniBudgetSavingsLinks',
         'moneyLocations',
         'payPeriods',
         'purchases',

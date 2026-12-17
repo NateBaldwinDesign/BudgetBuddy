@@ -41,6 +41,77 @@ afterEach(async () => {
 });
 
 describe('push', () => {
+  it('upgrades legacy sources only after complete validated pulls and keeps other money a scalar', async () => {
+    client.tab(spreadsheetId, 'Settings').push(['schemaVersion', '15']);
+    await client.replaceTab(spreadsheetId, 'Allowances', [
+      ['ID', 'Name', 'Type', 'Other Money'],
+      ['mini', 'Christmas', 'Mini budget', 30],
+    ]);
+    await client.replaceTab(spreadsheetId, 'Mini Budget Lines', [
+      ['ID', 'Allowance ID', 'Group ID', 'Name', 'Planned'],
+      ['line', 'mini', 'group', 'Gifts', 50],
+    ]);
+    await client.replaceTab(spreadsheetId, 'Mini Budget Funding', [
+      ['ID', 'Allowance ID', 'From', 'Savings Goal ID', 'Amount'],
+      ['fund', 'mini', 'Savings', 'goal', 20],
+    ]);
+    await client.replaceTab(spreadsheetId, 'Savings Activity', [
+      ['ID', 'Goal ID', 'Date', 'Amount'],
+      ['fund', 'goal', '2026-12-01', -20],
+    ]);
+    await engine().sync();
+    expect(await database.allowances.get('mini')).toMatchObject({
+      spendingTargetCents: 5000,
+      otherMoneyCents: 3000,
+      otherMoneyAvailableDate: null,
+    });
+    expect(await database.miniBudgetFunding.count()).toBe(1);
+    expect(await database.miniBudgetFunding.get('fund')).toMatchObject({
+      amountCents: 2000,
+      availableDate: '2026-12-01',
+      migrationState: 'ready',
+    });
+    expect(await database.savingsActivity.get('fund')).toMatchObject({ amountCents: -2000 });
+    expect(await database.settings.get('schemaVersion')).toMatchObject({ value: '16' });
+    expect(await database.outbox.count()).toBe(0);
+  });
+  it('refuses newer sheet data before changing headers, tabs, rows, or the outbox', async () => {
+    client.tab(spreadsheetId, 'Settings').push(['schemaVersion', '999']);
+    await save({ id: 'cat1', name: 'Gas' });
+    await expect(engine().push()).rejects.toThrow(/newer version/);
+    expect(sheetCategories()).toEqual([]);
+    expect(await database.outbox.count()).toBe(1);
+  });
+
+  it('does not overwrite an invalid remote ledger row with a queued local version', async () => {
+    const saved = await saveEntity(
+      'miniBudgetReleases',
+      {
+        id: 'release',
+        allowanceId: 'mini',
+        date: '2026-12-01',
+        amountCents: 100,
+        destination: 'paycheck',
+        periodId: 'p',
+        sources: [{ fundingId: 'fund', cents: 100 }],
+      },
+      { ...NATE, database },
+    );
+    await engine().push();
+    const tab = client.tab(spreadsheetId, 'Mini Budget Releases');
+    const headers = tab[0] as string[];
+    const remoteRow = tab[1];
+    if (!remoteRow) throw new Error('release row not found');
+    remoteRow[headers.indexOf('Sources')] = 'not-json';
+    await saveEntity(
+      'miniBudgetReleases',
+      { ...saved, amountCents: 200, sources: [{ fundingId: 'fund', cents: 200 }] },
+      { ...NATE, database },
+    );
+    await expect(engine().push()).rejects.toThrow(/cannot be read/i);
+    expect(remoteRow[headers.indexOf('Sources')]).toBe('not-json');
+    expect(await database.outbox.count()).toBe(1);
+  });
   it('adds a new row to the sheet and empties the outbox', async () => {
     await save({ id: 'cat1', name: 'Gas' });
     await engine().push();

@@ -33,6 +33,7 @@ type Story = StoryObj<typeof meta>;
 
 export const InDollars: Story = {};
 export const InPercent: Story = { args: { splitMode: 'percent' } };
+export const UnsetTarget: Story = { args: { totalCents: 0, splitMode: 'percent' } };
 export const NoLines: Story = {
   args: { group: { id: 'new', name: 'Mom and Dad', plannedCents: 0, spentCents: 0, lines: [] } },
 };

@@ -22,6 +22,7 @@ export async function setUpNewBudget(
     now: options.now,
   };
   await saveEntity('settings', { id: 'anchorPayday', value: nextPayday }, saveOptions);
+  await saveEntity('settings', { id: 'budgetStartDate', value: nextPayday }, saveOptions);
   await saveEntity(
     'incomeSources',
     {

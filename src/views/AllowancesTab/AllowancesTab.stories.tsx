@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { PayPeriod, Purchase, SpendingLimit } from '../../data/schemas';
+import { fn, userEvent, within } from 'storybook/test';
+import type { EntityInput, PayPeriod, Purchase, SpendingLimit } from '../../data/schemas';
+import { addDays } from '../../functions/plainDate';
 import {
   useAllowancesStore,
   useIncomeEntriesStore,
@@ -9,6 +11,7 @@ import {
   usePayPeriodsStore,
   usePurchasesStore,
   useSpendingLimitsStore,
+  useSettingsStore,
 } from '../../data/stores/entityStores';
 import { AllowancesTab } from './AllowancesTab';
 
@@ -23,6 +26,63 @@ const period: PayPeriod = {
   carryoverCents: null,
   balanceCorrectionCents: null,
   status: 'open',
+};
+function setUpSourceHistory() {
+  setUp(true);
+  const current: PayPeriod = {
+    ...period,
+    id: 'tracked-paycheck',
+    startDate: '2026-10-15',
+    endDate: '2026-10-28',
+  };
+  const earlier: PayPeriod = {
+    ...current,
+    id: 'imported-paycheck',
+    startDate: addDays(current.startDate, -14),
+    endDate: addDays(current.startDate, -1),
+  };
+  usePayPeriodsStore.setState({ byId: { [current.id]: current, [earlier.id]: earlier } });
+  usePurchasesStore.setState({
+    byId: { a: { ...purchase, date: '2026-10-20', periodId: current.id } },
+  });
+  useIncomeEntriesStore.setState({
+    byId: { pay: { ...paycheck(200000), date: current.startDate, periodId: current.id } },
+  });
+  const food = useAllowancesStore.getState().byId.food;
+  if (food)
+    useAllowancesStore.setState({
+      byId: { food: { ...food, frequency: 'month', monthPaycheck: 'second' } },
+    });
+  useSpendingLimitsStore.setState({
+    byId: {
+      [limit.id]: limit,
+      imported: { ...limit, id: 'imported', periodId: earlier.id, amountCents: 10000 },
+    },
+  });
+  useSettingsStore.setState({
+    byId: {},
+    status: 'ready',
+    save: fn(async (input: EntityInput<'settings'>) => {
+      const saved = { ...meta, ...input };
+      useSettingsStore.setState((state) => ({ byId: { ...state.byId, [saved.id]: saved } }));
+      return saved;
+    }),
+  });
+}
+export const SourceHistoryNeedsChoice: Story = {
+  args: { periodId: 'tracked-paycheck', periodLabel: 'Oct 15', today: '2026-10-20' },
+  beforeEach: setUpSourceHistory,
+};
+export const SourceHistoryConfirmation: Story = {
+  beforeEach: setUpSourceHistory,
+  args: SourceHistoryNeedsChoice.args,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement.ownerDocument.body).getByRole('button', {
+        name: 'Confirm budget start',
+      }),
+    );
+  },
 };
 const limit: SpendingLimit = {
   ...meta,
@@ -136,60 +196,74 @@ export const WithSkippedAllowance: Story = {
 };
 
 /** A Christmas mini budget is open during this paycheck, so it gets its own card. */
-export const WithMiniBudget: Story = {
+function setUpMiniBudget() {
+  setUp(true);
+  const allowances = useAllowancesStore.getState().byId;
+  useAllowancesStore.setState({
+    byId: {
+      ...allowances,
+      xmas: {
+        ...meta,
+        id: 'xmas',
+        name: 'Christmas',
+        categoryId: null,
+        flexible: false,
+        frequency: 'paycheck',
+        monthPaycheck: 'split',
+        kind: 'miniBudget',
+        startDate: '2026-12-01',
+        endDate: '2026-12-24',
+        otherMoneyCents: 20000,
+        spendingTargetCents: 50000,
+        otherMoneyAvailableDate: '2026-12-18',
+        splitMode: 'dollars',
+        archived: false,
+      },
+    },
+  });
+  useMiniBudgetFundingStore.setState({
+    byId: {
+      f1: {
+        ...meta,
+        id: 'f1',
+        allowanceId: 'xmas',
+        source: 'paycheck',
+        transferStatus: 'planned',
+        transferredCents: 0,
+        periodId: period.id,
+        goalId: null,
+        amountCents: 30000,
+      },
+    },
+  });
+  useMiniBudgetGroupsStore.setState({
+    byId: { kids: { ...meta, id: 'kids', allowanceId: 'xmas', name: 'Kids', sortOrder: 0 } },
+  });
+  useMiniBudgetLinesStore.setState({
+    byId: {
+      ava: {
+        ...meta,
+        id: 'ava',
+        allowanceId: 'xmas',
+        groupId: 'kids',
+        name: 'Ava',
+        plannedCents: 40000,
+        sortOrder: 0,
+      },
+    },
+  });
+}
+export const WithMiniBudget: Story = { beforeEach: setUpMiniBudget };
+export const MiniBudgetSourceNeedsChoice: Story = {
   beforeEach: () => {
-    setUp(true);
-    const allowances = useAllowancesStore.getState().byId;
-    useAllowancesStore.setState({
-      byId: {
-        ...allowances,
-        xmas: {
-          ...meta,
-          id: 'xmas',
-          name: 'Christmas',
-          categoryId: null,
-          flexible: false,
-          frequency: 'paycheck',
-          monthPaycheck: 'split',
-          kind: 'miniBudget',
-          startDate: '2026-12-01',
-          endDate: '2026-12-24',
-          otherMoneyCents: 20000,
-          splitMode: 'dollars',
-          archived: false,
+    setUpMiniBudget();
+    const budget = useAllowancesStore.getState().byId.xmas;
+    if (budget)
+      useAllowancesStore.setState({
+        byId: {
+          ...useAllowancesStore.getState().byId,
+          xmas: { ...budget, otherMoneyAvailableDate: null },
         },
-      },
-    });
-    useMiniBudgetFundingStore.setState({
-      byId: {
-        f1: {
-          ...meta,
-          id: 'f1',
-          allowanceId: 'xmas',
-          source: 'paycheck',
-          transferStatus: 'planned',
-          transferredCents: 0,
-          periodId: period.id,
-          goalId: null,
-          amountCents: 30000,
-        },
-      },
-    });
-    useMiniBudgetGroupsStore.setState({
-      byId: { kids: { ...meta, id: 'kids', allowanceId: 'xmas', name: 'Kids', sortOrder: 0 } },
-    });
-    useMiniBudgetLinesStore.setState({
-      byId: {
-        ava: {
-          ...meta,
-          id: 'ava',
-          allowanceId: 'xmas',
-          groupId: 'kids',
-          name: 'Ava',
-          plannedCents: 40000,
-          sortOrder: 0,
-        },
-      },
-    });
+      });
   },
 };

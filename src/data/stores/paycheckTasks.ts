@@ -14,7 +14,11 @@ import {
   useSavingsActivityStore,
   useSavingsGoalsStore,
   useSavingsPlansStore,
+  usePurchasesStore,
+  useMiniBudgetSavingsLinksStore,
+  useMiniBudgetReleasesStore,
 } from './entityStores';
+import { getMiniBudgetPeriod } from './miniBudgetSetAside';
 
 export function getPaycheckTasks(periodId: string, today: PlainDate): PaycheckTask[] {
   const periods = Object.values(usePayPeriodsStore.getState().byId).filter((row) => !row.deleted);
@@ -23,6 +27,7 @@ export function getPaycheckTasks(periodId: string, today: PlainDate): PaycheckTa
   const period = periods.find((row) => row.id === periodId);
   const allowances = useAllowancesStore.getState().byId;
   const plans = useSavingsPlansStore.getState().byId;
+  const miniBudget = getMiniBudgetPeriod(periodId);
   const items = [
     ...Object.values(useBillsStore.getState().byId),
     ...Object.values(useDebtsStore.getState().byId),
@@ -50,6 +55,7 @@ export function getPaycheckTasks(periodId: string, today: PlainDate): PaycheckTa
     }),
     funding: Object.values(useMiniBudgetFundingStore.getState().byId).map((row) => ({
       ...row,
+      spentCents: miniBudget.spentByFunding.get(row.id) ?? 0,
       name: allowances[row.allowanceId]?.name ?? 'Unavailable mini budget',
     })),
   });
@@ -67,6 +73,9 @@ export function usePaycheckTasks(today: PlainDate): Map<string, PaycheckTask[]> 
   const savings = useSavingsActivityStore((state) => state.byId);
   const funding = useMiniBudgetFundingStore((state) => state.byId);
   const allowances = useAllowancesStore((state) => state.byId);
+  const purchases = usePurchasesStore((state) => state.byId);
+  const links = useMiniBudgetSavingsLinksStore((state) => state.byId);
+  const releases = useMiniBudgetReleasesStore((state) => state.byId);
   return useMemo(
     () =>
       new Map(
@@ -76,6 +85,21 @@ export function usePaycheckTasks(today: PlainDate): Map<string, PaycheckTask[]> 
       ),
     // The shared imperative selector reads these subscriptions.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [periods, income, occurrences, bills, debts, goals, plans, savings, funding, allowances, today],
+    [
+      periods,
+      income,
+      occurrences,
+      bills,
+      debts,
+      goals,
+      plans,
+      savings,
+      funding,
+      allowances,
+      purchases,
+      links,
+      releases,
+      today,
+    ],
   );
 }

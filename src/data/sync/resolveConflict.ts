@@ -2,6 +2,7 @@ import type { EntityInput, EntityName } from '../schemas';
 import type { ConflictRecord } from '../storage/database';
 import { getDatabase } from '../storage/database';
 import { saveEntity, type SaveOptions } from '../storage/saveEntity';
+import { ENTITY_STORES, reconcileMiniBudgetSavingsAfterValidation } from '../stores/entityStores';
 
 export type ConflictChoice = 'mine' | 'theirs';
 
@@ -27,4 +28,19 @@ export async function resolveConflict(
     }
   }
   await database.conflicts.delete(conflict.id);
+  if ((await database.conflicts.count()) === 0) {
+    const relevant = [
+      'allowances',
+      'purchases',
+      'miniBudgetFunding',
+      'miniBudgetSavingsLinks',
+      'miniBudgetReleases',
+      'savingsGoals',
+      'savingsPlans',
+      'savingsActivity',
+      'payPeriods',
+    ];
+    await Promise.all(relevant.map((name) => ENTITY_STORES[name as EntityName].getState().load()));
+    await reconcileMiniBudgetSavingsAfterValidation(database);
+  }
 }

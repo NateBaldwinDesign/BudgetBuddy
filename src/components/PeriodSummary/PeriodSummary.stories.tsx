@@ -97,3 +97,24 @@ export const WithSavings: Story = {
 export const WithSetAside: Story = {
   args: { totals: { ...healthy, setAsideCents: 20000, leftInPaycheckCents: 67500 } },
 };
+export const MiniBudgetPurchasesAndReserve: Story = {
+  args: {
+    totals: {
+      ...healthy,
+      miniBudgetSpendingCents: 10000,
+      setAsideCents: 20000,
+      leftInPaycheckCents: 57500,
+    },
+  },
+};
+export const ReleasedReserve: Story = {
+  args: { totals: { ...healthy, releasedReserveCents: 5000, leftInPaycheckCents: 92500 } },
+};
+export const SourceNeedsReview: Story = {
+  args: {
+    totals: {
+      ...healthy,
+      accountingIssues: ['Holiday funding needs its availability date reviewed.'],
+    },
+  },
+};

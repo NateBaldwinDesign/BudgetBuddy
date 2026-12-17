@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allowanceMonthStartId,
   formatAllowancePeriodLabel,
+  hasUntrackedAllowanceFunding,
   listAllowancePeriodIds,
   listMonthPeriodIds,
   shareForPaycheck,
@@ -66,6 +67,49 @@ describe('allowance periods', () => {
   it('labels a 2nd-paycheck period with its dates, and others with the month', () => {
     expect(formatAllowancePeriodLabel(year, 'jan1', 'second')).toBe('Dec 19 – Jan 15');
     expect(formatAllowancePeriodLabel(year, 'jan1', 'first')).toBe('January');
+  });
+});
+
+describe('hasUntrackedAllowanceFunding', () => {
+  const plan = {
+    monthlyIds: new Set(['gas']),
+    periods: [
+      { id: 'jan2', startDate: '2026-01-16' },
+      { id: 'dec1', startDate: '2025-12-05' },
+      { id: 'jan1', startDate: '2026-01-02' },
+      { id: 'dec2', startDate: '2025-12-19' },
+    ],
+    paycheckById: new Map([['gas', 'second' as const]]),
+    trackingStartDate: '2026-01-02',
+  };
+
+  it('identifies funding before tracking, but not a tracked reset or an untracked paycheck', () => {
+    expect(hasUntrackedAllowanceFunding(plan, 'jan1', 'gas')).toBe(true);
+    expect(hasUntrackedAllowanceFunding(plan, 'jan2', 'gas')).toBe(false);
+    expect(hasUntrackedAllowanceFunding(plan, 'dec2', 'gas')).toBe(false);
+  });
+
+  it('does not treat funding on the first tracked day as missing', () => {
+    expect(
+      hasUntrackedAllowanceFunding({ ...plan, trackingStartDate: '2025-12-19' }, 'jan1', 'gas'),
+    ).toBe(false);
+  });
+
+  it('recognizes the missing previous cycle when history starts on a first paycheck', () => {
+    expect(
+      hasUntrackedAllowanceFunding({ ...plan, trackingStartDate: '2025-12-05' }, 'dec1', 'gas'),
+    ).toBe(true);
+  });
+
+  it('does not infer a boundary when it is absent or the requested paycheck is unknown', () => {
+    const withoutBoundary = {
+      monthlyIds: plan.monthlyIds,
+      periods: plan.periods,
+      paycheckById: plan.paycheckById,
+    };
+    expect(hasUntrackedAllowanceFunding(withoutBoundary, 'jan1', 'gas')).toBe(false);
+    expect(hasUntrackedAllowanceFunding(withoutBoundary, 'dec1', 'gas')).toBe(true);
+    expect(hasUntrackedAllowanceFunding(plan, 'other', 'gas')).toBe(false);
   });
 });
 

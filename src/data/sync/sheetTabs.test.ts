@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildTabSetups } from './createBudgetSpreadsheet';
+import { ENTITY_SCHEMAS } from '../schemas';
 import { cellsToRow, describeField, rowToCells, SHEET_TABS } from './sheetTabs';
 
 const bill = {
@@ -35,6 +36,10 @@ describe('sheet tab mapping', () => {
       periodId: 'p1',
       amountCents: 3000,
       transferredCents: 2000,
+      transferredLots: [
+        { date: '2026-12-01', cents: 1000 },
+        { date: '2026-12-10', cents: 1000 },
+      ],
       isTransferred: false,
       date: '2026-12-10',
       note: 'Trip',
@@ -48,6 +53,19 @@ describe('sheet tab mapping', () => {
     ).toEqual({ ok: true, row: plan });
   });
 
+  it.each(['not-json', '[{"date":"2026-12-01","cents":0}]', '[{"date":"2026-02-30","cents":100}]'])(
+    'surfaces malformed transfer lots %s',
+    (lots) => {
+      const result = cellsToRow(
+        'savingsPlans',
+        ['ID', 'Goal ID', 'Pay Period', 'Amount', 'Date', 'Transferred Lots'],
+        ['plan', 'goal', 'p', 10, '2026-12-01', lots],
+      );
+      expect(result).toMatchObject({ ok: false });
+      if (!result.ok) expect(result.message).toContain('Transferred Lots');
+    },
+  );
+
   it('reads legacy funding as untracked and round-trips the appended transfer fields', () => {
     const headers = ['ID', 'Allowance ID', 'From', 'Pay Period', 'Amount'];
     expect(
@@ -57,7 +75,7 @@ describe('sheet tab mapping', () => {
       row: { amountCents: 3000, transferStatus: 'untracked', transferredCents: 0 },
     });
     const trackedHeaders = SHEET_TABS.miniBudgetFunding.columns.map((column) => column.header);
-    const funding = {
+    const funding = ENTITY_SCHEMAS.miniBudgetFunding.parse({
       id: 'fund1',
       allowanceId: 'trip',
       source: 'paycheck' as const,
@@ -69,7 +87,7 @@ describe('sheet tab mapping', () => {
       updatedAt: bill.updatedAt,
       updatedBy: bill.updatedBy,
       deleted: false,
-    };
+    });
     expect(
       cellsToRow(
         'miniBudgetFunding',
@@ -77,7 +95,68 @@ describe('sheet tab mapping', () => {
         rowToCells('miniBudgetFunding', funding, trackedHeaders, context),
       ),
     ).toEqual({ ok: true, row: funding });
-    expect(trackedHeaders.slice(-2)).toEqual(['Transfer Status', 'Transferred Amount']);
+    expect(
+      trackedHeaders.slice(
+        trackedHeaders.indexOf('Deleted') + 1,
+        trackedHeaders.indexOf('Deleted') + 3,
+      ),
+    ).toEqual(['Transfer Status', 'Transferred Amount']);
+  });
+
+  describe('ledger JSON columns', () => {
+    it('round-trips releases and link history in reordered headers', () => {
+      const release = ENTITY_SCHEMAS.miniBudgetReleases.parse({
+        id: 'release',
+        updatedAt: bill.updatedAt,
+        updatedBy: bill.updatedBy,
+        allowanceId: 'mini',
+        date: '2026-12-01',
+        amountCents: 150,
+        destination: 'savings',
+        goalId: 'goal',
+        sources: [
+          { fundingId: 'first', cents: 100 },
+          { fundingId: 'second', cents: 50 },
+        ],
+      });
+      const headers = SHEET_TABS.miniBudgetReleases.columns
+        .map((column) => column.header)
+        .reverse();
+      const cells = rowToCells('miniBudgetReleases', release, headers, context);
+      expect(typeof cells[headers.indexOf('Sources')]).toBe('string');
+      expect(cellsToRow('miniBudgetReleases', headers, cells)).toEqual({ ok: true, row: release });
+      const link = ENTITY_SCHEMAS.miniBudgetSavingsLinks.parse({
+        id: 'link',
+        updatedAt: bill.updatedAt,
+        updatedBy: bill.updatedBy,
+        allowanceId: 'mini',
+        goalId: 'goal',
+        linkedDate: '2026-12-01',
+        unlinkedDate: '2026-12-10',
+        preservedPurchaseIds: ['purchase'],
+      });
+      const linkHeaders = SHEET_TABS.miniBudgetSavingsLinks.columns.map((column) => column.header);
+      expect(
+        cellsToRow(
+          'miniBudgetSavingsLinks',
+          linkHeaders,
+          rowToCells('miniBudgetSavingsLinks', link, linkHeaders, context),
+        ),
+      ).toEqual({ ok: true, row: link });
+    });
+
+    it.each(['not-json', '{"wrong":true}', '[""]', ['purchase']])(
+      'surfaces malformed/non-string JSON %j',
+      (value) => {
+        const result = cellsToRow(
+          'allowances',
+          ['ID', 'Name', 'Other Money Excluded Purchase IDs'],
+          ['mini', 'Trip', value],
+        );
+        expect(result).toMatchObject({ ok: false });
+        if (!result.ok) expect(result.message).toContain('Other Money Excluded Purchase IDs');
+      },
+    );
   });
 
   it('writes plain-English cells: dollars, readable choices, category and schedule names', () => {

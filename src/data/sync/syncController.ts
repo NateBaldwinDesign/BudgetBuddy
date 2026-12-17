@@ -1,14 +1,15 @@
 import type { BudgetDatabase } from '../storage/database';
 import { SheetsAuthError, SheetsTemporaryError } from './SheetsClient';
-import type { SyncEngine } from './syncEngine';
+import type { SheetProblem, SyncEngine } from './syncEngine';
 import { useSyncStatusStore, type SyncProblem } from './syncStatusStore';
+import { reconcileMiniBudgetSavingsAfterValidation } from '../stores/entityStores';
 
 export interface SyncControllerOptions {
   database: BudgetDatabase;
   /** Returns null while signed out or before a spreadsheet is chosen. */
   getEngine: () => SyncEngine | null;
   reloadStores: () => Promise<void>;
-  /** Extra work after a good sync (e.g. the summary tab). Its failures never block saving. */
+  /** Extra work after a validated sync (e.g. the summary tab). Failures are shown without undoing saved data. */
   afterSync?: () => Promise<void>;
 }
 
@@ -44,7 +45,11 @@ export function createSyncController({
     setState({ isSyncing: true });
     try {
       const result = await engine.sync();
+      setState({ needsAttention: result.needsAttention });
+      if (result.needsAttention.length > 0)
+        throw new Error('Check Sheet needs attention before updating the budget summary.');
       await reloadStores();
+      await reconcileMiniBudgetSavingsAfterValidation(database);
       // Set only after reloading: "has synced" tells the app it can safely fill in new periods.
       setState({
         problem: null,
@@ -52,9 +57,11 @@ export function createSyncController({
         needsAttention: result.needsAttention,
         lastSyncedAt: new Date().toISOString(),
       });
-      await afterSync?.().catch(() => undefined);
+      await afterSync?.();
     } catch (error) {
+      const attention = (await database.syncMeta.get('sheetNeedsAttention'))?.value;
       setState({
+        ...(Array.isArray(attention) ? { needsAttention: attention as SheetProblem[] } : {}),
         problem: classifyProblem(error),
         problemMessage:
           error instanceof Error ? error.message : 'Something went wrong while saving.',

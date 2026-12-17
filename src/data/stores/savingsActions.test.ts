@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as plainDates from '../../functions/plainDate';
 import { PayPeriodSchema } from '../schemas';
 import { getDatabase } from '../storage/database';
 import { getGoalSavingsForPeriod } from './goalSavings';
@@ -57,6 +58,26 @@ describe('savings goals', () => {
     expect(
       Object.values(useSavingsActivityStore.getState().byId).map((row) => row.amountCents),
     ).toEqual([2500, -1000]);
+  });
+
+  it('does not credit savings before a future deposit actually happens', async () => {
+    const today = vi.spyOn(plainDates, 'todayPlainDate').mockReturnValue('2026-12-17');
+    try {
+      const id = await newGoal();
+      const outbox = await getDatabase().outbox.toArray();
+      await expect(
+        addSavingsActivity({
+          goalId: id,
+          amountCents: 2500,
+          date: '2027-01-01',
+          note: '',
+        }),
+      ).rejects.toThrow(/future|happens/i);
+      expect(goal(id)?.balanceCents).toBe(5000);
+      expect(await getDatabase().outbox.toArray()).toEqual(outbox);
+    } finally {
+      today.mockRestore();
+    }
   });
 
   it('removing a goal hides it', async () => {

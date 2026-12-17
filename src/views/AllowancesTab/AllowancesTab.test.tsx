@@ -169,6 +169,8 @@ describe('AllowancesTab', () => {
       startDate,
       endDate,
       otherMoneyCents: 100000,
+      otherMoneyAvailableDate: '2026-12-18',
+      spendingTargetCents: 100000,
       splitMode: 'dollars' as const,
       archived: false,
     });
@@ -197,7 +199,11 @@ describe('AllowancesTab', () => {
       const location = renderTab();
       const section = screen.getByRole('region', { name: 'Mini budgets' });
       expect(within(section).getByText('42% · $420.00 of $1,000.00')).toBeInTheDocument();
-      expect(within(section).getByText('Mini budget · $900.00 planned')).toBeInTheDocument();
+      expect(
+        within(section).getByText(
+          /Mini budget · \$900.00 planned · \$580.00 reserved at paycheck end/,
+        ),
+      ).toBeInTheDocument();
       await userEvent.click(within(section).getByRole('button', { name: 'Open Christmas' }));
       expect(location.history.at(-1)).toBe('/allowances/xmas');
     });
@@ -206,6 +212,20 @@ describe('AllowancesTab', () => {
       useAllowancesStore.setState({ byId: { xmas: christmas('2027-01-01', '2027-01-10') } });
       renderTab();
       expect(screen.queryByRole('region', { name: 'Mini budgets' })).not.toBeInTheDocument();
+    });
+
+    it('shows an unresolved source instead of offering trims from an incomplete balance', () => {
+      useAllowancesStore.setState({
+        byId: { xmas: { ...christmas('2026-12-01', '2026-12-24'), otherMoneyAvailableDate: null } },
+      });
+      renderTab();
+      expect(screen.getByRole('button', { name: 'Review mini budgets' })).toBeInTheDocument();
+      expect(
+        screen.getByText('Needs your choice — review source availability'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Trim flexible allowances' }),
+      ).not.toBeInTheDocument();
     });
   });
 

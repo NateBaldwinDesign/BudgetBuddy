@@ -12,16 +12,19 @@ import {
   useSavingsActivityStore,
   useSavingsPlansStore,
   useMiniBudgetFundingStore,
+  useMiniBudgetSavingsLinksStore,
+  useMiniBudgetReleasesStore,
   useSavingsGoalsStore,
   useIncomeEntriesStore,
   usePayPeriodsStore,
   usePurchasesStore,
   useSpendingLimitsStore,
+  useSettingsStore,
 } from './entityStores';
 import { listPeriods, listVisible } from './listPeriods';
 import { getGoalSavingsForPeriod } from './goalSavings';
 import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
-import { getMiniBudgetOverspend, getMiniBudgetSetAside, totalSetAside } from './miniBudgetSetAside';
+import { getMiniBudgetPeriod, totalSetAside } from './miniBudgetSetAside';
 import { getMonthlyPlan } from './monthlyPlan';
 
 /** Old "Roll over" choices added the leftover as an income entry with this id prefix. */
@@ -58,7 +61,6 @@ function readData() {
     limits: Object.values(useSpendingLimitsStore.getState().byId),
     periodsById: usePayPeriodsStore.getState().byId,
     plan: getMonthlyPlan(),
-    miniBudgetOverspend: getMiniBudgetOverspend(),
   };
 }
 
@@ -75,6 +77,7 @@ function leftBeforeCarryover(
   today: PlainDate = todayPlainDate(),
 ): number {
   const purchases = data.purchasesByPeriod.get(periodId) ?? [];
+  const miniBudget = getMiniBudgetPeriod(periodId);
   const limits = withoutArchivedLimits({
     limits: data.limits,
     allowances: data.allowances,
@@ -89,14 +92,16 @@ function leftBeforeCarryover(
     income: data.incomeByPeriod.get(periodId) ?? [],
     occurrences: data.occurrencesByPeriod.get(periodId) ?? [],
     allowancesCents: hasEnded ? 0 : totalLimitsForPeriod(limits, periodId, data.plan),
-    overagesCents:
-      (hasEnded ? 0 : totalOverspentForPeriod(limits, data.purchases, periodId, data.plan)) +
-      (data.miniBudgetOverspend.get(periodId) ?? 0),
+    overagesCents: hasEnded
+      ? 0
+      : totalOverspentForPeriod(limits, data.purchases, periodId, data.plan),
+    miniBudgetSpendingCents: miniBudget.spendingCents,
+    releasedReserveCents: miniBudget.releasedReserveCents,
     nonBudgetSpendingCents: nonBudgetCents(
       hasEnded ? purchases : purchases.filter((purchase) => purchase.allowanceId === null),
     ),
     savingsCents: totalGoalSavings(getGoalSavingsForPeriod(periodId, today), hasEnded),
-    setAsideCents: totalSetAside(getMiniBudgetSetAside(periodId)),
+    setAsideCents: totalSetAside(miniBudget.setAside),
     correctionCents: data.periodsById[periodId]?.balanceCorrectionCents ?? 0,
   }).leftInPaycheckCents;
 }
@@ -131,6 +136,9 @@ export function useCarryover(periodId: string): Carryover {
   const savingsById = useSavingsActivityStore((state) => state.byId);
   const savingsPlansById = useSavingsPlansStore((state) => state.byId);
   const fundingById = useMiniBudgetFundingStore((state) => state.byId);
+  const linksById = useMiniBudgetSavingsLinksStore((state) => state.byId);
+  const releasesById = useMiniBudgetReleasesStore((state) => state.byId);
+  const settingsById = useSettingsStore((state) => state.byId);
   return useMemo(
     () => getCarryovers()[periodId] ?? NO_CARRYOVER,
     // getCarryovers reads these stores directly; listing them recomputes when they change.
@@ -147,6 +155,9 @@ export function useCarryover(periodId: string): Carryover {
       savingsById,
       savingsPlansById,
       fundingById,
+      linksById,
+      releasesById,
+      settingsById,
     ],
   );
 }

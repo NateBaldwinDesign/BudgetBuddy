@@ -7,6 +7,7 @@ import {
 
 const budget = {
   id: 'xmas',
+  spendingTargetCents: 60000,
   otherMoneyCents: 10000,
   startDate: '2026-12-01',
   endDate: '2026-12-24',
@@ -64,9 +65,10 @@ describe('summarizeMiniBudget', () => {
     ],
   });
 
-  it('adds up money in, planned, and spent', () => {
+  it('keeps the target separate from money in, planned, and spent', () => {
     expect(summary).toMatchObject({
       totalCents: 60000,
+      moneyInCents: 60000,
       plannedCents: 7000,
       spentCents: 3300,
       leftToPlanCents: 53000,
@@ -74,6 +76,90 @@ describe('summarizeMiniBudget', () => {
     });
   });
 
+  it('does not change the target when future funding is added', () => {
+    const parts = {
+      budget: { ...budget, spendingTargetCents: 12000 },
+      groups: [],
+      lines: [],
+      purchases: [{ ...row, allowanceId: 'xmas', miniBudgetLineId: null, amountCents: 14000 }],
+    };
+    const before = summarizeMiniBudget({ ...parts, funding: [] });
+    const after = summarizeMiniBudget({
+      ...parts,
+      funding: [{ ...row, allowanceId: 'xmas', amountCents: 25000 }],
+    });
+    expect(before.leftToSpendCents).toBe(-2000);
+    expect(after.leftToSpendCents).toBe(before.leftToSpendCents);
+    expect(after.moneyInCents).toBe(35000);
+  });
+
+  it('keeps a cleared target unset even with line plans and funding', () => {
+    const result = summarizeMiniBudget({
+      budget: { ...budget, spendingTargetCents: null },
+      funding: [{ ...row, allowanceId: 'xmas', amountCents: 25000 }],
+      groups: [{ ...row, id: 'group', allowanceId: 'xmas', name: 'Group', sortOrder: 0 }],
+      lines: [
+        {
+          ...row,
+          id: 'line',
+          allowanceId: 'xmas',
+          groupId: 'group',
+          name: 'Line',
+          plannedCents: 9000,
+          sortOrder: 0,
+        },
+      ],
+      purchases: [],
+    });
+    expect(result.targetCents).toBeNull();
+    expect(result.leftToSpendCents).toBeNull();
+    expect(result.plannedCents).toBe(9000);
+  });
+  it('uses meaningful legacy line planning as a target, never funding', () => {
+    const result = summarizeMiniBudget({
+      budget: { id: 'xmas', otherMoneyCents: 50000 },
+      funding: [],
+      purchases: [],
+      groups: [{ ...row, id: 'g', allowanceId: 'xmas', name: 'Group', sortOrder: 0 }],
+      lines: [
+        {
+          ...row,
+          id: 'l',
+          allowanceId: 'xmas',
+          groupId: 'g',
+          name: 'Line',
+          plannedCents: 9000,
+          sortOrder: 0,
+        },
+      ],
+    });
+    expect(result).toMatchObject({ targetCents: 9000, totalCents: 9000, moneyInCents: 50000 });
+  });
+  it('keeps an explicit zero target instead of falling back to line planning', () => {
+    const result = summarizeMiniBudget({
+      budget: { id: 'xmas', otherMoneyCents: 50000, spendingTargetCents: 0 },
+      funding: [],
+      purchases: [{ ...row, allowanceId: 'xmas', miniBudgetLineId: null, amountCents: 1200 }],
+      groups: [{ ...row, id: 'g', allowanceId: 'xmas', name: 'Group', sortOrder: 0 }],
+      lines: [
+        {
+          ...row,
+          id: 'l',
+          allowanceId: 'xmas',
+          groupId: 'g',
+          name: 'Line',
+          plannedCents: 9000,
+          sortOrder: 0,
+        },
+      ],
+    });
+    expect(result).toMatchObject({
+      targetCents: 0,
+      totalCents: 0,
+      plannedCents: 9000,
+      leftToSpendCents: -1200,
+    });
+  });
   it('lists groups in order with each line’s planned and spent', () => {
     expect(
       summary.groups.map((group) => [group.name, group.plannedCents, group.spentCents]),

@@ -49,6 +49,7 @@ const christmas = (extra: Partial<Allowance> = {}): Allowance => ({
   startDate: '2026-12-01',
   endDate: '2026-12-24',
   otherMoneyCents: 100000,
+  spendingTargetCents: 100000,
   splitMode: 'dollars',
   archived: false,
   ...extra,
@@ -138,6 +139,44 @@ describe('MiniBudgetPage', () => {
     render(<MiniBudgetPage params={{ id: 'xmas' }} />);
     expect(screen.getByRole('heading', { name: 'Mini budget not found' })).toBeInTheDocument();
   });
+  it('shows a load error without exposing an incomplete editor', () => {
+    useAllowancesStore.setState({ status: 'error', error: 'Saved information could not be read.' });
+    renderPage();
+    expect(screen.getByRole('alert')).toHaveTextContent('Saved information could not be read.');
+    expect(screen.queryByRole('button', { name: 'Add money' })).not.toBeInTheDocument();
+  });
+
+  it.each(['Add money', 'Link savings goal'])(
+    'opens %s for an unfunded budget without groups or lines',
+    async (label) => {
+      useAllowancesStore.setState({
+        byId: { xmas: christmas({ otherMoneyCents: 0, spendingTargetCents: null }) },
+      });
+      useMiniBudgetGroupsStore.setState({ byId: {} });
+      useMiniBudgetLinesStore.setState({ byId: {} });
+      usePurchasesStore.setState({ byId: {} });
+      const { user } = renderPage();
+      await user.click(screen.getByRole('button', { name: label }));
+      const sheet = screen.getByRole('dialog', { name: label });
+      if (label === 'Add money') {
+        await user.click(within(sheet).getByRole('radio', { name: 'Other money' }));
+        await user.type(within(sheet).getByRole('textbox', { name: 'Amount' }), '2500');
+      } else {
+        await user.click(within(sheet).getByRole('button', { name: /Dedicated savings goal/ }));
+        await user.click(screen.getByRole('option', { name: 'Christmas fund ($500.00 saved)' }));
+      }
+      if (label === 'Add money') {
+        expect(within(sheet).getByRole('textbox', { name: 'Amount' })).toHaveValue('25.00');
+      } else {
+        expect(
+          within(sheet).getByRole('button', { name: /Dedicated savings goal/ }),
+        ).toHaveTextContent('Christmas fund');
+      }
+      expect(
+        within(sheet).getByRole('button', { name: label === 'Add money' ? 'Save' : label }),
+      ).toBeEnabled();
+    },
+  );
 
   it('shows the window, money in, planned, spent, and each group', () => {
     renderPage();
@@ -154,13 +193,48 @@ describe('MiniBudgetPage', () => {
     expect(screen.getByText('$45.00')).toBeInTheDocument();
   });
 
-  it('saves other money when you leave the field', async () => {
+  it('saves the spending target without changing reserves or line amounts', async () => {
     const { user } = renderPage();
-    const field = screen.getByRole('textbox', { name: 'Other money' });
+    const field = screen.getByRole('textbox', { name: 'Spending target' });
     await user.clear(field);
     await user.type(field, '50000');
     await user.tab();
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ otherMoneyCents: 50000 }));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ spendingTargetCents: 50000, otherMoneyCents: 100000 }),
+    );
+    expect(actions.setPlannedAmounts).not.toHaveBeenCalled();
+  });
+  it('clears the target without clearing or rescaling line plans', async () => {
+    const { user } = renderPage();
+    await user.clear(screen.getByRole('textbox', { name: 'Spending target' }));
+    await user.tab();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ spendingTargetCents: null }));
+    expect(actions.setPlannedAmounts).not.toHaveBeenCalled();
+  });
+
+  it('allows percentage planning from a target with no funding', () => {
+    useAllowancesStore.setState({ byId: { xmas: christmas({ otherMoneyCents: 0 }) } });
+    renderPage();
+    expect(screen.getByRole('radio', { name: '%' })).toBeEnabled();
+  });
+  it('keeps an explicit zero target but disables percentage and full-target rescaling', () => {
+    useAllowancesStore.setState({ byId: { xmas: christmas({ spendingTargetCents: 0 }) } });
+    renderPage();
+    expect(screen.getByRole('textbox', { name: 'Spending target' })).toHaveValue('0.00');
+    expect(screen.getByRole('radio', { name: '%' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Use the full target' })).toBeDisabled();
+    expect(actions.setPlannedAmounts).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Ava planned' })).toHaveValue('100.00');
+  });
+
+  it('shows target saving errors beside the target without claiming it saved', async () => {
+    save.mockRejectedValueOnce(new Error('Could not save the target. Try again.'));
+    const { user } = renderPage();
+    const target = screen.getByRole('textbox', { name: 'Spending target' });
+    await user.clear(target);
+    await user.type(target, '24000');
+    await user.tab();
+    expect(await screen.findByText('Could not save the target. Try again.')).toBeInTheDocument();
   });
 
   it('lists money in from paychecks and savings', () => {
@@ -312,19 +386,53 @@ describe('MiniBudgetPage', () => {
       expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     );
   });
-
-  it('warns when more is planned than the money in', () => {
-    useAllowancesStore.setState({ byId: { xmas: christmas({ otherMoneyCents: 50000 }) } });
-    renderPage();
-    expect(screen.getByText('$100.00 more is planned than you have')).toBeInTheDocument();
+  it('adds a savings top-up without reducing or backdating existing money', async () => {
+    useMiniBudgetFundingStore.setState({
+      byId: {
+        older: {
+          ...meta,
+          id: 'older',
+          allowanceId: 'xmas',
+          source: 'savings',
+          sourceKind: 'manualSavings',
+          periodId: null,
+          goalId: 'g1',
+          amountCents: 5000,
+          availableDate: '2026-10-01',
+          transferStatus: 'notNeeded',
+          transferredCents: 0,
+        },
+      },
+    });
+    const { user } = renderPage();
+    await user.click(screen.getByRole('button', { name: 'Add money' }));
+    await user.click(screen.getByRole('radio', { name: 'Savings' }));
+    await user.click(screen.getByRole('button', { name: /Savings goal/ }));
+    await user.click(screen.getByRole('option', { name: 'Christmas fund ($500.00 saved)' }));
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '2500');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(actions.setSavingsFunding).toHaveBeenCalledWith(
+      'xmas',
+      'g1',
+      7500,
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    );
   });
 
-  it('only offers percentages once there is money in', () => {
-    useAllowancesStore.setState({ byId: { xmas: christmas({ otherMoneyCents: 0 }) } });
+  it('warns when more is planned than the money in', () => {
+    useAllowancesStore.setState({ byId: { xmas: christmas({ spendingTargetCents: 50000 }) } });
+    renderPage();
+    expect(screen.getByText('$100.00 more is planned than the target')).toBeInTheDocument();
+  });
+
+  it('requires a target, not funding, for percentages', () => {
+    useAllowancesStore.setState({ byId: { xmas: christmas({ spendingTargetCents: null }) } });
     renderPage();
     const choices = screen.getByRole('radiogroup', { name: 'Plan in' });
     expect(within(choices).getByRole('radio', { name: '%' })).toBeDisabled();
-    expect(choices).toHaveAccessibleDescription('Add money first to plan in percentages.');
+    expect(choices).toHaveAccessibleDescription(
+      'Set a spending target to plan in percentages. Dollar line amounts stay unchanged.',
+    );
   });
 
   it('switches to planning in percentages', async () => {
@@ -336,7 +444,7 @@ describe('MiniBudgetPage', () => {
   it('uses the full total, and can undo it', async () => {
     const add = vi.spyOn(toastQueue, 'add');
     const { user } = renderPage();
-    await user.click(screen.getByRole('button', { name: 'Use the full total' }));
+    await user.click(screen.getByRole('button', { name: 'Use the full target' }));
     expect(actions.setPlannedAmounts).toHaveBeenCalledWith(
       new Map([
         ['ava', 16667],
@@ -385,9 +493,9 @@ describe('MiniBudgetPage', () => {
     await user.click(screen.getByRole('tab', { name: 'Simple view' }));
     const kids = screen.getByRole('region', { name: 'Kids' });
     expect(within(kids).getByText('$45.00 spent of $400.00')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: 'Other money' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Spending target' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Edit' }));
-    expect(screen.getByRole('textbox', { name: 'Other money' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Spending target' })).toBeInTheDocument();
   });
 
   it('duplicates the plan with a new name and dates, then opens the copy', async () => {

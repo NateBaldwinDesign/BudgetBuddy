@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { EntityName, EntityOf } from '../schemas';
+import { migrateMiniBudgetLedger, type Snapshot } from '../schemas/migrations';
 
 /** One queued change waiting to be sent to the Google Sheet. */
 export interface OutboxEntry {
@@ -53,6 +54,8 @@ export class BudgetDatabase extends Dexie {
   declare miniBudgetGroups: EntityTables['miniBudgetGroups'];
   declare miniBudgetLines: EntityTables['miniBudgetLines'];
   declare miniBudgetFunding: EntityTables['miniBudgetFunding'];
+  declare miniBudgetSavingsLinks: EntityTables['miniBudgetSavingsLinks'];
+  declare miniBudgetReleases: EntityTables['miniBudgetReleases'];
   declare moneyLocations: EntityTables['moneyLocations'];
   declare settings: EntityTables['settings'];
   declare outbox: EntityTable<OutboxEntry, 'seq'>;
@@ -132,6 +135,40 @@ export class BudgetDatabase extends Dexie {
             if (entry.entity !== 'miniBudgetFunding') return;
             entry.before = withTransferStatus(entry.before);
             entry.after = withTransferStatus(entry.after) ?? entry.after;
+          });
+      });
+    this.version(5)
+      .stores({
+        miniBudgetSavingsLinks: 'id, allowanceId, goalId',
+        miniBudgetReleases: 'id, allowanceId, periodId, goalId',
+      })
+      .upgrade(async (transaction) => {
+        const names = [
+          'allowances',
+          'miniBudgetLines',
+          'miniBudgetFunding',
+          'savingsActivity',
+        ] as const;
+        const snapshot: Snapshot = {};
+        for (const entity of names) snapshot[entity] = await transaction.table(entity).toArray();
+        const migrated = migrateMiniBudgetLedger(snapshot);
+        for (const entity of ['allowances', 'miniBudgetFunding', 'savingsActivity'] as const) {
+          await transaction.table(entity).bulkPut(migrated[entity] ?? []);
+        }
+        await transaction
+          .table('outbox')
+          .toCollection()
+          .modify((entry: OutboxEntry) => {
+            if (!['allowances', 'miniBudgetFunding', 'savingsActivity'].includes(entry.entity))
+              return;
+            const migrate = (row: Record<string, unknown> | null) =>
+              row === null
+                ? null
+                : (migrateMiniBudgetLedger({ ...snapshot, [entry.entity]: [row] })[
+                    entry.entity
+                  ]?.[0] ?? row);
+            entry.before = migrate(entry.before);
+            entry.after = migrate(entry.after) ?? entry.after;
           });
       });
   }

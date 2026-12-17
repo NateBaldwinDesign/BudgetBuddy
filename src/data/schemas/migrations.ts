@@ -1,11 +1,70 @@
 import { createAllowancesFromCategories } from '../../functions/createAllowancesFromCategories';
 import { SCHEMA_VERSION } from './version';
+import { PlainDateSchema } from './common';
+import { MiniBudgetLineSchema } from './entities';
 
 type Row = Record<string, unknown>;
 /** All stored rows grouped by entity name, as read before validation. */
 export type Snapshot = Record<string, Row[] | undefined>;
 /** migrations[n] converts version n−1 data into version n. */
 export type Migrations = Record<number, (data: Snapshot) => Snapshot>;
+
+/** Adds ledger metadata without converting the legacy other-money scalar into duplicate funding. */
+export function migrateMiniBudgetLedger(data: Snapshot): Snapshot {
+  const activity = data.savingsActivity ?? [];
+  return {
+    ...data,
+    allowances: data.allowances?.map((row) => {
+      const plannedCents = (data.miniBudgetLines ?? [])
+        .filter(
+          (line) =>
+            line.allowanceId === row.id &&
+            line.deleted !== true &&
+            MiniBudgetLineSchema.safeParse(line).success,
+        )
+        .reduce((total, line) => total + Number(line.plannedCents), 0);
+      return {
+        spendingTargetCents:
+          row.kind === 'miniBudget' && plannedCents > 0 && Number.isSafeInteger(plannedCents)
+            ? plannedCents
+            : null,
+        otherMoneyAvailableDate: null,
+        otherMoneyExcludedPurchaseIds: [],
+        ...row,
+      };
+    }),
+    miniBudgetFunding: data.miniBudgetFunding?.map((row) => {
+      const matching = activity.find(
+        (entry) =>
+          entry.id === row.id &&
+          entry.goalId === row.goalId &&
+          entry.deleted !== true &&
+          typeof row.amountCents === 'number' &&
+          row.amountCents > 0 &&
+          entry.amountCents === -row.amountCents &&
+          PlainDateSchema.safeParse(entry.date).success,
+      );
+      return {
+        sourceKind: null,
+        sourceRecordId: null,
+        savingsLinkId: null,
+        excludedPurchaseIds: [],
+        availableDate: row.source === 'savings' ? (matching?.date ?? null) : null,
+        migrationState: row.source === 'savings' && !matching ? 'needsAvailability' : 'ready',
+        ...row,
+      };
+    }),
+    savingsActivity: activity.map((row) => ({
+      miniBudgetAllowanceId: null,
+      miniBudgetPurchaseId: null,
+      miniBudgetReleaseId: null,
+      savingsLinkId: null,
+      ...row,
+    })),
+    miniBudgetSavingsLinks: data.miniBudgetSavingsLinks ?? [],
+    miniBudgetReleases: data.miniBudgetReleases ?? [],
+  };
+}
 
 export const MIGRATIONS: Migrations = {
   /** Money locations can belong to a past paycheck; existing ones are today's balances. */
@@ -127,6 +186,7 @@ export const MIGRATIONS: Migrations = {
       ...row,
     })),
   }),
+  16: migrateMiniBudgetLedger,
 };
 
 export function migrateSnapshot(

@@ -6,19 +6,16 @@ import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
 import { totalGoalSavings, type GoalSavingsLine } from '../../functions/planGoalSavings';
 import { summarizePeriod, type PeriodTotals } from '../../functions/summarizePeriod';
 import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
-import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
+import {
+  listMonthlyAllowanceHistoryIssues,
+  totalOverspentForPeriod,
+} from '../../functions/totalOverspentForPeriod';
 import { withoutArchivedLimits } from '../../functions/withoutArchivedLimits';
 import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import type { SetAsideLine } from '../../functions/listMiniBudgetSetAside';
 import { getCarryovers, useCarryover } from './carryoverActions';
 import { getGoalSavingsForPeriod, useGoalSavingsForPeriod } from './goalSavings';
-import {
-  getMiniBudgetOverspend,
-  getMiniBudgetSetAside,
-  useMiniBudgetOverspend,
-  useMiniBudgetSetAside,
-  totalSetAside,
-} from './miniBudgetSetAside';
+import { getMiniBudgetPeriod, useMiniBudgetPeriod, totalSetAside } from './miniBudgetSetAside';
 import { getMonthlyPlan, useMonthlyPlan } from './monthlyPlan';
 import {
   useAllowancesStore,
@@ -40,7 +37,10 @@ interface TotalsSources {
   plan: MonthlyPlan;
   goalSavings: readonly GoalSavingsLine[];
   setAside: readonly SetAsideLine[];
-  miniBudgetOverCents: number;
+  miniBudgetSpendingCents: number;
+  releasedReserveCents: number;
+  accountingIssues: readonly string[];
+  spentByFunding: ReadonlyMap<string, number>;
   carryoverCents: number;
   correctionCents: number;
   hasEnded: boolean;
@@ -65,13 +65,24 @@ function computePeriodTotals(periodId: string, sources: TotalsSources): PeriodTo
         : sum,
     0,
   );
+  const needsMonthlyHistory = sources.plan.periods.some(
+    (period) =>
+      listMonthlyAllowanceHistoryIssues(sources.limits, purchases, period.id, sources.plan).length >
+      0,
+  );
   return summarizePeriod({
     income: sources.income,
     occurrences: sources.occurrences,
     allowancesCents: totalLimitsForPeriod(limits, periodId, sources.plan),
-    overagesCents:
-      totalOverspentForPeriod(limits, purchases, periodId, sources.plan) +
-      sources.miniBudgetOverCents,
+    overagesCents: totalOverspentForPeriod(limits, purchases, periodId, sources.plan),
+    miniBudgetSpendingCents: sources.miniBudgetSpendingCents,
+    releasedReserveCents: sources.releasedReserveCents,
+    accountingIssues: [
+      ...sources.accountingIssues,
+      ...(needsMonthlyHistory
+        ? ['Confirm when this budget started so monthly reserves are not guessed.']
+        : []),
+    ],
     nonBudgetSpendingCents,
     savingsCents: totalGoalSavings(sources.goalSavings, sources.hasEnded),
     savingsNotTransferredCents: sources.goalSavings.reduce(
@@ -87,8 +98,13 @@ function computePeriodTotals(periodId: string, sources: TotalsSources): PeriodTo
         !row.deleted &&
         row.periodId === periodId &&
         row.source === 'paycheck' &&
+        row.sourceKind !== 'linkedPlan' &&
         row.transferStatus === 'planned'
-          ? sum + Math.max(row.amountCents - row.transferredCents, 0)
+          ? sum +
+            Math.max(
+              row.amountCents - row.transferredCents - (sources.spentByFunding.get(row.id) ?? 0),
+              0,
+            )
           : sum,
       0,
     ),
@@ -98,8 +114,9 @@ function computePeriodTotals(periodId: string, sources: TotalsSources): PeriodTo
             !row.deleted &&
             row.periodId === periodId &&
             row.source === 'paycheck' &&
+            row.sourceKind !== 'linkedPlan' &&
             row.transferStatus === 'untracked'
-              ? sum + row.amountCents
+              ? sum + Math.max(row.amountCents - (sources.spentByFunding.get(row.id) ?? 0), 0)
               : sum,
           0,
         )
@@ -116,6 +133,7 @@ export function getPeriodTotals(
   today: PlainDate = todayPlainDate(),
 ): PeriodTotals {
   const period = usePayPeriodsStore.getState().byId[periodId];
+  const miniBudget = getMiniBudgetPeriod(periodId);
   const inPeriod = <Row extends { periodId: string | null; deleted: boolean }>(
     byId: Record<string, Row>,
   ) => Object.values(byId).filter((row) => !row.deleted && row.periodId === periodId);
@@ -127,8 +145,11 @@ export function getPeriodTotals(
     allowances: Object.values(useAllowancesStore.getState().byId),
     plan: getMonthlyPlan(),
     goalSavings: getGoalSavingsForPeriod(periodId, today),
-    setAside: getMiniBudgetSetAside(periodId),
-    miniBudgetOverCents: getMiniBudgetOverspend().get(periodId) ?? 0,
+    setAside: miniBudget.setAside,
+    miniBudgetSpendingCents: miniBudget.spendingCents,
+    releasedReserveCents: miniBudget.releasedReserveCents,
+    accountingIssues: miniBudget.issues,
+    spentByFunding: miniBudget.spentByFunding,
     carryoverCents: getCarryovers(today)[periodId]?.cents ?? 0,
     correctionCents: period?.balanceCorrectionCents ?? 0,
     hasEnded: period !== undefined && period.endDate < today,
@@ -152,8 +173,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
   const { cents: carryoverCents } = useCarryover(periodId);
   const plan = useMonthlyPlan();
   const goalSavings = useGoalSavingsForPeriod(periodId);
-  const setAside = useMiniBudgetSetAside(periodId);
-  const miniBudgetOverCents = useMiniBudgetOverspend(periodId);
+  const miniBudget = useMiniBudgetPeriod(periodId);
   const endDate = usePayPeriodsStore((state) => state.byId[periodId]?.endDate);
   const startDate = usePayPeriodsStore((state) => state.byId[periodId]?.startDate);
   const correctionCents = usePayPeriodsStore(
@@ -169,8 +189,11 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
         allowances: Object.values(allowancesById),
         plan,
         goalSavings,
-        setAside,
-        miniBudgetOverCents,
+        setAside: miniBudget.setAside,
+        miniBudgetSpendingCents: miniBudget.spendingCents,
+        releasedReserveCents: miniBudget.releasedReserveCents,
+        accountingIssues: miniBudget.issues,
+        spentByFunding: miniBudget.spentByFunding,
         carryoverCents,
         correctionCents,
         hasEnded: endDate !== undefined && endDate < todayPlainDate(),
@@ -192,8 +215,7 @@ export function usePeriodTotals(periodId: string): PeriodTotals {
       correctionCents,
       plan,
       goalSavings,
-      setAside,
-      miniBudgetOverCents,
+      miniBudget,
       endDate,
       startDate,
       fundingById,

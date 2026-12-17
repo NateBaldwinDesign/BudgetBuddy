@@ -45,6 +45,25 @@ const input: SummaryInput = {
 };
 
 describe('buildSummaryRows', () => {
+  it('shows mini budget purchases and releases separately, matching the app', () => {
+    const rows = buildSummaryRows({
+      ...input,
+      totals: { ...input.totals, miniBudgetSpendingCents: 10000, releasedReserveCents: 5000 },
+    });
+    expect(rows).toContainEqual(['Mini budget purchases', '-$100.00']);
+    expect(rows).toContainEqual(['Released reserve', '$50.00']);
+  });
+  it('refuses to publish an authoritative balance with unresolved source history', () => {
+    expect(() =>
+      buildSummaryRows({
+        ...input,
+        totals: {
+          ...input.totals,
+          accountingIssues: ['Funding needs its availability date reviewed.'],
+        },
+      }),
+    ).toThrow(/needs your choice/i);
+  });
   it('includes pending notes without changing the amount reserved', () => {
     const result = buildSummaryRows({
       ...input,

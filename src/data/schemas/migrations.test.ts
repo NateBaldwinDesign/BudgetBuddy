@@ -213,12 +213,97 @@ describe('version 15', () => {
       savingsActivity: [{ id: 'goal_trip_p1', amountCents: 1000 }],
       miniBudgetFunding: [{ id: 'fund1', amountCents: 2000 }],
     };
-    expect(migrateSnapshot(snapshot, 14)).toEqual({
+    expect(migrateSnapshot(snapshot, 14, { toVersion: 15 })).toEqual({
       ...snapshot,
       savingsPlans: [],
       miniBudgetFunding: [
         { id: 'fund1', amountCents: 2000, transferStatus: 'untracked', transferredCents: 0 },
       ],
     });
+  });
+});
+
+describe('version 16', () => {
+  it('keeps legacy savings transfer dates and totals without inventing transfer lots', () => {
+    const plan = {
+      id: 'plan',
+      goalId: 'goal',
+      periodId: 'p',
+      date: '2026-12-01',
+      amountCents: 300,
+      transferredCents: 200,
+    };
+    expect(migrateSnapshot({ savingsPlans: [plan] }, 15).savingsPlans).toEqual([plan]);
+  });
+  it('seeds only meaningful live plans and never turns other money into a second source', () => {
+    const migrated = migrateSnapshot(
+      {
+        allowances: [
+          { id: 'mini', kind: 'miniBudget', otherMoneyCents: 3000 },
+          { id: 'empty', kind: 'miniBudget' },
+        ],
+        miniBudgetLines: [
+          {
+            id: 'line',
+            allowanceId: 'mini',
+            groupId: 'group',
+            name: 'Gifts',
+            plannedCents: 1500,
+            deleted: false,
+            updatedAt: '2026-12-01T00:00:00.000Z',
+            updatedBy: '',
+          },
+          { allowanceId: 'mini', plannedCents: 800, deleted: true },
+          { allowanceId: 'mini', plannedCents: 'bad', deleted: false },
+        ],
+      },
+      15,
+    );
+    expect(migrated.allowances?.[0]).toMatchObject({
+      spendingTargetCents: 1500,
+      otherMoneyCents: 3000,
+      otherMoneyAvailableDate: null,
+      otherMoneyExcludedPurchaseIds: [],
+    });
+    expect(migrated.allowances?.[1]).toMatchObject({ spendingTargetCents: null });
+    expect(migrated.miniBudgetFunding ?? []).toEqual([]);
+    expect(migrated.miniBudgetSavingsLinks).toEqual([]);
+    expect(migrated.miniBudgetReleases).toEqual([]);
+  });
+
+  it('resolves legacy savings only from a matching negative activity, never an edit timestamp', () => {
+    const migrated = migrateSnapshot(
+      {
+        miniBudgetFunding: [
+          {
+            id: 'matched',
+            source: 'savings',
+            goalId: 'goal',
+            amountCents: 2000,
+            updatedAt: '2026-12-12T00:00:00Z',
+          },
+          { id: 'wrong', source: 'savings', goalId: 'goal', amountCents: 1000 },
+          { id: 'pay', source: 'paycheck', periodId: 'p', amountCents: 1000 },
+        ],
+        savingsActivity: [
+          { id: 'matched', goalId: 'goal', amountCents: -2000, date: '2026-12-01' },
+          { id: 'wrong', goalId: 'goal', amountCents: 1000, date: '2026-12-02' },
+        ],
+      },
+      15,
+    );
+    expect(migrated.miniBudgetFunding?.[0]).toMatchObject({
+      availableDate: '2026-12-01',
+      migrationState: 'ready',
+    });
+    expect(migrated.miniBudgetFunding?.[1]).toMatchObject({
+      availableDate: null,
+      migrationState: 'needsAvailability',
+    });
+    expect(migrated.miniBudgetFunding?.[2]).toMatchObject({
+      availableDate: null,
+      migrationState: 'ready',
+    });
+    expect(migrated.savingsActivity?.map((row) => row.amountCents)).toEqual([-2000, 1000]);
   });
 });

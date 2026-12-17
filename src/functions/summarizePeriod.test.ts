@@ -21,6 +21,22 @@ const input = (extra: Partial<SummarizePeriodInput> = {}): SummarizePeriodInput 
 });
 
 describe('summarizePeriod', () => {
+  it('deducts mini budget purchases once and credits explicit releases separately', () => {
+    expect(
+      summarizePeriod(
+        input({
+          income: [paycheck(50000)],
+          miniBudgetSpendingCents: 10000,
+          setAsideCents: 20000,
+          releasedReserveCents: 5000,
+        }),
+      ),
+    ).toMatchObject({
+      miniBudgetSpendingCents: 10000,
+      releasedReserveCents: 5000,
+      leftInPaycheckCents: 25000,
+    });
+  });
   it('money in − bills − allowances − overages − non-budget spending = left in paycheck', () => {
     expect(
       summarizePeriod(

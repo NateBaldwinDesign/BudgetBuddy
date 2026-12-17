@@ -29,6 +29,8 @@ const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
  * bills, money in, spending limits, then the bottom line.
  */
 export function buildSummaryRows(input: SummaryInput): string[][] {
+  if ((input.totals.accountingIssues?.length ?? 0) > 0)
+    throw new Error(`A mini budget needs your choice: ${input.totals.accountingIssues?.join(' ')}`);
   const bills = [...input.bills].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const income = [...input.income].sort((a, b) => a.date.localeCompare(b.date));
   const billsTotal = sum(bills.map((bill) => bill.amountCents));
@@ -107,8 +109,14 @@ function bottomLine(totals: PeriodTotals): string[][] {
     ['Savings', -totals.savingsCents, totals.savingsCents > 0],
     ['Set aside', -totals.setAsideCents, totals.setAsideCents > 0],
     ['Overages', -totals.overagesCents, totals.overagesCents > 0],
+    [
+      'Mini budget purchases',
+      -(totals.miniBudgetSpendingCents ?? 0),
+      (totals.miniBudgetSpendingCents ?? 0) > 0,
+    ],
     ['Non-budget spending', -totals.nonBudgetSpendingCents, totals.nonBudgetSpendingCents > 0],
     ['Balance correction', totals.correctionCents, totals.correctionCents !== 0],
+    ['Released reserve', totals.releasedReserveCents ?? 0, (totals.releasedReserveCents ?? 0) > 0],
     ['Left in paycheck', totals.leftInPaycheckCents, true],
   ];
   return lines

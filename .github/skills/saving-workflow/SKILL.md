@@ -27,6 +27,13 @@ Any feature that changes data, or any change to sync, sign-in, or the Sheets cli
 
 ## Rules
 
+- Financial mini-budget actions use `withMiniBudgetAccounting` to commit source/purchase,
+  savings activity, goal balance, and outbox changes together. Publish stores after commit.
+- Generated linked-savings withdrawals are deterministic and reconciled by delta, never
+  appended on render or counted as new deposits. Reconcile only validated complete sources.
+- Preserve link history, dated contribution cutoffs, and release source allocations.
+  Unlinking does not restore spent money; a release does not rewrite its original paycheck.
+
 - Deletes are soft (`deleted: true`).
 - Generated rows use predictable IDs (`itemId_YYYY-MM-DD`) so two devices never create duplicates.
 - Access tokens stay in memory. On 401, renew silently and retry once; otherwise status = `signIn` ("Not connected") with a "Reconnect" action. After a page reload there is no token, so sync waits for that one tap (browsers block Google's window without one); `reconnect()` skips the account chooser.

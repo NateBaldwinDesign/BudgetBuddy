@@ -23,20 +23,23 @@ export interface MiniBudgetGroupSummary {
 }
 
 export interface MiniBudgetSummary {
+  /** Compatibility name for the spending target, never the funding pot. */
   totalCents: number;
+  targetCents?: number | null;
+  moneyInCents?: number;
   plannedCents: number;
   spentCents: number;
-  /** Negative when more is planned than there is money for. */
-  leftToPlanCents: number;
+  /** Negative when more is planned than the target; null when no target is set. */
+  leftToPlanCents: number | null;
   /** Negative when over budget. */
-  leftToSpendCents: number;
+  leftToSpendCents: number | null;
   groups: MiniBudgetGroupSummary[];
   /** Spent on purchases with no line (or a line that was removed). */
   notPlannedYetSpentCents: number;
 }
 
 export interface MiniBudgetParts {
-  budget: Pick<Allowance, 'id' | 'otherMoneyCents'>;
+  budget: Pick<Allowance, 'id' | 'otherMoneyCents'> & { spendingTargetCents?: number | null };
   funding: readonly Pick<MiniBudgetFunding, 'allowanceId' | 'amountCents' | 'deleted'>[];
   groups: readonly Pick<MiniBudgetGroup, 'id' | 'allowanceId' | 'name' | 'sortOrder' | 'deleted'>[];
   lines: readonly Pick<
@@ -52,7 +55,7 @@ export interface MiniBudgetParts {
 const bySortOrder = (a: { sortOrder: number }, b: { sortOrder: number }) =>
   a.sortOrder - b.sortOrder;
 
-/** Money in, planned, and spent for a mini budget, with each group and line. */
+/** Target planning and lifetime spending, independent of reserved money. */
 export function summarizeMiniBudget({
   budget,
   funding,
@@ -64,7 +67,7 @@ export function summarizeMiniBudget({
     rows: readonly Row[],
   ) => rows.filter((row) => !row.deleted && row.allowanceId === budget.id);
 
-  const totalCents =
+  const moneyInCents =
     budget.otherMoneyCents + own(funding).reduce((sum, row) => sum + row.amountCents, 0);
   const ownLines = own(lines);
   const lineIds = new Set(ownLines.map((line) => line.id));
@@ -102,12 +105,21 @@ export function summarizeMiniBudget({
   });
 
   const plannedCents = groupSummaries.reduce((sum, group) => sum + group.plannedCents, 0);
+  const targetCents =
+    budget.spendingTargetCents === undefined
+      ? plannedCents > 0
+        ? plannedCents
+        : null
+      : budget.spendingTargetCents;
+  const totalCents = targetCents ?? 0;
   return {
     totalCents,
+    targetCents,
+    moneyInCents,
     plannedCents,
     spentCents,
-    leftToPlanCents: totalCents - plannedCents,
-    leftToSpendCents: totalCents - spentCents,
+    leftToPlanCents: targetCents === null ? null : targetCents - plannedCents,
+    leftToSpendCents: targetCents === null ? null : targetCents - spentCents,
     groups: groupSummaries,
     notPlannedYetSpentCents,
   };

@@ -4,7 +4,7 @@ import { parseMoneyInput } from '../../functions/parseMoneyInput';
 import { isPlainDate, toPlainDate } from '../../functions/plainDate';
 import { ENTITY_SCHEMAS, ScheduleSchema, type EntityName, type EntityOf } from '../schemas';
 
-type ColumnType = 'text' | 'money' | 'date' | 'boolean' | 'number' | 'schedule' | 'choice';
+type ColumnType = 'text' | 'money' | 'date' | 'boolean' | 'number' | 'schedule' | 'choice' | 'json';
 
 export interface SheetColumn {
   header: string;
@@ -226,40 +226,53 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
     { header: 'Archived', field: 'archived', type: 'boolean' },
   ]),
   allowances: {
-    ...tab('allowances', 'Allowances', [
-      { header: 'Name', field: 'name', type: 'text' },
-      categoryNameColumn,
-      { header: 'Category ID', field: 'categoryId', type: 'text' },
-      { header: 'Flexible', field: 'flexible', type: 'boolean' },
-      { header: 'Archived', field: 'archived', type: 'boolean' },
-      {
-        header: 'Per',
-        field: 'frequency',
-        type: 'choice',
-        choices: { paycheck: 'Paycheck', month: 'Month' },
-      },
-      {
-        header: 'Month Paycheck',
-        field: 'monthPaycheck',
-        type: 'choice',
-        choices: { split: 'Split', first: '1st', second: '2nd' },
-      },
-      {
-        header: 'Type',
-        field: 'kind',
-        type: 'choice',
-        choices: { regular: 'Allowance', miniBudget: 'Mini budget' },
-      },
-      { header: 'Start Date', field: 'startDate', type: 'date' },
-      { header: 'End Date', field: 'endDate', type: 'date' },
-      { header: 'Other Money', field: 'otherMoneyCents', type: 'money' },
-      {
-        header: 'Split By',
-        field: 'splitMode',
-        type: 'choice',
-        choices: { dollars: 'Dollars', percent: 'Percent' },
-      },
-    ]),
+    ...tab(
+      'allowances',
+      'Allowances',
+      [
+        { header: 'Name', field: 'name', type: 'text' },
+        categoryNameColumn,
+        { header: 'Category ID', field: 'categoryId', type: 'text' },
+        { header: 'Flexible', field: 'flexible', type: 'boolean' },
+        { header: 'Archived', field: 'archived', type: 'boolean' },
+        {
+          header: 'Per',
+          field: 'frequency',
+          type: 'choice',
+          choices: { paycheck: 'Paycheck', month: 'Month' },
+        },
+        {
+          header: 'Month Paycheck',
+          field: 'monthPaycheck',
+          type: 'choice',
+          choices: { split: 'Split', first: '1st', second: '2nd' },
+        },
+        {
+          header: 'Type',
+          field: 'kind',
+          type: 'choice',
+          choices: { regular: 'Allowance', miniBudget: 'Mini budget' },
+        },
+        { header: 'Start Date', field: 'startDate', type: 'date' },
+        { header: 'End Date', field: 'endDate', type: 'date' },
+        { header: 'Other Money', field: 'otherMoneyCents', type: 'money' },
+        {
+          header: 'Split By',
+          field: 'splitMode',
+          type: 'choice',
+          choices: { dollars: 'Dollars', percent: 'Percent' },
+        },
+      ],
+      [
+        { header: 'Spending Target', field: 'spendingTargetCents', type: 'money' },
+        { header: 'Other Money Available Date', field: 'otherMoneyAvailableDate', type: 'date' },
+        {
+          header: 'Other Money Excluded Purchase IDs',
+          field: 'otherMoneyExcludedPurchaseIds',
+          type: 'json',
+        },
+      ],
+    ),
     createIfMissing: true,
   },
   savingsGoals: tab('savingsGoals', 'Savings Goals', [
@@ -281,23 +294,38 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
       choices: { split: 'Split', first: '1st', second: '2nd' },
     },
   ]),
-  savingsActivity: tab('savingsActivity', 'Savings Activity', [
-    { header: 'Goal ID', field: 'goalId', type: 'text' },
-    { header: 'Date', field: 'date', type: 'date' },
-    { header: 'Amount', field: 'amountCents', type: 'money' },
-    { header: 'Pay Period', field: 'periodId', type: 'text' },
-    { header: 'Note', field: 'note', type: 'text' },
-  ]),
-  savingsPlans: {
-    ...tab('savingsPlans', 'Savings Plans', [
+  savingsActivity: tab(
+    'savingsActivity',
+    'Savings Activity',
+    [
       { header: 'Goal ID', field: 'goalId', type: 'text' },
-      { header: 'Pay Period', field: 'periodId', type: 'text' },
-      { header: 'Amount', field: 'amountCents', type: 'money' },
       { header: 'Date', field: 'date', type: 'date' },
+      { header: 'Amount', field: 'amountCents', type: 'money' },
+      { header: 'Pay Period', field: 'periodId', type: 'text' },
       { header: 'Note', field: 'note', type: 'text' },
-      { header: 'Transferred?', field: 'isTransferred', type: 'boolean' },
-      { header: 'Transferred Amount', field: 'transferredCents', type: 'money' },
-    ]),
+    ],
+    [
+      { header: 'Mini Budget Allowance ID', field: 'miniBudgetAllowanceId', type: 'text' },
+      { header: 'Mini Budget Purchase ID', field: 'miniBudgetPurchaseId', type: 'text' },
+      { header: 'Mini Budget Release ID', field: 'miniBudgetReleaseId', type: 'text' },
+      { header: 'Savings Link ID', field: 'savingsLinkId', type: 'text' },
+    ],
+  ),
+  savingsPlans: {
+    ...tab(
+      'savingsPlans',
+      'Savings Plans',
+      [
+        { header: 'Goal ID', field: 'goalId', type: 'text' },
+        { header: 'Pay Period', field: 'periodId', type: 'text' },
+        { header: 'Amount', field: 'amountCents', type: 'money' },
+        { header: 'Date', field: 'date', type: 'date' },
+        { header: 'Note', field: 'note', type: 'text' },
+        { header: 'Transferred?', field: 'isTransferred', type: 'boolean' },
+        { header: 'Transferred Amount', field: 'transferredCents', type: 'money' },
+      ],
+      [{ header: 'Transferred Lots', field: 'transferredLots', type: 'json' }],
+    ),
     createIfMissing: true,
   },
   miniBudgetGroups: {
@@ -328,7 +356,7 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
           header: 'From',
           field: 'source',
           type: 'choice',
-          choices: { paycheck: 'Paycheck', savings: 'Savings' },
+          choices: { paycheck: 'Paycheck', savings: 'Savings', other: 'Other' },
         },
         { header: 'Pay Period', field: 'periodId', type: 'text' },
         { header: 'Savings Goal ID', field: 'goalId', type: 'text' },
@@ -347,8 +375,63 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
           },
         },
         { header: 'Transferred Amount', field: 'transferredCents', type: 'money' },
+        {
+          header: 'Source Kind',
+          field: 'sourceKind',
+          type: 'choice',
+          choices: {
+            paycheckReservation: 'Paycheck reservation',
+            manualSavings: 'Manual savings',
+            otherMoney: 'Other money',
+            linkedOpening: 'Linked opening',
+            linkedPlan: 'Linked plan',
+            linkedDeposit: 'Linked deposit',
+          },
+        },
+        { header: 'Available Date', field: 'availableDate', type: 'date' },
+        { header: 'Source Record ID', field: 'sourceRecordId', type: 'text' },
+        { header: 'Savings Link ID', field: 'savingsLinkId', type: 'text' },
+        { header: 'Excluded Purchase IDs', field: 'excludedPurchaseIds', type: 'json' },
+        {
+          header: 'Migration State',
+          field: 'migrationState',
+          type: 'choice',
+          choices: {
+            ready: 'Ready',
+            needsAvailability: 'Needs availability',
+            sourceReview: 'Source review',
+          },
+        },
       ],
     ),
+    createIfMissing: true,
+  },
+  miniBudgetSavingsLinks: {
+    ...tab('miniBudgetSavingsLinks', 'Mini Budget Savings Links', [
+      ...allowanceColumns,
+      { header: 'Savings Goal ID', field: 'goalId', type: 'text' },
+      { header: 'Linked Date', field: 'linkedDate', type: 'date' },
+      { header: 'Unlinked Date', field: 'unlinkedDate', type: 'date' },
+      { header: 'Preserved Purchase IDs', field: 'preservedPurchaseIds', type: 'json' },
+      { header: 'Opening Funding ID', field: 'openingFundingId', type: 'text' },
+    ]),
+    createIfMissing: true,
+  },
+  miniBudgetReleases: {
+    ...tab('miniBudgetReleases', 'Mini Budget Releases', [
+      ...allowanceColumns,
+      { header: 'Date', field: 'date', type: 'date' },
+      { header: 'Amount', field: 'amountCents', type: 'money' },
+      {
+        header: 'Destination',
+        field: 'destination',
+        type: 'choice',
+        choices: { paycheck: 'Paycheck', savings: 'Savings' },
+      },
+      { header: 'Pay Period', field: 'periodId', type: 'text' },
+      { header: 'Savings Goal ID', field: 'goalId', type: 'text' },
+      { header: 'Sources', field: 'sources', type: 'json' },
+    ]),
     createIfMissing: true,
   },
   moneyLocations: tab('moneyLocations', 'Money Locations', [
@@ -379,6 +462,7 @@ function writeCell(column: SheetColumn, value: unknown): unknown {
     case 'money':
       return Number(value) / 100;
     case 'schedule':
+    case 'json':
       return JSON.stringify(value);
     case 'choice':
       return column.choices?.[String(value)] ?? String(value);
@@ -421,6 +505,13 @@ function readCell(column: SheetColumn, value: unknown): unknown {
     case 'schedule':
       try {
         return JSON.parse(String(value)) as unknown;
+      } catch {
+        return value;
+      }
+    case 'json':
+      if (typeof value !== 'string') return { invalidJson: true };
+      try {
+        return JSON.parse(value) as unknown;
       } catch {
         return value;
       }
@@ -517,5 +608,6 @@ export function describeField(
     const parsed = ScheduleSchema.safeParse(value);
     return { label, value: parsed.success ? describeSchedule(parsed.data) : JSON.stringify(value) };
   }
+  if (column?.type === 'json') return { label, value: JSON.stringify(value) };
   return { label, value: String(value) };
 }

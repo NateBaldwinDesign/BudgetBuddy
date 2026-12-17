@@ -5,20 +5,33 @@ import './MiniBudgetOverview.css';
 
 export interface MiniBudgetOverviewProps {
   summary: MiniBudgetSummary;
+  availableCents?: number;
+  futureReservedCents?: number;
+  issues?: readonly string[];
 }
 
 const spentOf = (spentCents: number, plannedCents: number) =>
   `${formatMoney(spentCents)} spent of ${formatMoney(plannedCents)}`;
 
 /** A read-only, at-a-glance view of a mini budget for talking it over. */
-export function MiniBudgetOverview({ summary }: MiniBudgetOverviewProps) {
+export function MiniBudgetOverview({
+  summary,
+  availableCents = 0,
+  futureReservedCents = 0,
+  issues = [],
+}: MiniBudgetOverviewProps) {
   const id = useId();
-  const isOver = summary.leftToSpendCents < 0;
-  const totals: [string, number][] = [
-    ['Money in', summary.totalCents],
+  const isOver = (summary.leftToSpendCents ?? 0) < 0;
+  const totals: [string, number | null][] = [
+    [
+      'Spending target',
+      summary.targetCents === undefined ? summary.totalCents : summary.targetCents,
+    ],
     ['Planned', summary.plannedCents],
-    ['Spent', summary.spentCents],
-    [isOver ? 'Over budget' : 'Left to spend', Math.abs(summary.leftToSpendCents)],
+    ['Spent in total', summary.spentCents],
+    ['Left against target', summary.leftToSpendCents],
+    ['Reserved and available', issues.length ? null : availableCents],
+    ['Reserved for later', issues.length ? null : futureReservedCents],
   ];
 
   return (
@@ -32,15 +45,28 @@ export function MiniBudgetOverview({ summary }: MiniBudgetOverviewProps) {
             <div
               key={label}
               className={`mini-budget-overview__total${
-                label === 'Over budget' ? ' mini-budget-overview__total--over' : ''
+                label === 'Left against target' && isOver
+                  ? ' mini-budget-overview__total--over'
+                  : ''
               }`}
             >
               <dt>{label}</dt>
-              <dd>{formatMoney(cents)}</dd>
+              <dd>
+                {cents === null
+                  ? label.startsWith('Reserved')
+                    ? 'Needs your choice'
+                    : 'Not set'
+                  : formatMoney(cents)}
+              </dd>
             </div>
           ))}
         </dl>
       </section>
+      {issues.length > 0 && <p role="status">Needs your choice: {issues.join(' ')}</p>}
+      <p className="mini-budget-overview__muted">
+        Purchases use eligible reserved money first. Anything else comes out of the purchase’s
+        paycheck. Money added later does not repay past purchases.
+      </p>
 
       {summary.groups.length === 0 && (
         <p className="mini-budget-overview__muted">

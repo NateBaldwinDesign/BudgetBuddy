@@ -25,6 +25,29 @@ interface StoreDependencies {
   getUserEmail?: () => string;
 }
 
+export async function readValidatedEntityRows<Name extends EntityName>(
+  entity: Name,
+  database: BudgetDatabase,
+): Promise<EntityOf<Name>[]> {
+  const accountingEntity = [
+    'allowances',
+    'purchases',
+    'payPeriods',
+    'savingsGoals',
+    'savingsActivity',
+    'savingsPlans',
+    'miniBudgetFunding',
+    'miniBudgetSavingsLinks',
+    'miniBudgetReleases',
+  ].includes(entity);
+  return (await database.entityTable(entity).toArray()).map((row) => {
+    const parsed = ENTITY_SCHEMAS[entity].safeParse(row);
+    if (!parsed.success && accountingEntity)
+      throw new Error(`Stored ${entity} row "${row.id}" cannot be read: ${parsed.error.message}`);
+    return (parsed.success ? parsed.data : row) as EntityOf<Name>;
+  });
+}
+
 /** Makes a small store for one entity table. Components subscribe to just the rows they use. */
 export function createEntityStore<Name extends EntityName>(
   entity: Name,
@@ -51,12 +74,14 @@ export function createEntityStore<Name extends EntityName>(
       error: null,
 
       load: async () => {
-        set({ status: 'loading', error: null });
+        if (get().status !== 'ready') set({ status: 'loading', error: null });
         try {
-          const rows = (await database().entityTable(entity).toArray()).map(
-            (row) => (ENTITY_SCHEMAS[entity].safeParse(row).data ?? row) as EntityOf<Name>,
-          );
-          set({ byId: Object.fromEntries(rows.map((row) => [row.id, row])), status: 'ready' });
+          const rows = await readValidatedEntityRows(entity, database());
+          set({
+            byId: Object.fromEntries(rows.map((row) => [row.id, row])),
+            status: 'ready',
+            error: null,
+          });
         } catch (error) {
           set({ status: 'error', error: error instanceof Error ? error.message : String(error) });
         }

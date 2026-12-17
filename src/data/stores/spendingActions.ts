@@ -20,6 +20,9 @@ import {
 } from './entityStores';
 import { listPeriods, listVisible } from './listPeriods';
 import { getMonthlyPlan } from './monthlyPlan';
+import { getDatabase } from '../storage/database';
+import { saveEntity } from '../storage/saveEntity';
+import { readFinanceRows, withMiniBudgetAccounting } from './miniBudgetReserveActions';
 
 export interface PurchaseDetails {
   /** Leave out to log a new purchase. */
@@ -56,19 +59,30 @@ export interface SplitPurchaseDetails {
 
 /** Logs or edits a purchase in the pay period its date falls in. Returns a problem to show, or null. */
 export async function savePurchase(details: PurchaseDetails): Promise<string | null> {
-  const period = findPeriodForDate(details.date, listPeriods());
+  return withMiniBudgetAccounting(() => writePurchase(details));
+}
+
+async function writePurchase(details: PurchaseDetails): Promise<string | null> {
+  const period = findPeriodForDate(
+    details.date,
+    (await readFinanceRows('payPeriods')).filter((row) => !row.deleted),
+  );
   if (!period) return 'Pick a date inside one of your pay periods.';
-  const existing = details.id ? usePurchasesStore.getState().byId[details.id] : undefined;
-  await usePurchasesStore.getState().save({
+  const existing = details.id
+    ? ((await getDatabase().purchases.get(details.id)) ??
+      usePurchasesStore.getState().byId[details.id])
+    : undefined;
+  await saveEntity('purchases', {
     ...existing,
-    id: existing?.id ?? createId(),
+    id: existing?.id ?? details.id ?? createId(),
     amountCents: details.amountCents,
     allowanceId: details.allowanceId,
     miniBudgetLineId:
       details.miniBudgetLineId !== undefined
         ? details.miniBudgetLineId
         : existing?.allowanceId === details.allowanceId
-          ? existing.miniBudgetLineId
+          ? (usePurchasesStore.getState().byId[existing.id]?.miniBudgetLineId ??
+            existing.miniBudgetLineId)
           : null,
     date: details.date,
     periodId: period.id,
@@ -92,25 +106,28 @@ export async function saveSplitPurchase({
   merchant,
   note,
 }: SplitPurchaseDetails): Promise<string | null> {
-  if (!findPeriodForDate(date, listPeriods())) return 'Pick a date inside one of your pay periods.';
-  const existingSplitId = ids
-    .map((id) => usePurchasesStore.getState().byId[id]?.splitId)
-    .find(Boolean);
-  const splitId = parts.length > 1 ? (existingSplitId ?? createId()) : null;
-  for (const [index, part] of parts.entries()) {
-    const problem = await savePurchase({
-      id: ids[index],
-      ...part,
-      miniBudgetLineId: part.miniBudgetLineId ?? null,
-      date,
-      merchant,
-      note,
-      splitId,
-    });
-    if (problem) return problem;
-  }
-  for (const id of ids.slice(parts.length)) await removePurchase(id);
-  return null;
+  return withMiniBudgetAccounting(async () => {
+    if (!findPeriodForDate(date, listPeriods()))
+      return 'Pick a date inside one of your pay periods.';
+    const existingSplitId = ids
+      .map((id) => usePurchasesStore.getState().byId[id]?.splitId)
+      .find(Boolean);
+    const splitId = parts.length > 1 ? (existingSplitId ?? createId()) : null;
+    for (const [index, part] of parts.entries()) {
+      const problem = await writePurchase({
+        id: ids[index],
+        ...part,
+        miniBudgetLineId: part.miniBudgetLineId ?? null,
+        date,
+        merchant,
+        note,
+        splitId,
+      });
+      if (problem) return problem;
+    }
+    for (const id of ids.slice(parts.length)) await deletePurchase(id);
+    return null;
+  });
 }
 
 const MERCHANTS_COPIED_KEY = 'budget-buddy.merchants-copied';
@@ -131,7 +148,12 @@ export async function copyNotesToMerchants(): Promise<number> {
 }
 
 export async function removePurchase(id: string): Promise<void> {
-  await usePurchasesStore.getState().remove(id);
+  await withMiniBudgetAccounting(() => deletePurchase(id));
+}
+
+async function deletePurchase(id: string): Promise<void> {
+  const purchase = (await readFinanceRows('purchases')).find((row) => row.id === id);
+  if (purchase && !purchase.deleted) await saveEntity('purchases', { ...purchase, deleted: true });
 }
 
 /** One row per allowance and period, so both of us editing a limit update the same row. */

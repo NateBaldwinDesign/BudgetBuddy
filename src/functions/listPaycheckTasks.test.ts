@@ -13,6 +13,31 @@ const sources: PaycheckTaskSources = {
 };
 
 describe('listPaycheckTasks', () => {
+  it('does not request spent reserve or duplicate the linked savings-plan task', () => {
+    const row = {
+      id: 'reserve',
+      periodId: 'current',
+      name: 'Holiday',
+      source: 'paycheck',
+      amountCents: 30000,
+      transferStatus: 'planned' as const,
+      transferredCents: 10000,
+      deleted: false,
+    };
+    expect(
+      listPaycheckTasks({
+        ...sources,
+        savings: [{ id: 'plan', name: 'Savings', date: sources.today, pendingCents: 20000 }],
+        funding: [
+          { ...row, spentCents: 10000 },
+          { ...row, id: 'linked', sourceKind: 'linkedPlan' },
+        ],
+      }),
+    ).toEqual([
+      expect.objectContaining({ id: 'plan', kind: 'savings', amountCents: 20000 }),
+      expect.objectContaining({ id: 'reserve', kind: 'funding', amountCents: 10000 }),
+    ]);
+  });
   it('includes future expected income but not received, negative, deleted, or other-period income', () => {
     const entry = {
       id: 'bonus',

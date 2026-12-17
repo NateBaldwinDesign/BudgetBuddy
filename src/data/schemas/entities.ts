@@ -39,6 +39,9 @@ export const AllowanceSchema = EntityBaseSchema.extend({
   otherMoneyCents: NonNegativeCentsSchema.default(0),
   /** Mini budgets only: whether group amounts are entered as dollars or percent of the total. */
   splitMode: z.enum(['dollars', 'percent']).default('dollars'),
+  spendingTargetCents: NonNegativeCentsSchema.nullable().optional(),
+  otherMoneyAvailableDate: NullableDateSchema.optional(),
+  otherMoneyExcludedPurchaseIds: z.array(IdSchema).default([]).optional(),
 });
 
 /** Fields shared by bills and debts (both are scheduled and appear in pay periods). */
@@ -182,6 +185,10 @@ export const SavingsActivitySchema = EntityBaseSchema.extend({
   amountCents: CentsSchema,
   periodId: IdSchema.nullable().default(null),
   note: z.string().default(''),
+  miniBudgetAllowanceId: IdSchema.nullable().default(null).optional(),
+  miniBudgetPurchaseId: IdSchema.nullable().default(null).optional(),
+  miniBudgetReleaseId: IdSchema.nullable().default(null).optional(),
+  savingsLinkId: IdSchema.nullable().default(null).optional(),
 });
 
 export const SavingsPlanSchema = EntityBaseSchema.extend({
@@ -193,6 +200,10 @@ export const SavingsPlanSchema = EntityBaseSchema.extend({
   isTransferred: z.boolean().default(false),
   /** Retains actual movement when a revised total is still planned. */
   transferredCents: NonNegativeCentsSchema.optional(),
+  /** Actual increments keep their own dates when a plan is topped up later. */
+  transferredLots: z
+    .array(z.object({ date: PlainDateSchema, cents: PositiveCentsSchema }))
+    .optional(),
 });
 
 export const MiniBudgetGroupSchema = EntityBaseSchema.extend({
@@ -212,17 +223,71 @@ export const MiniBudgetLineSchema = EntityBaseSchema.extend({
 /** Money going into a mini budget: from a paycheck, from a savings goal, or other money. */
 export const MiniBudgetFundingSchema = EntityBaseSchema.extend({
   allowanceId: IdSchema,
-  source: z.enum(['paycheck', 'savings']),
+  source: z.enum(['paycheck', 'savings', 'other']),
   periodId: IdSchema.nullable().default(null),
   goalId: IdSchema.nullable().default(null),
   amountCents: PositiveCentsSchema,
   transferStatus: z.enum(['planned', 'transferred', 'notNeeded', 'untracked']).default('untracked'),
   transferredCents: NonNegativeCentsSchema.default(0),
+  sourceKind: z
+    .enum([
+      'paycheckReservation',
+      'manualSavings',
+      'otherMoney',
+      'linkedOpening',
+      'linkedPlan',
+      'linkedDeposit',
+    ])
+    .nullable()
+    .default(null)
+    .optional(),
+  availableDate: NullableDateSchema.optional(),
+  sourceRecordId: IdSchema.nullable().default(null).optional(),
+  savingsLinkId: IdSchema.nullable().default(null).optional(),
+  excludedPurchaseIds: z.array(IdSchema).default([]).optional(),
+  migrationState: z
+    .enum(['ready', 'needsAvailability', 'sourceReview'])
+    .default('ready')
+    .optional(),
 }).refine(
   (row) =>
     (row.source !== 'paycheck' || row.periodId !== null) &&
-    (row.source !== 'savings' || row.goalId !== null),
-  { message: 'Paycheck money needs a paycheck; savings money needs a goal.' },
+    (row.source !== 'savings' || row.goalId !== null) &&
+    (!row.sourceKind?.startsWith('linked') ||
+      (row.goalId != null && row.savingsLinkId != null && row.source === 'savings')) &&
+    (!['linkedPlan', 'linkedDeposit'].includes(row.sourceKind ?? '') ||
+      row.sourceRecordId != null) &&
+    (row.sourceKind !== 'paycheckReservation' || row.source === 'paycheck') &&
+    (row.sourceKind !== 'manualSavings' || row.source === 'savings') &&
+    (row.sourceKind !== 'otherMoney' || row.source === 'other'),
+  { message: 'Funding needs its matching paycheck, savings goal, link, and source record.' },
+);
+
+export const MiniBudgetSavingsLinkSchema = EntityBaseSchema.extend({
+  allowanceId: IdSchema,
+  goalId: IdSchema,
+  linkedDate: PlainDateSchema,
+  unlinkedDate: NullableDateSchema,
+  preservedPurchaseIds: z.array(IdSchema).default([]),
+  openingFundingId: IdSchema.nullable().default(null),
+}).refine((row) => row.unlinkedDate === null || row.unlinkedDate >= row.linkedDate, {
+  message: 'Unlinked date cannot be before linked date.',
+});
+
+export const MiniBudgetReleaseSchema = EntityBaseSchema.extend({
+  allowanceId: IdSchema,
+  date: PlainDateSchema,
+  amountCents: PositiveCentsSchema,
+  destination: z.enum(['paycheck', 'savings']),
+  periodId: IdSchema.nullable().default(null),
+  goalId: IdSchema.nullable().default(null),
+  sources: z.array(z.object({ fundingId: IdSchema, cents: PositiveCentsSchema })).min(1),
+}).refine(
+  (row) =>
+    (row.destination === 'paycheck' ? row.periodId !== null : row.goalId !== null) &&
+    row.sources.reduce((total, source) => total + source.cents, 0) === row.amountCents &&
+    new Set(row.sources.map((source) => source.fundingId)).size === row.sources.length,
+  { message: 'Release sources must be unique, total the amount, and name the destination.' },
 );
 
 /** Where our money is: a nickname and balance only. Never account numbers. */
@@ -257,6 +322,8 @@ export const ENTITY_SCHEMAS = {
   miniBudgetGroups: MiniBudgetGroupSchema,
   miniBudgetLines: MiniBudgetLineSchema,
   miniBudgetFunding: MiniBudgetFundingSchema,
+  miniBudgetSavingsLinks: MiniBudgetSavingsLinkSchema,
+  miniBudgetReleases: MiniBudgetReleaseSchema,
   moneyLocations: MoneyLocationSchema,
   settings: SettingSchema,
 } as const;
@@ -288,5 +355,7 @@ export type SavingsPlan = EntityOf<'savingsPlans'>;
 export type MiniBudgetGroup = EntityOf<'miniBudgetGroups'>;
 export type MiniBudgetLine = EntityOf<'miniBudgetLines'>;
 export type MiniBudgetFunding = EntityOf<'miniBudgetFunding'>;
+export type MiniBudgetSavingsLink = EntityOf<'miniBudgetSavingsLinks'>;
+export type MiniBudgetRelease = EntityOf<'miniBudgetReleases'>;
 export type MoneyLocation = EntityOf<'moneyLocations'>;
 export type Setting = EntityOf<'settings'>;

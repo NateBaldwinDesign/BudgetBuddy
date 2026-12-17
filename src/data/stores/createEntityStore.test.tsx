@@ -19,6 +19,31 @@ function makeStore() {
 }
 
 describe('createEntityStore', () => {
+  it('keeps initialized valid data ready while refreshing', async () => {
+    const store = makeStore();
+    await store.getState().load();
+    await store.getState().save({ id: 'a', name: 'Gas' });
+    const statuses: string[] = [];
+    const unsubscribe = store.subscribe((state) => statuses.push(state.status));
+    const refreshing = store.getState().load();
+    expect(store.getState().status).toBe('ready');
+    expect(store.getState().byId.a?.name).toBe('Gas');
+    await refreshing;
+    unsubscribe();
+    expect(statuses).not.toContain('loading');
+  });
+  it('reports invalid ledger rows instead of treating a partial budget as ready', async () => {
+    await database.miniBudgetReleases.put({
+      id: 'bad',
+      amountCents: 100,
+      sources: 'not-json',
+    } as never);
+    const store = createEntityStore('miniBudgetReleases', { getDatabase: () => database });
+    await store.getState().load();
+    expect(store.getState()).toMatchObject({ status: 'error', byId: {} });
+    expect(store.getState().error).toContain('bad');
+    expect(await database.miniBudgetReleases.get('bad')).toBeDefined();
+  });
   it('loads saved rows from the device, skipping deleted ones in lists', async () => {
     const seed = {
       updatedAt: '2026-12-04T10:00:00.000Z',

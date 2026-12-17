@@ -47,7 +47,7 @@ describe('createSyncController', () => {
     expect(reloadStores).toHaveBeenCalled();
   });
 
-  it('refreshes the summary tab after a good sync, without letting it break saving', async () => {
+  it('surfaces summary failures after saving instead of silently presenting a complete summary', async () => {
     const afterSync = vi.fn(() => Promise.reject(new Error('summary failed')));
     const withSummary = createSyncController({
       database,
@@ -67,7 +67,27 @@ describe('createSyncController', () => {
     });
     await working.runSync();
     expect(afterSync).toHaveBeenCalledTimes(1);
-    expect(useSyncStatusStore.getState().problem).toBeNull();
+    expect(useSyncStatusStore.getState()).toMatchObject({
+      problem: 'other',
+      problemMessage: 'summary failed',
+    });
+  });
+
+  it('does not reconcile or refresh an authoritative summary after invalid source pulls', async () => {
+    const spreadsheetId = await client.createSpreadsheet('Budget', buildTabSetups());
+    client
+      .tab(spreadsheetId, 'Mini Budget Releases')
+      .push(['bad', '', 'mini', '2026-12-01', 1, 'Paycheck', 'p', '', 'not-json']);
+    const afterSync = vi.fn(() => Promise.resolve());
+    const working = createSyncController({
+      database,
+      getEngine: () => createSyncEngine({ database, client, spreadsheetId }),
+      reloadStores,
+      afterSync,
+    });
+    await working.runSync();
+    expect(afterSync).not.toHaveBeenCalled();
+    expect(useSyncStatusStore.getState().needsAttention.length).toBeGreaterThan(0);
   });
 
   it('marks the sync as done only after the screens have the new data', async () => {

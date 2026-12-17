@@ -29,6 +29,7 @@ const meta = {
     ],
     onSave: fn(),
     onRemove: fn(),
+    today: '2026-10-03',
   },
 } satisfies Meta<typeof MiniBudgetFunding>;
 export default meta;
@@ -97,4 +98,129 @@ export const SaveFailed: Story = {
 };
 export const SavingsFunding: Story = {
   args: { initialEditingId: 'f2' },
+};
+export const LinkedPendingPlan: Story = {
+  args: {
+    linkedGoal: { id: 'g1', name: 'Holiday', balanceCents: 0, pendingCents: 28000 },
+    onUnlink: fn(),
+    rows: [{ ...paycheckRow, isCanonical: true }],
+  },
+};
+export const LinkedActualSavings: Story = {
+  args: {
+    linkedGoal: { id: 'g1', name: 'Holiday', balanceCents: 16000, pendingCents: 0 },
+    onUnlink: fn(),
+    rows: [],
+  },
+};
+export const UnlinkPreview: Story = {
+  ...LinkedActualSavings,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement.ownerDocument.body).getByRole('button', { name: 'Unlink savings goal' }),
+    );
+  },
+};
+export const LinkPreview: Story = {
+  args: {
+    rows: [],
+    onLink: fn(),
+    goalPreviews: { g1: { actualCents: 50000, pendingCents: 12000, manualCents: 0 } },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(body.getByRole('button', { name: 'Link savings goal' }));
+    await userEvent.click(body.getByRole('button', { name: /Dedicated savings goal/ }));
+    await userEvent.click(body.getByRole('option', { name: 'Christmas fund ($500.00 saved)' }));
+  },
+};
+export const NeedsAvailability: Story = {
+  args: {
+    rows: [
+      {
+        id: 'other',
+        source: 'other',
+        sourceId: '',
+        label: 'Existing cash',
+        cents: 9000,
+        needsAvailability: true,
+      },
+    ],
+    initialEditingId: 'other',
+    onAvailability: fn(),
+    issues: ['Existing cash needs its availability date confirmed.'],
+  },
+};
+export const CanonicalDeposit: Story = {
+  args: {
+    rows: [
+      {
+        id: 'deposit',
+        source: 'savings',
+        sourceId: 'g1',
+        label: 'Linked deposit',
+        cents: 9000,
+        availableDate: '2026-10-03',
+        isCanonical: true,
+      },
+    ],
+    initialEditingId: 'deposit',
+  },
+};
+export const ReleasePreview: Story = {
+  args: { availableCents: 6500, onRelease: fn() },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(body.getByRole('button', { name: 'Release reserved money' }));
+    await userEvent.type(body.getByRole('textbox', { name: 'Amount to release' }), '2500');
+    await userEvent.click(body.getByRole('button', { name: /Destination paycheck/ }));
+    await userEvent.click(body.getByRole('option', { name: 'Dec 18 paycheck' }));
+  },
+};
+export const NoEligibleReserve: Story = { args: { availableCents: 0, onRelease: fn(), rows: [] } };
+export const ConsumedSourceError: Story = {
+  args: {
+    initialEditingId: 'f2',
+    onRemove: fn(async () => {
+      throw new Error(
+        'This reserve has already paid for purchases. Release only its unused money.',
+      );
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement.ownerDocument.body).getByRole('button', { name: 'Remove' }),
+    );
+  },
+};
+export const WaitingToSync: Story = {
+  args: {
+    issues: [
+      'Waiting to sync. Source information is incomplete; reconnect before changing this reserve.',
+    ],
+  },
+};
+export const SourceConflict: Story = {
+  args: {
+    issues: ['This savings goal has more than one active link. Choose which link to keep.'],
+    onLink: fn(),
+  },
+};
+export const EarlierAvailabilityConfirmation: Story = {
+  ...NeedsAvailability,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement.ownerDocument.body).getByRole('radio', {
+        name: 'Review earlier availability',
+      }),
+    );
+  },
+};
+export const OtherMoneyAddition: Story = {
+  args: { rows: [] },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(body.getByRole('button', { name: 'Add money' }));
+    await userEvent.click(body.getByRole('radio', { name: 'Other money' }));
+  },
 };

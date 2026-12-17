@@ -9,6 +9,8 @@ import { saveSavingsGoal } from './savingsActions';
 import { getDatabase } from '../storage/database';
 import { saveEntity } from '../storage/saveEntity';
 import { getCurrentUserEmail } from '../storage/currentUser';
+import { getPeriodTotals } from './usePeriodTotals';
+import { withMiniBudgetAccounting } from './miniBudgetReserveActions';
 
 export { calculateLeftover };
 
@@ -50,50 +52,57 @@ async function findOrCreateSavingsGoal(goalId: string | null): Promise<string> {
 export async function decideLeftover(periodId: string, decision: LeftoverDecision): Promise<void> {
   const period = usePayPeriodsStore.getState().byId[periodId];
   if (!period || period.deleted || period.leftoverChoice !== null) return;
+  const issues = getPeriodTotals(periodId).accountingIssues ?? [];
+  if (issues.length > 0)
+    throw new Error(
+      `Budget balances need your choice before closing this paycheck. ${issues.join(' ')}`,
+    );
   const amountCents = calculateLeftover(periodId);
   const database = getDatabase();
   const options = { database, userEmail: getCurrentUserEmail() };
-  const goalId =
-    decision.choice === 'saved' && amountCents > 0
-      ? await findOrCreateSavingsGoal(decision.goalId)
-      : null;
-  const saved = await database.transaction(
-    'rw',
-    database.payPeriods,
-    database.savingsPlans,
-    database.outbox,
-    async () => {
-      const latest = await database.payPeriods.get(periodId);
-      if (latest?.leftoverChoice) return null;
-      const plan = goalId
-        ? await saveEntity(
-            'savingsPlans',
-            {
-              id: `leftover_${period.id}`,
-              goalId,
-              amountCents,
-              date: period.endDate,
-              note: `Left over from ${formatShortDate(period.startDate)} paycheck`,
-              periodId: period.id,
-              isTransferred: false,
-              deleted: false,
-            },
-            options,
-          )
+  const saved = await withMiniBudgetAccounting(async () => {
+    const goalId =
+      decision.choice === 'saved' && amountCents > 0
+        ? await findOrCreateSavingsGoal(decision.goalId)
         : null;
-      const paycheck = await saveEntity(
-        'payPeriods',
-        {
-          ...(latest ?? period),
-          leftoverChoice: decision.choice,
-          leftoverAmountCents: amountCents,
-          status: 'closed',
-        },
-        options,
-      );
-      return { plan, paycheck };
-    },
-  );
+    return database.transaction(
+      'rw',
+      database.payPeriods,
+      database.savingsPlans,
+      database.outbox,
+      async () => {
+        const latest = await database.payPeriods.get(periodId);
+        if (latest?.leftoverChoice) return null;
+        const plan = goalId
+          ? await saveEntity(
+              'savingsPlans',
+              {
+                id: `leftover_${period.id}`,
+                goalId,
+                amountCents,
+                date: period.endDate,
+                note: `Left over from ${formatShortDate(period.startDate)} paycheck`,
+                periodId: period.id,
+                isTransferred: false,
+                deleted: false,
+              },
+              options,
+            )
+          : null;
+        const paycheck = await saveEntity(
+          'payPeriods',
+          {
+            ...(latest ?? period),
+            leftoverChoice: decision.choice,
+            leftoverAmountCents: amountCents,
+            status: 'closed',
+          },
+          options,
+        );
+        return { plan, paycheck };
+      },
+    );
+  });
   if (!saved) return;
   if (saved.plan) {
     const plan = saved.plan;

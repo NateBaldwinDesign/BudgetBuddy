@@ -25,18 +25,33 @@ const summary: MiniBudgetSummary = {
 };
 
 describe('MiniBudgetOverview', () => {
-  it('shows money in, planned, spent, and what is left', () => {
+  it('shows the target, lifetime spending, and separate reserves', () => {
     render(<MiniBudgetOverview summary={summary} />);
     const totals = screen.getByRole('region', { name: 'Totals' });
-    expect(within(totals).getByText('Money in').nextSibling).toHaveTextContent('$1,000.00');
+    expect(within(totals).getByText('Spending target').nextSibling).toHaveTextContent('$1,000.00');
     expect(within(totals).getByText('Planned').nextSibling).toHaveTextContent('$900.00');
-    expect(within(totals).getByText('Spent').nextSibling).toHaveTextContent('$325.00');
-    expect(within(totals).getByText('Left to spend').nextSibling).toHaveTextContent('$675.00');
+    expect(within(totals).getByText('Spent in total').nextSibling).toHaveTextContent('$325.00');
+    expect(within(totals).getByText('Left against target').nextSibling).toHaveTextContent(
+      '$675.00',
+    );
   });
 
   it('says how much is over instead of left when spending passes the money in', () => {
     render(<MiniBudgetOverview summary={{ ...summary, leftToSpendCents: -1200 }} />);
-    expect(screen.getByText('Over budget').nextSibling).toHaveTextContent('$12.00');
+    expect(screen.getByText('Left against target').nextSibling).toHaveTextContent('-$12.00');
+  });
+
+  it('does not call an unset target zero and separates future reserve', () => {
+    render(
+      <MiniBudgetOverview
+        summary={{ ...summary, targetCents: null, leftToSpendCents: null }}
+        availableCents={0}
+        futureReservedCents={28000}
+      />,
+    );
+    expect(screen.getByText('Spending target').nextSibling).toHaveTextContent('Not set');
+    expect(screen.getByText('Reserved and available').nextSibling).toHaveTextContent('$0.00');
+    expect(screen.getByText('Reserved for later').nextSibling).toHaveTextContent('$280.00');
   });
 
   it('lists each group and line with spent of planned, and flags lines that are over', () => {

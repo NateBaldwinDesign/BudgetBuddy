@@ -39,6 +39,8 @@ export interface PaycheckTaskSources {
     amountCents: number;
     transferStatus?: 'planned' | 'transferred' | 'notNeeded' | 'untracked';
     transferredCents?: number;
+    sourceKind?: string | null;
+    spentCents?: number;
     deleted: boolean;
   }[];
   autoPayItemIds: ReadonlySet<string>;
@@ -95,11 +97,13 @@ export function listPaycheckTasks(sources: PaycheckTaskSources): PaycheckTask[] 
       row.deleted ||
       row.periodId !== periodId ||
       row.source !== 'paycheck' ||
+      row.sourceKind === 'linkedPlan' ||
       row.amountCents <= 0
     )
       continue;
     const status = row.transferStatus ?? 'untracked';
-    const amountCents = Math.max(row.amountCents - (row.transferredCents ?? 0), 0);
+    const unspentCents = Math.max(row.amountCents - (row.spentCents ?? 0), 0);
+    const amountCents = Math.max(unspentCents - (row.transferredCents ?? 0), 0);
     if (status === 'planned' && amountCents > 0) {
       tasks.push({
         id: row.id,
@@ -109,14 +113,14 @@ export function listPaycheckTasks(sources: PaycheckTaskSources): PaycheckTask[] 
         date: today,
         amountCents,
       });
-    } else if (status === 'untracked' && periodId === currentPeriodId) {
+    } else if (status === 'untracked' && periodId === currentPeriodId && unspentCents > 0) {
       tasks.push({
         id: row.id,
         periodId,
         kind: 'checkFunding',
         title: row.name,
         date: today,
-        amountCents: row.amountCents,
+        amountCents: unspentCents,
       });
     }
   }

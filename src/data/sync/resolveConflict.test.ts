@@ -1,6 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BudgetDatabase, type ConflictRecord } from '../storage/database';
 import { resolveConflict } from './resolveConflict';
+import { reconcileMiniBudgetSavingsAfterValidation } from '../stores/entityStores';
+
+vi.mock('../stores/entityStores', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../stores/entityStores')>()),
+  reconcileMiniBudgetSavingsAfterValidation: vi.fn(() => Promise.resolve()),
+}));
 
 let database: BudgetDatabase;
 const conflict: ConflictRecord = {
@@ -16,6 +22,7 @@ const conflict: ConflictRecord = {
 };
 
 beforeEach(async () => {
+  vi.clearAllMocks();
   database = new BudgetDatabase(`test-${crypto.randomUUID()}`);
   await database.categories.put({
     id: 'cat1',
@@ -32,6 +39,22 @@ afterEach(async () => {
 });
 
 describe('resolveConflict', () => {
+  it('reconciles only after the last source conflict is resolved', async () => {
+    const sourceConflict = {
+      ...conflict,
+      id: 'miniBudgetFunding_fund_amountCents',
+      entity: 'miniBudgetFunding' as const,
+      entityId: 'fund',
+      field: 'amountCents',
+    };
+    await database.conflicts.put(sourceConflict);
+    await resolveConflict(sourceConflict, 'theirs', { database });
+    expect(reconcileMiniBudgetSavingsAfterValidation).not.toHaveBeenCalled();
+    await database.conflicts.put(sourceConflict);
+    await database.conflicts.delete(conflict.id);
+    await resolveConflict(sourceConflict, 'theirs', { database });
+    expect(reconcileMiniBudgetSavingsAfterValidation).toHaveBeenCalledWith(database);
+  });
   it('"Keep theirs" just clears the question; nothing else changes', async () => {
     await resolveConflict(conflict, 'theirs', { database, userEmail: 'nate@example.com' });
 

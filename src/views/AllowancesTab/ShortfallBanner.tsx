@@ -18,15 +18,16 @@ import { listLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
 export interface ShortfallBannerProps {
   periodId: string;
   today: PlainDate;
+  onConfirmBudgetStart?: () => void;
 }
 
 /**
  * When bills plus allowances add up to more than the paycheck, suggests trimming flexible
  * allowances (fun money) for this paycheck. Nothing changes until we accept.
  */
-export function ShortfallBanner({ periodId, today }: ShortfallBannerProps) {
+export function ShortfallBanner({ periodId, today, onConfirmBudgetStart }: ShortfallBannerProps) {
   const [, navigate] = useLocation();
-  const { leftInPaycheckCents } = usePeriodTotals(periodId);
+  const { leftInPaycheckCents, accountingIssues } = usePeriodTotals(periodId);
   const allowances = useAllowances();
   const limits = useSpendingLimitsStore(useShallow((state) => Object.values(state.byId)));
   const hasEnded = usePayPeriodsStore((state) => {
@@ -52,6 +53,36 @@ export function ShortfallBanner({ periodId, today }: ShortfallBannerProps) {
 
   const shortfall = -leftInPaycheckCents;
   const trims = suggestFlexibleTrims(shortfall, flexibleAmounts);
+  const needsBudgetStart = accountingIssues?.some((issue) =>
+    /tracking|monthly reserve/i.test(issue),
+  );
+  if (accountingIssues?.length)
+    return (
+      <StatusBanner
+        level="watch"
+        title="Needs your choice"
+        reasons={accountingIssues}
+        message={
+          needsBudgetStart
+            ? 'Confirm when you started tracking before using this paycheck balance or trimming allowances. Older imported records do not prove an earlier reserve.'
+            : 'Review mini-budget source availability before using this paycheck balance or trimming allowances.'
+        }
+        action={
+          <Button
+            variant="secondary"
+            onPress={
+              needsBudgetStart && onConfirmBudgetStart
+                ? onConfirmBudgetStart
+                : () => navigate('/allowances')
+            }
+          >
+            {needsBudgetStart && onConfirmBudgetStart
+              ? 'Confirm budget start'
+              : 'Review mini budgets'}
+          </Button>
+        }
+      />
+    );
   if (hasEnded || !trims) return null;
 
   const nameOf = (allowanceId: string) =>

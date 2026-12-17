@@ -28,6 +28,7 @@ describe('setUpNewBudget', () => {
     );
 
     expect((await database.settings.get('anchorPayday'))?.value).toBe('2026-12-18');
+    expect((await database.settings.get('budgetStartDate'))?.value).toBe('2026-12-18');
     const [paycheck] = await database.incomeSources.toArray();
     expect(paycheck).toMatchObject({
       source: 'paycheck',
@@ -41,6 +42,11 @@ describe('setUpNewBudget', () => {
       client
         .tab(spreadsheetId, 'Settings')
         .some((row) => row[0] === 'anchorPayday' && row[1] === '2026-12-18'),
+    ).toBe(true);
+    expect(
+      client
+        .tab(spreadsheetId, 'Settings')
+        .some((row) => row[0] === 'budgetStartDate' && row[1] === '2026-12-18'),
     ).toBe(true);
   });
 });

@@ -30,6 +30,7 @@ Brand words: friendly, calm, approachable, reliable, professional, secure, unass
 - MUST NOT silently overwrite remote data. Different fields → merge; same field → ask the user.
 - MUST NOT apply bill-balancing suggestions automatically. MUST NOT suggest paying anything after its due date + grace period.
 - Money is **integer cents** in code. Dates are **plain calendar dates** (`YYYY-MM-DD` strings), no times or time zones. See `money-and-dates` skill.
+- Mini-budget targets are not funding. Use dated reserve sources: later money MUST NOT reimburse an earlier paycheck or an already-recorded external-funded purchase. Linked savings share one plan; unlinking MUST NOT restore spent savings. See decision 0055.
 - MUST NOT hard-code colors, sizes, spacing, or fonts in components. Use tokens (`design-tokens` skill). Colors come only from Chromagentic.
 - MUST NOT add a dependency without asking the user first (what / why / downsides).
 - MUST NOT build a new component before walking the reuse order (`component-reuse` skill).

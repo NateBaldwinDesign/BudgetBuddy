@@ -3,6 +3,11 @@
 - Status: accepted
 - Date: 2026-12-15
 
+**Amended by [0055](0055-mini-budget-reserves-and-linked-savings.md):** linked mini
+budgets share canonical Savings Plans rather than a second reservation. Dated transfer
+increments preserve actual backing. Reminders exclude already-spent standalone reserve
+and duplicate linked funding; historical corrections require source safeguards.
+
 ## Decision
 
 The paycheck summary remains a plan, not a live bank balance. Expected income and reserved

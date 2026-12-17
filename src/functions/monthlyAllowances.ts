@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { fromPlainDate, type PlainDate } from './plainDate';
+import { comparePlainDates, fromPlainDate, type PlainDate } from './plainDate';
 
 export interface PeriodStart {
   id: string;
@@ -16,6 +16,8 @@ export interface MonthlyPlan {
   periods: readonly PeriodStart[];
   /** Missing allowances are split evenly. */
   paycheckById?: ReadonlyMap<string, MonthPaycheck>;
+  /** First payday tracked by this budget; absent when its history boundary is unknown. */
+  trackingStartDate?: PlainDate;
 }
 
 /** Which paycheck a monthly allowance goes on; "split" when not set. */
@@ -103,6 +105,33 @@ export function listAllowancePeriodIds(
   let last = index;
   while (last + 1 < sorted.length && !starts.has(sorted[last + 1]?.id ?? '')) last += 1;
   return sorted.slice(first, last + 1).map((period) => period.id);
+}
+
+/** Whether a second-paycheck allowance's funding is missing or predates known tracking. */
+export function hasUntrackedAllowanceFunding(
+  plan: MonthlyPlan,
+  periodId: string,
+  allowanceId: string,
+): boolean {
+  if (!plan.monthlyIds.has(allowanceId) || paycheckFor(plan, allowanceId) !== 'second')
+    return false;
+  const period = plan.periods.find((row) => row.id === periodId);
+  if (
+    !period ||
+    (plan.trackingStartDate && comparePlainDates(period.startDate, plan.trackingStartDate) < 0)
+  )
+    return false;
+  const startId = listAllowancePeriodIds(plan.periods, periodId, 'second')[0];
+  const start = plan.periods.find((row) => row.id === startId);
+  if (!start) return false;
+  const monthIds = listMonthPeriodIds(plan.periods, start.id);
+  // A truncated cycle can begin on the first known paycheck, without its funding paycheck.
+  return (
+    !isChosenPaycheck(monthIds.length, monthIds.indexOf(start.id), 'second') ||
+    Boolean(
+      plan.trackingStartDate && comparePlainDates(start.startDate, plan.trackingStartDate) < 0,
+    )
+  );
 }
 
 /**

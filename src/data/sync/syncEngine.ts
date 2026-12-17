@@ -1,4 +1,11 @@
-import { ENTITY_NAMES, ENTITY_SCHEMAS, type EntityName } from '../schemas';
+import {
+  ENTITY_NAMES,
+  ENTITY_SCHEMAS,
+  SCHEMA_VERSION,
+  migrateMiniBudgetLedger,
+  type Snapshot,
+  type EntityName,
+} from '../schemas';
 import type { BudgetDatabase, ConflictRecord, OutboxEntry } from '../storage/database';
 import type { RowWrite, SheetsClient } from './SheetsClient';
 import { createAllowancesFromCategories } from '../../functions/createAllowancesFromCategories';
@@ -96,6 +103,23 @@ export function createSyncEngine({
   userEmail = '',
   now = () => new Date(),
 }: SyncEngineOptions) {
+  async function readSchemaVersion(): Promise<number | null> {
+    const data = await client.readTabs(spreadsheetId, ['Settings']);
+    const [headers, ...rows] = data.Settings ?? [];
+    const keyIndex = headers?.indexOf('Key') ?? -1;
+    const valueIndex = headers?.indexOf('Value') ?? -1;
+    const versionRow = rows.findLast((row) => row[keyIndex] === 'schemaVersion');
+    if (!versionRow) return null;
+    const version = Number(versionRow[valueIndex]);
+    if (!Number.isSafeInteger(version) || version < 1)
+      throw new Error('The spreadsheet data version cannot be read.');
+    if (version > SCHEMA_VERSION)
+      throw new Error(
+        `This data was saved by a newer version of Budget Buddy (v${version}). Reload to update the app.`,
+      );
+    return version;
+  }
+
   async function loadTabs(entities: EntityName[]): Promise<Map<EntityName, LoadedTab | undefined>> {
     const titles = entities.map((entity) => SHEET_TABS[entity].title);
     const data = await client.readTabs(spreadsheetId, titles);
@@ -153,6 +177,7 @@ export function createSyncEngine({
   }
 
   async function push(): Promise<PushResult> {
+    const schemaVersion = await readSchemaVersion();
     const entries = await database.outbox.orderBy('seq').toArray();
     if (entries.length === 0) return { sent: 0, conflicts: 0 };
     const tabs = await loadTabs([...new Set(entries.map((entry) => entry.entity))]);
@@ -189,10 +214,38 @@ export function createSyncEngine({
 
       const existingCells = tab.rows[rowIndex] ?? [];
       const remote = cellsToRow(entry.entity, tab.headers, existingCells);
+      if (!remote.ok) {
+        const problem = { tab: definition.title, rowNumber: rowIndex + 2, message: remote.message };
+        const previous = (await database.syncMeta.get(NEEDS_ATTENTION_KEY))?.value;
+        await database.syncMeta.put({
+          key: NEEDS_ATTENTION_KEY,
+          value: [...(Array.isArray(previous) ? previous : []), problem],
+        });
+        throw new Error(
+          `The "${definition.title}" row cannot be read. Check Sheet needs attention before saving.`,
+        );
+      }
       let merged = ours;
       if (remote.ok) {
         const theirs = remote.row as Record<string, unknown>;
-        const result = mergeRow(entry.before ?? theirs, ours, theirs);
+        const before = { ...(entry.before ?? theirs) };
+        if (schemaVersion !== null && schemaVersion < 16 && entry.entity === 'miniBudgetFunding') {
+          // Newly appended blank cells are defaults, not a competing source edit.
+          for (const field of [
+            'sourceKind',
+            'sourceRecordId',
+            'savingsLinkId',
+            'excludedPurchaseIds',
+            'availableDate',
+            'migrationState',
+          ]) {
+            const column = definition.columns.find((candidate) => candidate.field === field);
+            const index = tab.headers.indexOf(column?.header ?? '');
+            if (index < 0 || existingCells[index] === '' || existingCells[index] === undefined)
+              before[field] = theirs[field];
+          }
+        }
+        const result = mergeRow(before, ours, theirs);
         merged = ENTITY_SCHEMAS[entry.entity].parse(result.merged) as Record<string, unknown>;
         for (const field of result.conflictFields) {
           conflicts.push({
@@ -235,11 +288,13 @@ export function createSyncEngine({
   }
 
   async function pull(): Promise<PullResult> {
+    const schemaVersion = await readSchemaVersion();
     const tabs = await loadTabs([...ENTITY_NAMES]);
     const waiting = new Set(
       (await database.outbox.toArray()).map((entry) => `${entry.entity}:${entry.entityId}`),
     );
     const needsAttention: SheetProblem[] = [];
+    const snapshot: Snapshot = {};
 
     for (const entity of ENTITY_NAMES) {
       const title = SHEET_TABS[entity].title;
@@ -279,7 +334,27 @@ export function createSyncEngine({
           needsAttention.push({ tab: title, rowNumber, message: result.message });
           return;
         }
-        if (!waiting.has(`${entity}:${id}`)) incoming.push(result.row as Record<string, unknown>);
+        if (!waiting.has(`${entity}:${id}`)) {
+          let row = result.row as Record<string, unknown>;
+          if (schemaVersion !== null && schemaVersion < 16 && entity === 'miniBudgetFunding') {
+            for (const field of [
+              'sourceKind',
+              'sourceRecordId',
+              'savingsLinkId',
+              'excludedPurchaseIds',
+              'availableDate',
+              'migrationState',
+            ]) {
+              const column = SHEET_TABS[entity].columns.find(
+                (candidate) => candidate.field === field,
+              );
+              const columnIndex = tab.headers.indexOf(column?.header ?? '');
+              if (columnIndex < 0 || cells[columnIndex] === '' || cells[columnIndex] === undefined)
+                row = Object.fromEntries(Object.entries(row).filter(([key]) => key !== field));
+            }
+          }
+          incoming.push(row);
+        }
       });
 
       const table = database.table(entity);
@@ -291,6 +366,27 @@ export function createSyncEngine({
         await table.bulkDelete(removed);
         await table.bulkPut(incoming);
       });
+      snapshot[entity] = incoming;
+    }
+
+    if (
+      schemaVersion !== null &&
+      schemaVersion < 16 &&
+      needsAttention.length === 0 &&
+      (await database.conflicts.count()) === 0
+    ) {
+      // Include local pending edits; saveEntity keeps the original before side of their outbox.
+      for (const entity of ENTITY_NAMES) snapshot[entity] = await database.table(entity).toArray();
+      const migrated = migrateMiniBudgetLedger(snapshot);
+      for (const entity of ['allowances', 'miniBudgetFunding', 'savingsActivity'] as const) {
+        for (const row of migrated[entity] ?? [])
+          await saveEntity(entity, row as never, { database, userEmail, now: now() });
+      }
+      await saveEntity(
+        'settings',
+        { id: 'schemaVersion', value: String(SCHEMA_VERSION) },
+        { database, userEmail, now: now() },
+      );
     }
 
     const createdAllowances = await splitAllowancesFromCategories(tabs);
@@ -341,6 +437,14 @@ export function createSyncEngine({
   }
 
   async function sync(): Promise<PushResult & PullResult> {
+    const version = await readSchemaVersion();
+    if (version !== null && version < 16) {
+      const pulled = await pull();
+      if (pulled.needsAttention.length > 0 || (await database.conflicts.count()) > 0)
+        return { ...pulled, sent: 0, conflicts: await database.conflicts.count() };
+      const pushed = await push();
+      return { ...pushed, ...pulled };
+    }
     const pushed = await push();
     const pulled = await pull();
     if (pulled.createdAllowances === 0) return { ...pushed, ...pulled };

@@ -31,6 +31,12 @@ Any code that adds, compares, formats, or parses money or dates, generates sched
 
 ## Example
 
+Mini budgets use `accountMiniBudgets`, not lifetime funding minus lifetime spending.
+Paycheck reserves start in their own period. Dated external additions retain purchase-ID
+cutoffs so later money cannot reimburse older purchases, including existing same-day ones.
+Unfunded spending is never negative reserve debt. Actual linked savings and future forecasts
+use an explicit as-of date; dated transfer lots fulfill one existing plan source.
+
 ```ts
 const dates = listScheduleDates({ kind: 'monthlyOnDay', day: 31 }, '2027-02-01', '2027-03-31');
 // → ['2027-02-28', '2027-03-31']

@@ -1,5 +1,5 @@
 import { createId } from '../../functions/createId';
-import type { PlainDate } from '../../functions/plainDate';
+import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
 import { MiniBudgetFundingSchema, type MiniBudgetFunding } from '../schemas';
 import { getDatabase } from '../storage/database';
 import { saveEntity } from '../storage/saveEntity';
@@ -9,9 +9,17 @@ import {
   useMiniBudgetGroupsStore,
   useMiniBudgetLinesStore,
   usePurchasesStore,
-  useSavingsActivityStore,
-  useSavingsGoalsStore,
 } from './entityStores';
+import {
+  excludedMiniBudgetPurchaseIds,
+  MINI_BUDGET_FINANCE_TABLES,
+  publishFinanceChange,
+  readFinanceRows,
+  readMiniBudgetAccounting,
+  withMiniBudgetAccounting,
+} from './miniBudgetReserveActions';
+import { saveSavingsPlan } from './savingsActions';
+import { goalPaymentId } from '../../functions/planGoalSavings';
 
 export interface NewMiniBudget {
   name: string;
@@ -162,11 +170,67 @@ export async function setPaycheckFunding(
   amountCents: number,
   transferStatus?: MiniBudgetFunding['transferStatus'],
 ): Promise<string> {
+  const link = (await readFinanceRows('miniBudgetSavingsLinks')).find(
+    (row) => !row.deleted && !row.unlinkedDate && row.allowanceId === allowanceId,
+  );
+  if (link)
+    return withMiniBudgetAccounting(async () => {
+      const period = (await readFinanceRows('payPeriods')).find(
+        (row) => row.id === periodId && !row.deleted,
+      );
+      if (!period) throw new Error('Pick an existing paycheck.');
+      const id = goalPaymentId(link.goalId, periodId);
+      const previous = (await readFinanceRows('savingsPlans')).find((row) => row.id === id);
+      if (
+        previous &&
+        previous.isTransferred &&
+        previous.amountCents !== amountCents &&
+        transferStatus === undefined
+      )
+        throw new Error('Choose a transfer status for the changed amount.');
+      const source = (await readFinanceRows('miniBudgetFunding')).find(
+        (row) =>
+          row.savingsLinkId === link.id &&
+          row.sourceKind === 'linkedPlan' &&
+          row.sourceRecordId === id,
+      );
+      if (source) await assertSourceAmount(source.id, amountCents);
+      const problem = await saveSavingsPlan({
+        id,
+        goalId: link.goalId,
+        periodId,
+        amountCents,
+        date: previous?.date ?? period.startDate,
+        note: previous?.note ?? '',
+        isTransferred:
+          transferStatus === 'transferred' ||
+          (transferStatus === undefined && !!previous?.isTransferred),
+      });
+      if (problem) throw new Error(problem);
+      return source?.id ?? `mini_plan_${link.id}_${id}`;
+    });
+  if ((await readFinanceRows('payPeriods')).length) {
+    return withMiniBudgetAccounting(() =>
+      writePaycheckFunding(allowanceId, periodId, amountCents, transferStatus),
+    );
+  }
+  return writePaycheckFunding(allowanceId, periodId, amountCents, transferStatus);
+}
+
+async function writePaycheckFunding(
+  allowanceId: string,
+  periodId: string,
+  amountCents: number,
+  transferStatus?: MiniBudgetFunding['transferStatus'],
+): Promise<string> {
   const id = paycheckFundingId(allowanceId, periodId);
   const database = getDatabase();
+  const hasPeriods = (await readFinanceRows('payPeriods')).length > 0;
   const saved = await database.transaction(
     'rw',
-    [database.miniBudgetFunding, database.outbox],
+    hasPeriods
+      ? [...MINI_BUDGET_FINANCE_TABLES.map((name) => database.entityTable(name)), database.outbox]
+      : [database.miniBudgetFunding, database.outbox],
     async () => {
       const rawExisting =
         (await database.miniBudgetFunding.get(id)) ?? useMiniBudgetFundingStore.getState().byId[id];
@@ -175,6 +239,7 @@ export async function setPaycheckFunding(
         throw new Error('This set-aside could not be read. Check its details before editing.');
       const existing = parsed?.data;
       const previous = existing && !existing.deleted ? existing : undefined;
+      if (previous && hasPeriods) await assertSourceAmount(id, amountCents);
       if (
         previous &&
         previous.amountCents !== amountCents &&
@@ -203,11 +268,15 @@ export async function setPaycheckFunding(
         amountCents,
         transferStatus: nextStatus,
         transferredCents,
+        sourceKind: 'paycheckReservation',
+        migrationState: 'ready',
         deleted: false,
       });
     },
   );
-  useMiniBudgetFundingStore.setState((state) => ({ byId: { ...state.byId, [id]: saved } }));
+  publishFinanceChange(() =>
+    useMiniBudgetFundingStore.setState((state) => ({ byId: { ...state.byId, [id]: saved } })),
+  );
   return id;
 }
 
@@ -222,48 +291,121 @@ export async function setSavingsFunding(
   amountCents: number,
   today: PlainDate,
 ): Promise<string | null> {
-  const goal = useSavingsGoalsStore.getState().byId[goalId];
-  if (!goal || goal.deleted) return null;
-  const id = savingsFundingId(allowanceId, goalId);
-  const existing = useSavingsActivityStore.getState().byId[id];
-  const previousCents = existing && !existing.deleted ? -existing.amountCents : 0;
-  const name = useAllowancesStore.getState().byId[allowanceId]?.name ?? 'a mini budget';
-  await useMiniBudgetFundingStore.getState().save({
-    id,
-    allowanceId,
-    source: 'savings',
-    periodId: null,
-    goalId,
-    amountCents,
-    deleted: false,
+  return withMiniBudgetAccounting(async () => {
+    const goal = (await readFinanceRows('savingsGoals')).find((row) => row.id === goalId);
+    if (!goal || goal.deleted) return null;
+    if (today > todayPlainDate())
+      throw new Error('Record money from savings after it moves, not on a future date.');
+    if (!Number.isSafeInteger(amountCents) || amountCents < 0)
+      throw new Error('Enter an amount of zero or more.');
+    const rows = (await readFinanceRows('miniBudgetFunding')).filter(
+      (row) =>
+        !row.deleted &&
+        row.allowanceId === allowanceId &&
+        row.goalId === goalId &&
+        row.source === 'savings' &&
+        !row.savingsLinkId,
+    );
+    const previousCents = rows.reduce((sum, row) => sum + row.amountCents, 0);
+    const delta = amountCents - previousCents;
+    if (!delta) return rows.at(-1)?.id ?? savingsFundingId(allowanceId, goalId);
+    const name =
+      (await readFinanceRows('allowances')).find((row) => row.id === allowanceId)?.name ??
+      'a mini budget';
+    if (delta > 0) {
+      if (delta > goal.balanceCents)
+        throw new Error('There is not enough money in this savings goal.');
+      if (
+        (await readFinanceRows('miniBudgetSavingsLinks')).some(
+          (row) => !row.deleted && !row.unlinkedDate && row.goalId === goalId,
+        )
+      )
+        throw new Error(
+          'Use the linked goal reserve instead of withdrawing the same savings twice.',
+        );
+      const id = rows.length ? createId() : savingsFundingId(allowanceId, goalId);
+      await saveEntity('miniBudgetFunding', {
+        id,
+        allowanceId,
+        source: 'savings',
+        sourceKind: 'manualSavings',
+        periodId: null,
+        goalId,
+        amountCents: delta,
+        availableDate: today,
+        sourceRecordId: id,
+        savingsLinkId: null,
+        excludedPurchaseIds: await excludedMiniBudgetPurchaseIds(allowanceId),
+        migrationState: 'ready',
+      });
+      await saveEntity('savingsActivity', {
+        id,
+        goalId,
+        amountCents: -delta,
+        date: today,
+        note: `For ${name}`,
+        periodId: null,
+      });
+      await saveEntity('savingsGoals', { ...goal, balanceCents: goal.balanceCents - delta });
+      return id;
+    }
+    let reduction = -delta;
+    for (const row of [...rows].reverse()) {
+      const removed = Math.min(reduction, row.amountCents);
+      await assertSourceAmount(row.id, row.amountCents - removed);
+      const nextAmount = row.amountCents - removed;
+      await saveEntity('miniBudgetFunding', {
+        ...row,
+        amountCents: nextAmount || row.amountCents,
+        deleted: nextAmount === 0,
+      });
+      const activity = (await readFinanceRows('savingsActivity')).find(
+        (item) => item.id === row.id,
+      );
+      if (!activity || activity.deleted)
+        throw new Error('Review this savings withdrawal before correcting it.');
+      await saveEntity('savingsActivity', {
+        ...activity,
+        amountCents: -nextAmount,
+        deleted: nextAmount === 0,
+      });
+      reduction -= removed;
+      if (!reduction) break;
+    }
+    await saveEntity('savingsGoals', { ...goal, balanceCents: goal.balanceCents - delta });
+    return rows.at(-1)?.id ?? null;
   });
-  await useSavingsActivityStore.getState().save({
-    id,
-    goalId,
-    amountCents: -amountCents,
-    date: today,
-    note: `For ${name}`,
-    periodId: null,
-    deleted: false,
-  });
-  await useSavingsGoalsStore
-    .getState()
-    .save({ ...goal, balanceCents: goal.balanceCents - amountCents + previousCents });
-  return id;
 }
 
 /** Removes money in. Money pulled from savings goes back into the goal. */
 export async function removeMiniBudgetFunding(id: string): Promise<void> {
-  const row = useMiniBudgetFundingStore.getState().byId[id];
-  if (!row || row.deleted) return;
-  await useMiniBudgetFundingStore.getState().remove(id);
-  if (row.source !== 'savings') return;
-  const activity = useSavingsActivityStore.getState().byId[id];
-  if (!activity || activity.deleted) return;
-  await useSavingsActivityStore.getState().remove(id);
-  const goal = row.goalId ? useSavingsGoalsStore.getState().byId[row.goalId] : undefined;
-  if (!goal || goal.deleted) return;
-  await useSavingsGoalsStore
-    .getState()
-    .save({ ...goal, balanceCents: goal.balanceCents - activity.amountCents });
+  await withMiniBudgetAccounting(async () => {
+    const row = (await readFinanceRows('miniBudgetFunding')).find((item) => item.id === id);
+    if (!row || row.deleted) return;
+    await assertSourceAmount(id, 0);
+    if (row.savingsLinkId)
+      throw new Error('Change the shared savings plan or unlink the goal instead.');
+    await saveEntity('miniBudgetFunding', { ...row, deleted: true });
+    if (row.source !== 'savings') return;
+    const activity = (await readFinanceRows('savingsActivity')).find((item) => item.id === id);
+    if (!activity || activity.deleted)
+      throw new Error('Review this savings withdrawal before removing it.');
+    const goal = (await readFinanceRows('savingsGoals')).find((item) => item.id === row.goalId);
+    if (!goal || goal.deleted)
+      throw new Error('Restore the original savings goal before returning its money.');
+    await saveEntity('savingsActivity', { ...activity, deleted: true });
+    await saveEntity('savingsGoals', {
+      ...goal,
+      balanceCents: goal.balanceCents - activity.amountCents,
+    });
+  });
+}
+
+async function assertSourceAmount(id: string, amountCents: number): Promise<void> {
+  const accounting = await readMiniBudgetAccounting();
+  const reserve = accounting.reserves.get(id);
+  if (reserve && amountCents < reserve.consumedCents + reserve.releasedCents)
+    throw new Error(
+      'Keep at least the money already spent or released. Review a historical correction first.',
+    );
 }

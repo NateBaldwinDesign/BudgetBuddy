@@ -35,6 +35,11 @@ function setup(overrides: Partial<MiniBudgetGroupProps> = {}) {
 }
 
 describe('MiniBudgetGroup', () => {
+  it('keeps dollar planning available when the spending target is unset', () => {
+    setup({ totalCents: 0, splitMode: 'percent' });
+    expect(screen.getByRole('textbox', { name: /Kids total/ })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /share/ })).not.toBeInTheDocument();
+  });
   it('shows each line with what is planned and spent', () => {
     setup();
     expect(screen.getByRole('heading', { name: 'Kids' })).toBeInTheDocument();

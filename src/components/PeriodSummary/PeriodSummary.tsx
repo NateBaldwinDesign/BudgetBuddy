@@ -58,6 +58,7 @@ export function PeriodSummary({
   footer,
 }: PeriodSummaryProps) {
   const { health, Icon, message } = describeHealth(totals);
+  const needsChoice = (totals.accountingIssues?.length ?? 0) > 0;
   type Row = [label: string, cents: number, isTotal?: boolean];
   const rows: Row[] = [['Money in', totals.incomeInCents]];
   if (carryover) rows.push([CARRYOVER_LABEL, totals.carryoverCents]);
@@ -65,26 +66,35 @@ export function PeriodSummary({
   if (totals.savingsCents > 0) rows.push(['Savings', -totals.savingsCents]);
   if (totals.setAsideCents > 0) rows.push(['Set aside', -totals.setAsideCents]);
   if (totals.overagesCents > 0) rows.push(['Overages', -totals.overagesCents]);
+  if ((totals.miniBudgetSpendingCents ?? 0) > 0)
+    rows.push(['Mini budget purchases', -(totals.miniBudgetSpendingCents ?? 0)]);
   if (totals.nonBudgetSpendingCents > 0)
     rows.push(['Non-budget spending', -totals.nonBudgetSpendingCents]);
   if (totals.correctionCents !== 0) rows.push(['Balance correction', totals.correctionCents]);
+  if ((totals.releasedReserveCents ?? 0) > 0)
+    rows.push(['Released reserve', totals.releasedReserveCents ?? 0]);
   rows.push(['Left in paycheck', totals.leftInPaycheckCents, true]);
 
   return (
     <section
       id={id}
       tabIndex={-1}
-      className={`period-summary period-summary--${health}`}
+      className={`period-summary period-summary--${needsChoice ? 'needs-choice' : health}`}
       aria-label="Pay period summary"
     >
       <h2 className="visually-hidden">Pay period summary</h2>
       <div className="period-summary__hero">
         <span className="period-summary__hero-label">Left in paycheck</span>
         <span className="period-summary__hero-amount">
-          {formatMoney(totals.leftInPaycheckCents)}
+          {needsChoice ? 'Needs your choice' : formatMoney(totals.leftInPaycheckCents)}
         </span>
       </div>
-      {showStatus && (
+      {needsChoice && (
+        <p role="alert" className="period-summary__note">
+          {totals.accountingIssues?.join(' ')}
+        </p>
+      )}
+      {showStatus && !needsChoice && (
         <p className="period-summary__status" role="status">
           <Icon aria-hidden="true" size={20} />
           {health === 'healthy' &&
@@ -104,7 +114,7 @@ export function PeriodSummary({
             className={`period-summary__row${isTotal ? ' period-summary__row--total' : ''}`}
           >
             <dt>{label}</dt>
-            <dd>{formatMoney(cents)}</dd>
+            <dd>{isTotal && needsChoice ? 'Needs your choice' : formatMoney(cents)}</dd>
             {isTotal && totals.payoffCents > 0 && (
               <p className="period-summary__note">
                 If debts are paid off: {formatMoney(totals.leftIfPaidOffCents)} (+

@@ -24,6 +24,43 @@ const totals = (extra: Partial<PeriodTotals> = {}): PeriodTotals => ({
 const labels = () => Array.from(document.querySelectorAll('dt')).map((term) => term.textContent);
 
 describe('PeriodSummary', () => {
+  it('distinguishes mini budget purchases, unused reserves, and money released into this paycheck', () => {
+    render(
+      <PeriodSummary
+        totals={totals({
+          miniBudgetSpendingCents: 10000,
+          setAsideCents: 20000,
+          releasedReserveCents: 5000,
+        })}
+      />,
+    );
+    expect(labels()).toEqual([
+      'Money in',
+      'Bills',
+      'Allowances',
+      'Set aside',
+      'Mini budget purchases',
+      'Released reserve',
+      'Left in paycheck',
+    ]);
+  });
+
+  it('does not present an incomplete source calculation as a trustworthy balance', () => {
+    render(
+      <PeriodSummary
+        totals={totals({
+          accountingIssues: ['Holiday funding needs its availability date reviewed.'],
+        })}
+      />,
+    );
+    expect(document.querySelector('.period-summary__hero-amount')).toHaveTextContent(
+      'Needs your choice',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Holiday funding needs its availability date reviewed.',
+    );
+    expect(screen.queryByText('On track')).not.toBeInTheDocument();
+  });
   it('distinguishes a balanced plan from completed money movements', () => {
     render(
       <PeriodSummary

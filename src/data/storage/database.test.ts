@@ -62,15 +62,71 @@ describe('BudgetDatabase upgrade to version 4', () => {
     });
     expect(await database.outbox.toArray()).toEqual([
       expect.objectContaining({
-        before: {
+        before: expect.objectContaining({
           id: 'fund1',
           amountCents: 1000,
           transferStatus: 'untracked',
           transferredCents: 0,
-        },
-        after: { id: 'fund1', amountCents: 2000, transferStatus: 'untracked', transferredCents: 0 },
+        }),
+        after: expect.objectContaining({
+          id: 'fund1',
+          amountCents: 2000,
+          transferStatus: 'untracked',
+          transferredCents: 0,
+        }),
       }),
     ]);
+    database.close();
+  });
+});
+
+describe('BudgetDatabase upgrade to version 5', () => {
+  it('migrates both outbox sides independently and preserves the legacy scalar and balances', async () => {
+    const old = new Dexie(name);
+    old.version(4).stores({
+      allowances: 'id',
+      miniBudgetLines: 'id',
+      miniBudgetFunding: 'id',
+      savingsActivity: 'id',
+      outbox: '++seq, [entity+entityId]',
+    });
+    await old.table('allowances').put({ id: 'mini', kind: 'miniBudget', otherMoneyCents: 700 });
+    await old.table('miniBudgetLines').put({
+      id: 'line',
+      allowanceId: 'mini',
+      groupId: 'group',
+      name: 'Gifts',
+      plannedCents: 1000,
+      deleted: false,
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      updatedBy: '',
+    });
+    await old
+      .table('miniBudgetFunding')
+      .put({ id: 'fund', source: 'savings', goalId: 'goal', amountCents: 2000 });
+    await old
+      .table('savingsActivity')
+      .put({ id: 'fund', goalId: 'goal', amountCents: -1000, date: '2026-12-01' });
+    await old.table('outbox').put({
+      entity: 'miniBudgetFunding',
+      entityId: 'fund',
+      before: { id: 'fund', source: 'savings', goalId: 'goal', amountCents: 1000 },
+      after: { id: 'fund', source: 'savings', goalId: 'goal', amountCents: 2000 },
+    });
+    old.close();
+    const database = new BudgetDatabase(name);
+    expect(await database.allowances.get('mini')).toMatchObject({
+      spendingTargetCents: 1000,
+      otherMoneyCents: 700,
+    });
+    expect(await database.miniBudgetSavingsLinks.count()).toBe(0);
+    expect(await database.miniBudgetReleases.count()).toBe(0);
+    expect(await database.miniBudgetFunding.count()).toBe(1);
+    expect((await database.outbox.toArray())[0]).toMatchObject({
+      before: { amountCents: 1000, availableDate: '2026-12-01', migrationState: 'ready' },
+      after: { amountCents: 2000, availableDate: null, migrationState: 'needsAvailability' },
+    });
+    expect(await database.savingsActivity.get('fund')).toMatchObject({ amountCents: -1000 });
     database.close();
   });
 });

@@ -17,7 +17,7 @@ import './MiniBudgetGroup.css';
 
 export interface MiniBudgetGroupProps {
   group: MiniBudgetGroupSummary;
-  /** All the money coming in to the mini budget (for percentages). */
+  /** Spending target (for percentages), not money added. */
   totalCents: number;
   splitMode: Allowance['splitMode'];
   onRename: (name: string) => void;
@@ -231,7 +231,7 @@ function GroupTotalField({
   const [percent, setPercent] = useDraftValue(savedPercent);
   const spent = `${formatMoney(spentCents)} spent`;
 
-  if (splitMode === 'percent') {
+  if (splitMode === 'percent' && totalCents > 0) {
     const commitPercent = () => {
       const value = Number(percent.trim());
       if (percent.trim() === '' || !Number.isFinite(value) || value < 0) {

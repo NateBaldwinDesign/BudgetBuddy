@@ -13,6 +13,8 @@ import {
   useSavingsGoalsStore,
   useSavingsPlansStore,
   useSettingsStore,
+  useAllowancesStore,
+  useSpendingLimitsStore,
 } from './entityStores';
 import { addOneOffIncome, fillUpcoming } from './payPeriodActions';
 import { saveBill } from './billActions';
@@ -114,6 +116,50 @@ describe('savings goals in the leftover', () => {
 });
 
 describe('mini budgets in the leftover', () => {
+  it('does not close a paycheck using unconfirmed monthly reserve history', async () => {
+    await usePayPeriodsStore.getState().save({
+      id: 'before',
+      startDate: '2026-11-20',
+      endDate: '2026-12-03',
+      leftoverChoice: 'left',
+    });
+    await useAllowancesStore.getState().save({
+      id: 'monthly',
+      name: 'Everyday',
+      frequency: 'month',
+      monthPaycheck: 'second',
+    });
+    await useSpendingLimitsStore.getState().save({
+      id: 'monthly-limit',
+      allowanceId: 'monthly',
+      amountCents: 10000,
+    });
+    await savePurchase({
+      amountCents: 5000,
+      allowanceId: 'monthly',
+      date: '2026-12-06',
+      note: '',
+    });
+    useSettingsStore.setState({ byId: {} });
+    await expect(decideLeftover(FIRST, { choice: 'rolled' })).rejects.toThrow(
+      /tracking|monthly reserve/i,
+    );
+    expect(usePayPeriodsStore.getState().byId[FIRST]?.leftoverChoice).toBeNull();
+  });
+  it('does not close a paycheck using unknown reserve history', async () => {
+    const id = await createMiniBudget({ name: 'Holiday', startDate: null, endDate: null });
+    await useMiniBudgetFundingStore.getState().save({
+      id: 'unknown-source',
+      allowanceId: id,
+      source: 'savings',
+      goalId: 'missing',
+      amountCents: 1000,
+    });
+    await expect(decideLeftover(FIRST, { choice: 'rolled' })).rejects.toThrow(
+      /availability|choice/i,
+    );
+    expect(usePayPeriodsStore.getState().byId[FIRST]?.leftoverChoice).toBeNull();
+  });
   it('money a paycheck sets aside for a mini budget is not left over', async () => {
     const id = await createMiniBudget({ name: 'Christmas', startDate: null, endDate: null });
     await setPaycheckFunding(id, FIRST, 20000);

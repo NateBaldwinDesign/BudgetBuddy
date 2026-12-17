@@ -64,3 +64,19 @@ export const OverBudget: Story = {
 export const NothingPlanned: Story = {
   args: { summary: { ...meta.args.summary, plannedCents: 0, spentCents: 0, groups: [] } },
 };
+export const Unfunded: Story = { args: { availableCents: 0, futureReservedCents: 0 } };
+export const CarriedReserve: Story = { args: { availableCents: 18000 } };
+export const FutureReservation: Story = { args: { availableCents: 0, futureReservedCents: 28000 } };
+export const UnsetTarget: Story = {
+  args: {
+    summary: {
+      ...meta.args.summary,
+      targetCents: null,
+      leftToPlanCents: null,
+      leftToSpendCents: null,
+    },
+  },
+};
+export const NeedsSourceChoice: Story = {
+  args: { issues: ['Existing cash needs its availability date confirmed.'] },
+};

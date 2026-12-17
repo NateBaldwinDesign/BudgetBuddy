@@ -4,6 +4,11 @@
 - Date: 2026-12-15
 - Amends: 0043 ("Going over shows only on the mini budget, never in a paycheck's math")
 
+**Amended by [0055](0055-mini-budget-reserves-and-linked-savings.md):** only eligible
+current/past reserves cover a purchase; future money never reimburses an earlier paycheck.
+Mini budget purchases now have their own summary line, separate from ordinary overages.
+Same-paycheck spending and unused reserve split the original reservation, not its cost.
+
 ## Decision
 
 A mini budget's purchases are still covered first by the money added to it (paycheck set-aside, savings, and "Other money"). Once that money runs out, the rest of each purchase comes out of **the paycheck the purchase is in**. It is counted in that paycheck's **Overages** line, lowers "Left in paycheck", and carries into the next paycheck like any other overage (decision 0034). Purchases use up the money in date order (then by ID), so the same purchase always gets the same answer.

@@ -24,6 +24,9 @@ export interface SummarizePeriodInput {
   savingsNotTransferredCents?: number;
   setAsideNotTransferredCents?: number;
   setAsideUntrackedCents?: number;
+  miniBudgetSpendingCents?: number;
+  releasedReserveCents?: number;
+  accountingIssues?: readonly string[];
 }
 
 /** The lines at the top of a pay period, in cents. */
@@ -47,6 +50,9 @@ export interface PeriodTotals {
   savingsNotTransferredCents?: number;
   setAsideNotTransferredCents?: number;
   setAsideUntrackedCents?: number;
+  miniBudgetSpendingCents?: number;
+  releasedReserveCents?: number;
+  accountingIssues?: readonly string[];
 }
 
 /**
@@ -68,6 +74,9 @@ export function summarizePeriod({
   savingsNotTransferredCents,
   setAsideNotTransferredCents,
   setAsideUntrackedCents,
+  miniBudgetSpendingCents = 0,
+  releasedReserveCents = 0,
+  accountingIssues,
 }: SummarizePeriodInput): PeriodTotals {
   let incomeInCents = 0;
   let incomeNotReceivedCents = 0;
@@ -91,6 +100,8 @@ export function summarizePeriod({
     incomeInCents +
     carryoverCents +
     correctionCents -
+    miniBudgetSpendingCents +
+    releasedReserveCents -
     billsCents -
     allowancesCents -
     overagesCents -
@@ -114,5 +125,8 @@ export function summarizePeriod({
     ...(savingsNotTransferredCents !== undefined && { savingsNotTransferredCents }),
     ...(setAsideNotTransferredCents !== undefined && { setAsideNotTransferredCents }),
     ...(setAsideUntrackedCents !== undefined && { setAsideUntrackedCents }),
+    ...(miniBudgetSpendingCents > 0 && { miniBudgetSpendingCents }),
+    ...(releasedReserveCents > 0 && { releasedReserveCents }),
+    ...(accountingIssues && accountingIssues.length > 0 && { accountingIssues }),
   };
 }

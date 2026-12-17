@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import { ENTITY_SCHEMAS, type EntityInput, type EntityName, type EntityOf } from '../schemas';
 import { getCurrentUserEmail } from './currentUser';
 import { getDatabase, type BudgetDatabase } from './database';
@@ -48,7 +49,12 @@ export async function saveEntity<Name extends EntityName>(
     }
     await table.put(row);
   });
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event(LOCAL_CHANGE_EVENT));
+  const notify = () => {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(LOCAL_CHANGE_EVENT));
+  };
+  const outerTransaction = Dexie.currentTransaction;
+  if (outerTransaction) outerTransaction.on('complete', notify);
+  else notify();
   return row;
 }
 
