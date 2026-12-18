@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { migrateSnapshot, type Migrations } from './migrations';
 import { SCHEMA_VERSION } from './version';
 
+describe('version 18', () => {
+  it('gives allowances no archive date, keeping any already saved', () => {
+    const allowances = [
+      { id: 'old', archived: true },
+      { id: 'new', archivedOn: '2026-12-14' },
+    ];
+    expect(migrateSnapshot({ allowances }, 17, { toVersion: 18 }).allowances).toEqual([
+      { id: 'old', archived: true, archivedOn: null },
+      { id: 'new', archivedOn: '2026-12-14' },
+    ]);
+  });
+});
+
 describe('version 17', () => {
   it('adds only missing purchase coverage and an empty command table without changing queued edits', () => {
     const coverage = { changeId: 'change1', windowId: null, coveredCents: 100, directCents: 200 };

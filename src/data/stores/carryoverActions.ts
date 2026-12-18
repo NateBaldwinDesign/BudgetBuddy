@@ -3,9 +3,6 @@ import { calculateCarryovers, type Carryover } from '../../functions/calculateCa
 import { todayPlainDate, type PlainDate } from '../../functions/plainDate';
 import { totalGoalSavings } from '../../functions/planGoalSavings';
 import { summarizePeriod } from '../../functions/summarizePeriod';
-import { withoutArchivedLimits } from '../../functions/withoutArchivedLimits';
-import { totalLimitsForPeriod } from '../../functions/totalLimitsForPeriod';
-import { totalOverspentForPeriod } from '../../functions/totalOverspentForPeriod';
 import {
   useAllowancesStore,
   useBillOccurrencesStore,
@@ -26,7 +23,8 @@ import { getGoalSavingsForPeriod } from './goalSavings';
 import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import { getMiniBudgetPeriod, totalSetAside } from './miniBudgetSetAside';
 import { getMonthlyPlan } from './monthlyPlan';
-import { isFundingManaged, resolveAllowanceFunding } from '../../functions/resolveAllowanceFunding';
+import { resolveAllowanceFunding } from '../../functions/resolveAllowanceFunding';
+import { totalSpendingForPeriod } from '../../functions/totalSpendingForPeriod';
 import { useAllowanceFundingChangesStore } from './entityStores';
 
 /** Old "Roll over" choices added the leftover as an income entry with this id prefix. */
@@ -58,7 +56,6 @@ function readData() {
     incomeByPeriod: groupByPeriod(income),
     occurrencesByPeriod: groupByPeriod(listVisible(useBillOccurrencesStore.getState().byId)),
     purchases,
-    purchasesByPeriod: groupByPeriod(purchases),
     allowances: Object.values(useAllowancesStore.getState().byId),
     limits: Object.values(useSpendingLimitsStore.getState().byId),
     periodsById: usePayPeriodsStore.getState().byId,
@@ -69,8 +66,8 @@ function readData() {
 type Data = ReturnType<typeof readData>;
 
 /**
- * What a paycheck leaves before adding what it carried in. Once it's over, real spending
- * replaces the allowance amounts; until then it's the "Left in paycheck" formula.
+ * What a paycheck leaves before adding what it carried in: the same "Left in paycheck"
+ * formula the paycheck screen uses, so a finished paycheck keeps its number (decision 0057).
  */
 function leftBeforeCarryover(
   data: Data,
@@ -78,38 +75,22 @@ function leftBeforeCarryover(
   hasEnded: boolean,
   today: PlainDate = todayPlainDate(),
 ): number {
-  const purchases = data.purchasesByPeriod.get(periodId) ?? [];
   const miniBudget = getMiniBudgetPeriod(periodId);
-  const limits = withoutArchivedLimits({
-    limits: data.limits,
-    allowances: data.allowances,
-    purchases: data.purchases,
-    periodId,
-    hasEnded,
-    plan: data.plan,
-  });
-  const nonBudgetCents = (rows: typeof purchases) =>
-    rows.reduce((sum, purchase) => sum + purchase.amountCents, 0);
   const ordinaryFunding = resolveAllowanceFunding(data.limits, data.purchases, data.plan);
-  const managed = (allowanceId: string | null) =>
-    allowanceId !== null && isFundingManaged(ordinaryFunding, data.plan, allowanceId, periodId);
-  const managedFunding = ordinaryFunding.periods.get(periodId);
   return summarizePeriod({
     income: data.incomeByPeriod.get(periodId) ?? [],
     occurrences: data.occurrencesByPeriod.get(periodId) ?? [],
-    allowancesCents: hasEnded
-      ? [...(managedFunding?.deductions.values() ?? [])].reduce((sum, cents) => sum + cents, 0)
-      : totalLimitsForPeriod(limits, periodId, data.plan),
-    overagesCents: hasEnded
-      ? [...(managedFunding?.direct.values() ?? [])].reduce((sum, cents) => sum + cents, 0)
-      : totalOverspentForPeriod(limits, data.purchases, periodId, data.plan),
+    ...totalSpendingForPeriod({
+      limits: data.limits,
+      allowances: data.allowances,
+      purchases: data.purchases,
+      periodId,
+      endDate: data.periodsById[periodId]?.endDate,
+      plan: data.plan,
+    }),
     miniBudgetSpendingCents: miniBudget.spendingCents,
-    releasedReserveCents: miniBudget.releasedReserveCents + (managedFunding?.releasedCents ?? 0),
-    nonBudgetSpendingCents: nonBudgetCents(
-      hasEnded
-        ? purchases.filter((purchase) => !managed(purchase.allowanceId))
-        : purchases.filter((purchase) => purchase.allowanceId === null),
-    ),
+    releasedReserveCents:
+      miniBudget.releasedReserveCents + (ordinaryFunding.periods.get(periodId)?.releasedCents ?? 0),
     savingsCents: totalGoalSavings(getGoalSavingsForPeriod(periodId, today), hasEnded),
     setAsideCents: totalSetAside(miniBudget.setAside),
     correctionCents: data.periodsById[periodId]?.balanceCorrectionCents ?? 0,
@@ -174,7 +155,7 @@ export function useCarryover(periodId: string): Carryover {
   );
 }
 
-/** A finished paycheck's leftover: money in plus what it carried in, minus bills and real spending. */
+/** A finished paycheck's leftover: what its "Left in paycheck" showed on its last day. */
 export function calculateLeftover(periodId: string, today: PlainDate = todayPlainDate()): number {
   const data = readData();
   const period = data.plan.periods.find((row) => row.id === periodId);

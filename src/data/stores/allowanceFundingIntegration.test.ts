@@ -113,10 +113,12 @@ describe('one shared funding calculation', () => {
       amountCents: 20000,
     });
     usePurchasesStore.setState({ byId: { spent: purchase } });
-    expect(getCarryovers('2027-02-01')['jan-second']?.cents).toBe(-100000);
+    // What Jan first showed on its last day: -$1,000 carried in plus its own -$1,000.
+    expect(getPeriodTotals('jan-first', '2027-01-28').leftInPaycheckCents).toBe(-200000);
+    expect(getCarryovers('2027-02-01')['jan-second']?.cents).toBe(-200000);
     expect(getPeriodTotals('feb-first', '2027-02-01').releasedReserveCents).toBe(80000);
     expect(getPeriodTotals('feb-first', '2027-02-01').allowancesCents).toBe(100000);
-    expect(calculateLeftover('jan-first', '2027-02-01')).toBe(-100000);
+    expect(calculateLeftover('jan-first', '2027-02-01')).toBe(-200000);
   });
   it('shows funding cards on the destination rather than the original chosen paycheck', () => {
     useAllowanceFundingChangesStore.setState({ byId: { move: command } });

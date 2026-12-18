@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { getLimitStatus, type LimitStatus } from '../../functions/getLimitStatus';
 import { summarizeLimits, type LimitSummary } from '../../functions/summarizeLimits';
-import { todayPlainDate } from '../../functions/plainDate';
 import { withoutArchivedLimits } from '../../functions/withoutArchivedLimits';
 import { withoutMiniBudgetPurchases } from '../../functions/withoutMiniBudgetPurchases';
 import {
@@ -50,7 +49,7 @@ export function useLimitSummaries(periodId: string): LimitSummaryWithStatus[] {
         allowances: allAllowances,
         purchases: counted,
         periodId,
-        hasEnded: endDate !== undefined && endDate < todayPlainDate(),
+        endDate,
         plan,
       }),
       purchases: counted,

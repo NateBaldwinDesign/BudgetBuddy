@@ -30,6 +30,8 @@ export const AllowanceSchema = EntityBaseSchema.extend({
   /** For monthly allowances: the paycheck of the month it goes on, or split across them all. */
   monthPaycheck: z.enum(['split', 'first', 'second']).default('split'),
   archived: z.boolean().default(false),
+  /** The day it was archived, so paychecks that ended before then keep it (decision 0057). */
+  archivedOn: NullableDateSchema.optional(),
   /** A mini budget is a one-off pot (e.g. Christmas) split into groups and lines (decision 0043). */
   kind: z.enum(['regular', 'miniBudget']).default('regular'),
   /** Mini budgets only: the spending window. */

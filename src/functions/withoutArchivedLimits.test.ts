@@ -4,7 +4,7 @@ import { withoutArchivedLimits } from './withoutArchivedLimits';
 const row = { deleted: false };
 const allowances = [
   { ...row, id: 'food', archived: false },
-  { ...row, id: 'gifts', archived: true },
+  { ...row, id: 'gifts', archived: true, archivedOn: '2026-12-14' },
 ];
 const limits = [
   { ...row, allowanceId: 'food', amountCents: 40000, periodId: null },
@@ -26,20 +26,58 @@ describe('withoutArchivedLimits', () => {
       allowances,
       purchases: [],
       periodId: 'p2',
-      hasEnded: false,
+      endDate: '2026-12-31',
     });
     expect(ids(result)).toEqual(['food']);
   });
 
-  it('keeps it on a paycheck that has ended', () => {
+  it('keeps it on a paycheck that ended before it was archived', () => {
+    const result = withoutArchivedLimits({
+      limits,
+      allowances,
+      purchases: [],
+      periodId: 'p0',
+      endDate: '2026-12-03',
+    });
+    expect(ids(result)).toEqual(['food', 'gifts']);
+  });
+
+  it('keeps it dropped from the paycheck it was archived in, even after that paycheck ends', () => {
     const result = withoutArchivedLimits({
       limits,
       allowances,
       purchases: [],
       periodId: 'p1',
-      hasEnded: true,
+      endDate: '2026-12-17',
+    });
+    expect(ids(result)).toEqual(['food']);
+  });
+
+  it('uses the day it was last changed when the archive date was never saved', () => {
+    const result = withoutArchivedLimits({
+      limits,
+      allowances: [
+        { ...row, id: 'food', archived: false },
+        { ...row, id: 'gifts', archived: true, updatedAt: '2026-12-14T21:00:00.000Z' },
+      ],
+      purchases: [],
+      periodId: 'p0',
+      endDate: '2026-12-03',
     });
     expect(ids(result)).toEqual(['food', 'gifts']);
+    expect(
+      ids(
+        withoutArchivedLimits({
+          limits,
+          allowances: [
+            { ...row, id: 'gifts', archived: true, updatedAt: '2026-12-14T21:00:00.000Z' },
+          ],
+          purchases: [],
+          periodId: 'p1',
+          endDate: '2026-12-17',
+        }),
+      ),
+    ).toEqual(['food']);
   });
 
   it('keeps it while this paycheck has purchases logged to it', () => {
@@ -49,7 +87,7 @@ describe('withoutArchivedLimits', () => {
       allowances,
       purchases,
       periodId: 'p2',
-      hasEnded: false,
+      endDate: '2026-12-31',
     });
     expect(ids(result)).toEqual(['food', 'gifts']);
   });
@@ -64,7 +102,7 @@ describe('withoutArchivedLimits', () => {
       allowances,
       purchases,
       periodId: 'p2',
-      hasEnded: false,
+      endDate: '2026-12-31',
     });
     expect(ids(result)).toEqual(['food']);
   });
@@ -76,7 +114,7 @@ describe('withoutArchivedLimits', () => {
       allowances,
       purchases,
       periodId: 'p2',
-      hasEnded: false,
+      endDate: '2026-12-31',
       plan,
     });
     expect(ids(result)).toEqual(['food', 'gifts']);
@@ -98,7 +136,7 @@ describe('withoutArchivedLimits', () => {
       allowances,
       purchases,
       periodId: 'p3',
-      hasEnded: false,
+      endDate: '2026-12-31',
       plan: onSecond,
     });
     expect(ids(result)).toEqual(['food', 'gifts']);

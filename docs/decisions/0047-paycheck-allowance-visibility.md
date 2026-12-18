@@ -26,3 +26,8 @@ its actual funding paycheck, including a source retaining protected spending.
 Other paychecks still show it when purchases exist. The persistent **Move
 allowance funding** action lists eligible allowances independently of card
 visibility, so an unfunded destination does not hide the action.
+
+## Update: archive date
+
+Decision [0057](0057-frozen-finished-paychecks.md) replaces "Paychecks that have ended keep it":
+an archived allowance counts only on paychecks that ended before the day it was archived.

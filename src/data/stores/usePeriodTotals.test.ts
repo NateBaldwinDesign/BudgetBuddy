@@ -12,6 +12,7 @@ import {
   useSpendingLimitsStore,
 } from './entityStores';
 import { getPeriodTotals, usePeriodTotals } from './usePeriodTotals';
+import { calculateLeftover } from './carryoverActions';
 import { goalPaymentId } from '../../functions/planGoalSavings';
 import {
   AllowanceSchema,
@@ -131,6 +132,55 @@ describe('mini budget and allowance accounting regressions', () => {
         }),
       },
     });
+  });
+
+  it('keeps a finished paycheck at the number it showed on its last day, and the prompt agrees', () => {
+    useAllowancesStore.setState({
+      byId: {
+        gifts: AllowanceSchema.parse({
+          ...meta,
+          id: 'gifts',
+          name: 'Gifts',
+          archived: true,
+          archivedOn: '2026-12-14',
+        }),
+        food: AllowanceSchema.parse({ ...meta, id: 'food', name: 'Food' }),
+      },
+    });
+    useSpendingLimitsStore.setState({
+      byId: {
+        giftsLimit: SpendingLimitSchema.parse({
+          ...meta,
+          id: 'giftsLimit',
+          allowanceId: 'gifts',
+          periodId: null,
+          amountCents: 50000,
+        }),
+        foodLimit: SpendingLimitSchema.parse({
+          ...meta,
+          id: 'foodLimit',
+          allowanceId: 'food',
+          periodId: null,
+          amountCents: 20000,
+        }),
+      },
+    });
+    usePurchasesStore.setState({
+      byId: {
+        food: PurchaseSchema.parse({
+          ...meta,
+          id: 'food',
+          date: '2026-12-05',
+          periodId: 'first',
+          amountCents: 5000,
+          allowanceId: 'food',
+          enteredBy: '',
+        }),
+      },
+    });
+    const lastDay = getPeriodTotals('first', '2026-12-17').leftInPaycheckCents;
+    expect(getPeriodTotals('first', '2026-12-18').leftInPaycheckCents).toBe(lastDay);
+    expect(calculateLeftover('first', '2026-12-18')).toBe(lastDay);
   });
 
   it('does not increase the earlier paycheck when the next paycheck allocates reserve', () => {
@@ -542,6 +592,8 @@ describe('usePeriodTotals', () => {
   });
 
   it('takes money planned for savings goals out of what is left', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 10));
     useSavingsGoalsStore.setState({
       byId: {
         trip: {

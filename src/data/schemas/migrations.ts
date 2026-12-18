@@ -193,6 +193,11 @@ export const MIGRATIONS: Migrations = {
     purchases: data.purchases?.map((row) => ({ allowanceCoverage: null, ...row })),
     allowanceFundingChanges: data.allowanceFundingChanges ?? [],
   }),
+  /** Allowances remember when they were archived; older ones fall back to their last change. */
+  18: (data) => ({
+    ...data,
+    allowances: data.allowances?.map((row) => ({ archivedOn: null, ...row })),
+  }),
 };
 
 export function migrateSnapshot(

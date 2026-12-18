@@ -4,7 +4,7 @@
 
 **Details:**
 
-- Our estimate is what was left in the paycheck before: money in, plus what it carried in, minus bills and spending. A finished paycheck counts all real purchases; a running one uses the allowances.
+- Our estimate is what was left in the paycheck before: money in, plus what it carried in, minus bills and spending. A finished paycheck keeps the same formula it used while running (see [0057](0057-frozen-finished-paychecks.md); it used to count real purchases instead).
 - At the end of a paycheck: **Roll over** carries the leftover into this line; **Save it** and **Leave it** carry $0. If nobody has decided yet, we assume it rolls over.
 - A typed amount wins and later paychecks build on it, so one fix corrects the chain. "Use our estimate" goes back to the calculated number.
 - Stored as `carryoverCents` on the pay period (schema version 7), column **From Last Paycheck (Corrected)** — empty means "use our estimate".

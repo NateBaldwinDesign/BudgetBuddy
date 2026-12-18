@@ -282,6 +282,7 @@ export const SHEET_TABS: Record<EntityName, TabDefinition> = {
           field: 'otherMoneyExcludedPurchaseIds',
           type: 'json',
         },
+        { header: 'Archived On', field: 'archivedOn', type: 'date' },
       ],
     ),
     createIfMissing: true,

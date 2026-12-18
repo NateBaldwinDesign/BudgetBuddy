@@ -181,7 +181,9 @@ export function AllowancesPage() {
         usualAmounts={usualAmounts}
         onAdd={(values) => void handleAdd(values)}
         onSave={(allowance, values) => void handleSave(allowance, values)}
-        onSetArchived={(allowance, archived) => void save({ ...allowance, archived })}
+        onSetArchived={(allowance, archived) =>
+          void save({ ...allowance, archived, archivedOn: archived ? today : null })
+        }
         onRemove={(allowance) => void remove(allowance.id)}
         onAddMiniBudget={(values) => void handleAddMiniBudget(values)}
         onOpen={(allowance) => navigate(`/allowances/${allowance.id}`)}

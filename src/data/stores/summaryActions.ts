@@ -65,7 +65,7 @@ export function buildCurrentSummaryRows(today: PlainDate): string[][] | null {
         allowances,
         purchases,
         periodId: period.id,
-        hasEnded: false,
+        endDate: period.endDate,
         plan,
       }),
       purchases,
