@@ -6,13 +6,14 @@ import { formatMoney } from '../../functions/formatMoney';
 import { formatLongDate } from '../../functions/formatShortDate';
 import { todayPlainDate } from '../../functions/plainDate';
 import { projectGoal } from '../../functions/projectGoal';
+import { GoalSavingsPlanner } from '../../views/GoalSavingsPlanner';
 import './GoalDetailPage.css';
 
 export interface GoalDetailPageProps {
   params: { id: string };
 }
 
-/** One savings goal on its own page: how much is saved, and when it'll be reached. */
+/** One savings goal on its own page: how much is saved, when it'll be reached, and amounts to try. */
 export function GoalDetailPage({ params }: GoalDetailPageProps) {
   const status = useSavingsGoalsStore((state) => state.status);
   const goal = useSavingsGoalsStore((state) => state.byId[params.id]);
@@ -38,7 +39,8 @@ export function GoalDetailPage({ params }: GoalDetailPageProps) {
   }
 
   const each = `each ${goal.frequency}`;
-  const projection = projectGoal(goal, todayPlainDate(), payPeriodDays);
+  const today = todayPlainDate();
+  const projection = projectGoal(goal, today, payPeriodDays);
 
   return (
     <div className="goal-detail-page">
@@ -49,6 +51,13 @@ export function GoalDetailPage({ params }: GoalDetailPageProps) {
         {projection.kind === 'saving' && (
           <>
             <StatCard label="Left to go" value={formatMoney(projection.leftCents)} />
+          </>
+        )}
+        {goal.targetCents !== null && (
+          <StatCard label="Goal" value={formatMoney(goal.targetCents)} />
+        )}
+        {projection.kind === 'saving' && (
+          <>
             {projection.reachDate && (
               <StatCard
                 label="Reach it by"
@@ -80,6 +89,13 @@ export function GoalDetailPage({ params }: GoalDetailPageProps) {
             : 'No regular amount is set yet.'}{' '}
           Raise the amount or move the date on the Savings page.
         </p>
+      )}
+      {projection.kind === 'saving' && goal.targetCents !== null && (
+        <GoalSavingsPlanner
+          goal={{ ...goal, targetCents: goal.targetCents }}
+          today={today}
+          payPeriodDays={payPeriodDays}
+        />
       )}
     </div>
   );

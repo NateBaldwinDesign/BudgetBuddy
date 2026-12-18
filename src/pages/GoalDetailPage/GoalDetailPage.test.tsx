@@ -62,11 +62,27 @@ describe('GoalDetailPage', () => {
   it('celebrates a reached goal', () => {
     renderWith(goal({ balanceCents: 500000 }));
     expect(screen.getByText('Goal reached')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Savings over time' })).toBeNull();
+  });
+
+  it('shows what’s saved, what’s left, and the goal', () => {
+    renderWith(goal());
+    const cardFor = (label: string) => screen.getByText(label, { selector: '.stat-card__label' });
+    expect(cardFor('Saved').parentElement).toHaveTextContent('$1,000.00');
+    expect(cardFor('Left to go').parentElement).toHaveTextContent('$4,000.00');
+    expect(cardFor('Goal').parentElement).toHaveTextContent('$5,000.00');
+  });
+
+  it('lets you try amounts to see when you’d reach the goal', () => {
+    renderWith(goal());
+    expect(screen.getByRole('heading', { name: 'Savings over time' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Try an amount')).toBeInTheDocument();
   });
 
   it('invites a target when there is none', () => {
     renderWith(goal({ targetCents: null }));
     expect(screen.getByText(/Add a target/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Savings over time' })).toBeNull();
   });
 
   it('says when the goal is gone', () => {

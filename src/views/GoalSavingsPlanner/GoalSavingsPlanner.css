@@ -1,0 +1,51 @@
+.goal-savings-planner {
+  display: grid;
+  gap: var(--space-region);
+}
+
+.goal-savings-planner__section {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.goal-savings-planner__section h2 {
+  margin: 0;
+}
+
+.goal-savings-planner__plans {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-savings-planner__plan {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-4) var(--space-12);
+  padding: var(--space-16);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-savings-planner__plan-name {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.goal-savings-planner__amount {
+  justify-self: end;
+  font-weight: var(--font-weight-semibold);
+}
+
+.goal-savings-planner__when,
+.goal-savings-planner__never {
+  grid-column: 1 / -1;
+}
+
+.goal-savings-planner__never {
+  color: var(--color-danger-text);
+}

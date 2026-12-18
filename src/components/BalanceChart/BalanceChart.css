@@ -60,6 +60,13 @@
   stroke-dasharray: 10 4 2 4;
 }
 
+.balance-chart__goal {
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
 .balance-chart__legend {
   display: flex;
   flex-wrap: wrap;
@@ -82,7 +89,8 @@
 }
 
 @media (forced-colors: active) {
-  .balance-chart__line {
+  .balance-chart__line,
+  .balance-chart__goal {
     stroke: CanvasText;
   }
 }

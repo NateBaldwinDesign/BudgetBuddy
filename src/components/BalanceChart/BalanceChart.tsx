@@ -17,12 +17,14 @@ export interface BalanceChartProps {
   series: readonly BalanceSeries[];
   /** The right edge of the chart. Lines that run longer are cut off here. */
   endDate: PlainDate;
+  /** Draws a goal line at this amount, e.g. a savings target. */
+  goalCents?: number;
 }
 
 const dayNumber = (date: PlainDate) => fromPlainDate(date).getTime() / 86_400_000;
 
-/** How a balance goes down over time under one or more payment plans. */
-export function BalanceChart({ label, series, endDate }: BalanceChartProps) {
+/** How a balance changes over time under one or more plans, e.g. paying off a debt or saving toward a goal. */
+export function BalanceChart({ label, series, endDate, goalCents }: BalanceChartProps) {
   const shown = series.map((line) => ({
     ...line,
     points: line.points.filter((point) => comparePlainDates(point.date, endDate) <= 0),
@@ -32,7 +34,7 @@ export function BalanceChart({ label, series, endDate }: BalanceChartProps) {
     (earliest, point) => (comparePlainDates(point.date, earliest) < 0 ? point.date : earliest),
     endDate,
   );
-  const maxCents = Math.max(1, ...allPoints.map((point) => point.balanceCents));
+  const maxCents = Math.max(1, goalCents ?? 0, ...allPoints.map((point) => point.balanceCents));
   const start = dayNumber(startDate);
   const span = Math.max(1, dayNumber(endDate) - start);
   const toXy = (point: BalancePoint) =>
@@ -49,6 +51,15 @@ export function BalanceChart({ label, series, endDate }: BalanceChartProps) {
           aria-hidden="true"
         >
           <line className="balance-chart__axis" x1="0" y1="100" x2="100" y2="100" />
+          {goalCents !== undefined && (
+            <line
+              className="balance-chart__goal"
+              x1="0"
+              y1={100 - (goalCents / maxCents) * 100}
+              x2="100"
+              y2={100 - (goalCents / maxCents) * 100}
+            />
+          )}
           {shown.map((line, index) => (
             <polyline
               key={line.id}
@@ -76,6 +87,14 @@ export function BalanceChart({ label, series, endDate }: BalanceChartProps) {
             {line.name}
           </li>
         ))}
+        {goalCents !== undefined && (
+          <li className="balance-chart__legend-item">
+            <svg className="balance-chart__swatch" viewBox="0 0 24 4" aria-hidden="true">
+              <line className="balance-chart__goal" x1="0" y1="2" x2="24" y2="2" />
+            </svg>
+            Goal {formatMoney(goalCents)}
+          </li>
+        )}
       </ul>
     </figure>
   );

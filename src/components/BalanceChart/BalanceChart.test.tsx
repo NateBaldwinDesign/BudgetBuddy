@@ -39,4 +39,26 @@ describe('BalanceChart', () => {
     expect(screen.getByText('Jul 2027')).toBeInTheDocument();
     expect(screen.getByText('$1,000.00')).toBeInTheDocument();
   });
+
+  it('draws no goal line unless a goal is given', () => {
+    const { container } = render(
+      <BalanceChart label="Balance over time" series={series} endDate="2027-07-01" />,
+    );
+    expect(container.querySelector('.balance-chart__goal')).toBeNull();
+    expect(screen.queryByText(/^Goal/)).not.toBeInTheDocument();
+  });
+
+  it('draws a labeled goal line, scaling the chart to reach it', () => {
+    const { container } = render(
+      <BalanceChart
+        label="Savings over time"
+        series={series}
+        endDate="2027-07-01"
+        goalCents={200_000}
+      />,
+    );
+    expect(container.querySelector('line.balance-chart__goal')).toHaveAttribute('y1', '0');
+    expect(screen.getByRole('list', { name: 'Lines' })).toHaveTextContent('Goal $2,000.00');
+    expect(screen.getByText('$2,000.00', { selector: '.balance-chart__max' })).toBeInTheDocument();
+  });
 });
