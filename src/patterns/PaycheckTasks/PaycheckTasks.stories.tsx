@@ -8,7 +8,6 @@ const meta = {
   args: {
     today: '2026-12-20',
     onOpen: fn(),
-    onEarlier: fn(),
     tasks: [
       {
         id: 'income',
@@ -41,7 +40,30 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Collapsed: Story = {};
 export const Expanded: Story = { args: { defaultExpanded: true } };
-export const EarlierOnly: Story = { args: { tasks: [], hasEarlier: true } };
+export const FromEarlierPaycheck: Story = {
+  args: {
+    defaultExpanded: true,
+    earlierPaychecks: { old: '2026-12-04' },
+    tasks: [
+      {
+        id: 'gifts',
+        periodId: 'old',
+        kind: 'funding',
+        title: 'Holiday gifts',
+        amountCents: 15000,
+        date: '2026-12-20',
+      },
+      {
+        id: 'trip',
+        periodId: 'p',
+        kind: 'savings',
+        title: 'Trip',
+        amountCents: 5000,
+        date: '2026-12-20',
+      },
+    ],
+  },
+};
 export const AllDone: Story = { args: { tasks: [] } };
 export const Loading: Story = { args: { tasks: [], isLoading: true } };
 export const LoadError: Story = {

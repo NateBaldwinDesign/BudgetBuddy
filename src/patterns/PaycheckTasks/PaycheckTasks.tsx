@@ -11,12 +11,12 @@ import './PaycheckTasks.css';
 export interface PaycheckTasksProps {
   tasks: readonly PaycheckTask[];
   today: PlainDate;
-  hasEarlier?: boolean;
+  /** Start dates of earlier paychecks whose unfinished items appear here, by paycheck id. */
+  earlierPaychecks?: Readonly<Record<string, PlainDate>>;
   defaultExpanded?: boolean;
   isLoading?: boolean;
   error?: string | null;
   onOpen: (task: PaycheckTask) => void;
-  onEarlier?: () => void;
   onRetry?: () => void;
   onEmptyFocus?: () => void;
 }
@@ -29,15 +29,17 @@ const GROUPS = [
   ['checkFunding', 'Transfer statuses to check'],
 ] as const;
 
+const fromLabel = (startDate: PlainDate | undefined) =>
+  startDate ? `From ${formatShortDate(startDate)} paycheck` : null;
+
 export function PaycheckTasks({
   tasks,
   today,
-  hasEarlier = false,
+  earlierPaychecks = {},
   defaultExpanded = false,
   isLoading = false,
   error,
   onOpen,
-  onEarlier,
   onRetry,
   onEmptyFocus,
 }: PaycheckTasksProps) {
@@ -45,12 +47,12 @@ export function PaycheckTasks({
   const previousCount = useRef(tasks.length);
   useEffect(() => {
     if (tasks.length < previousCount.current && document.activeElement === document.body) {
-      if (tasks.length === 0 && !hasEarlier && !isLoading && !error) onEmptyFocus?.();
+      if (tasks.length === 0 && !isLoading && !error) onEmptyFocus?.();
       else document.getElementById(triggerId)?.focus();
     }
     previousCount.current = tasks.length;
-  }, [tasks.length, triggerId, hasEarlier, isLoading, error, onEmptyFocus]);
-  if (tasks.length === 0 && !hasEarlier && !isLoading && !error) return null;
+  }, [tasks.length, triggerId, isLoading, error, onEmptyFocus]);
+  if (tasks.length === 0 && !isLoading && !error) return null;
   const sum = (kinds: PaycheckTask['kind'][]) =>
     tasks.reduce((total, task) => total + (kinds.includes(task.kind) ? task.amountCents : 0), 0);
   const amounts = [
@@ -88,15 +90,18 @@ export function PaycheckTasks({
                   <ListRow
                     key={task.id}
                     title={task.title}
-                    subtitle={
+                    subtitle={[
                       kind === 'income'
                         ? `${task.date > today ? 'Expected' : 'Not received'} ${formatShortDate(task.date)}`
                         : kind === 'bill'
                           ? `Due ${formatShortDate(task.date)}`
                           : kind === 'checkFunding'
                             ? 'Check whether this money was moved'
-                            : 'Not marked transferred'
-                    }
+                            : 'Not marked transferred',
+                      fromLabel(earlierPaychecks[task.periodId]),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                     end={formatMoney(task.amountCents)}
                     onPress={() => onOpen(task)}
                   />
@@ -105,11 +110,6 @@ export function PaycheckTasks({
             </section>
           );
         })}
-        {hasEarlier && (
-          <Button variant="quiet" onPress={onEarlier}>
-            Unfinished items from earlier paychecks
-          </Button>
-        )}
       </DisclosurePanel>
     </Disclosure>
   );

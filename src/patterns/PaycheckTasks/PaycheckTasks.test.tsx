@@ -50,23 +50,33 @@ describe('PaycheckTasks', () => {
     expect(onOpen).toHaveBeenCalledWith(task);
     expect(screen.getByText(/Expected Dec 24/)).toBeInTheDocument();
   });
-  it('hides an empty reminder and uses one link for earlier tasks', async () => {
-    const onEarlier = vi.fn();
-    const { rerender } = render(<PaycheckTasks tasks={[]} today="2026-12-20" onOpen={vi.fn()} />);
+  it('hides an empty reminder', () => {
+    render(<PaycheckTasks tasks={[]} today="2026-12-20" onOpen={vi.fn()} />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    rerender(
+  });
+  it('labels items still open from an earlier paycheck', () => {
+    render(
       <PaycheckTasks
-        tasks={[]}
-        hasEarlier
+        tasks={[
+          {
+            ...task,
+            id: 'trip',
+            periodId: 'old',
+            kind: 'savings',
+            title: 'Trip',
+            amountCents: 5000,
+          },
+          { ...task, id: 'gym', periodId: 'p', kind: 'savings', title: 'Gym', amountCents: 2000 },
+        ]}
+        earlierPaychecks={{ old: '2026-12-04' }}
         today="2026-12-20"
         onOpen={vi.fn()}
-        onEarlier={onEarlier}
+        defaultExpanded
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: /Still to do/ }));
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Unfinished items from earlier paychecks' }),
+    expect(screen.getByRole('button', { name: /Trip/ })).toHaveTextContent(
+      'Not marked transferred · From Dec 4 paycheck',
     );
-    expect(onEarlier).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /Gym/ })).not.toHaveTextContent('From');
   });
 });

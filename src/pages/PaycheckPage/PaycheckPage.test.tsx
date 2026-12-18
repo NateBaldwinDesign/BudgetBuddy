@@ -92,6 +92,27 @@ describe('PaycheckPage', () => {
     expect(actions.editIncomePayment).not.toHaveBeenCalled();
   });
 
+  it('lists unfinished items from an earlier paycheck on the current paycheck', async () => {
+    const refund: IncomeEntry = {
+      ...paycheck,
+      id: 'refund',
+      name: 'Refund',
+      date: '2026-12-10',
+      periodId: 'pay-2026-12-04',
+      expectedCents: 4000,
+    };
+    useIncomeEntriesStore.setState({ byId: { [paycheck.id]: paycheck, refund } });
+    renderMoneyIn();
+    await userEvent.click(screen.getByRole('button', { name: /Still to do · 2 items/ }));
+    const tasks = screen.getByRole('region', { name: 'Money to receive' });
+    expect(within(tasks).getByRole('button', { name: /Refund/ })).toHaveTextContent(
+      'From Dec 4 paycheck',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Unfinished items from earlier paychecks' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('marks each payment as received or expected, and notes money not received yet', () => {
     useIncomeEntriesStore.setState({
       byId: {

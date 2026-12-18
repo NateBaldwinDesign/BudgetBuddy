@@ -94,14 +94,19 @@ export function PaycheckPage() {
   const income = useIncomeForPeriod(periodId);
   const totals = usePeriodTotals(periodId);
   const allTasks = usePaycheckTasks(today);
-  const tasks = allTasks.get(periodId) ?? [];
   const earlierPeriods =
     periodId === currentId
       ? periods.filter(
           (period) => period.endDate < today && (allTasks.get(period.id)?.length ?? 0) > 0,
         )
       : [];
-  const [isReviewingEarlier, setIsReviewingEarlier] = useState(false);
+  const tasks = [
+    ...earlierPeriods.flatMap((period) => allTasks.get(period.id) ?? []),
+    ...(allTasks.get(periodId) ?? []),
+  ];
+  const earlierPaychecks = Object.fromEntries(
+    earlierPeriods.map((period) => [period.id, period.startDate]),
+  );
   const [taskToReview, setTaskToReview] = useState<PaycheckTask | null>(null);
   const [taskProblem, setTaskProblem] = useState<string | null>(null);
   const goalLines = useGoalSavingsForPeriod(taskToReview?.periodId ?? periodId);
@@ -164,8 +169,6 @@ export function PaycheckPage() {
   }, [reviewRequested, reviewPeriod, setChosenId]);
   const openTask = (task: PaycheckTask) => {
     setTaskProblem(null);
-    setIsReviewingEarlier(false);
-    if (task.periodId !== periodId) setChosenId(task.periodId);
     if (task.kind === 'funding' || task.kind === 'checkFunding') {
       const row = fundingById[task.id];
       const allowance = row ? allowancesById[row.allowanceId] : undefined;
@@ -227,12 +230,7 @@ export function PaycheckPage() {
         totals={totals}
         carryover={carryover}
         onFixCarryover={() => setIsFixingCarryover(true)}
-        hasTasks={
-          tasks.length > 0 ||
-          earlierPeriods.length > 0 ||
-          remindersLoading ||
-          remindersError !== null
-        }
+        hasTasks={tasks.length > 0 || remindersLoading || remindersError !== null}
         footer={
           <PaycheckTasks
             key={`${periodId}-${reviewRequested}`}
@@ -242,31 +240,13 @@ export function PaycheckPage() {
             isLoading={remindersLoading}
             error={remindersError}
             onRetry={() => void loadAllStores()}
-            hasEarlier={earlierPeriods.length > 0}
-            onEarlier={() => setIsReviewingEarlier(true)}
+            earlierPaychecks={earlierPaychecks}
             onOpen={openTask}
             onEmptyFocus={() => document.getElementById(summaryId)?.focus()}
           />
         }
       />
       {taskProblem && <p role="alert">{taskProblem}</p>}
-      <BottomSheet
-        title="Unfinished items from earlier paychecks"
-        isOpen={isReviewingEarlier}
-        onOpenChange={setIsReviewingEarlier}
-      >
-        {earlierPeriods.map((earlier) => (
-          <section key={earlier.id}>
-            <h3>{formatShortDate(earlier.startDate)} paycheck</h3>
-            <PaycheckTasks
-              tasks={allTasks.get(earlier.id) ?? []}
-              today={today}
-              defaultExpanded
-              onOpen={openTask}
-            />
-          </section>
-        ))}
-      </BottomSheet>
       <OccurrenceDetailSheet
         occurrence={occurrence}
         periods={periods}
