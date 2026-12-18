@@ -247,12 +247,13 @@ describe('PeriodLimitSheet moving monthly funding', () => {
     return onClose;
   };
 
-  it('offers moving instead of skipping, with an ended previous paycheck turned off', async () => {
+  it('offers moving alongside skipping, with an ended previous paycheck turned off', async () => {
     renderMonthly('dec18', candidates([window('w-dec', 'dec18', '2026-12-18')]));
     expect(await screen.findByRole('button', { name: 'Move to next paycheck' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Move to previous paycheck' })).toBeDisabled();
     expect(screen.getByText(/The Dec 4 paycheck has already ended/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Skip/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Skip Dec 18 – Jan 14' }));
+    expect(actions.saveSpendingLimit).toHaveBeenCalledWith('gas', 'dec18', 0);
   });
 
   it('reviews a move to the next paycheck, then saves it', async () => {

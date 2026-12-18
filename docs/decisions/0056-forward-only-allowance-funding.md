@@ -9,12 +9,12 @@ the destination chooses the first, second, or last paycheck of each month.
 Earlier and closed source/destination paychecks cannot participate.
 
 Opening one of these allowances from a paycheck offers the same command as
-**Move to next paycheck** and **Move to previous paycheck** instead of Skip. It
+**Move to next paycheck** and **Move to previous paycheck**, alongside Skip. It
 moves the funding for the allowance period being viewed to the neighboring
 paycheck, with the same scope choice (one-time only when the move crosses
 months) and preview. A neighbor that has ended or closed shows its button off
-with the reason. Split and per-paycheck allowances keep Skip ($0 for that
-paycheck or month).
+with the reason. Skip ($0 for that paycheck or allowance period) stays
+available for every allowance.
 
 Do not globally edit an existing allowance's `monthPaycheck` or frequency to
 shift funding. Those remain its legacy configuration. New allowances can still

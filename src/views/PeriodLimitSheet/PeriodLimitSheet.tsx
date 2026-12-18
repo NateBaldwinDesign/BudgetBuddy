@@ -41,7 +41,7 @@ export interface PeriodLimitSheetProps {
 /**
  * Changes how much one allowance gets for one paycheck (or one month, for monthly allowances),
  * without touching the usual amount. Monthly allowances funded by one paycheck can move that
- * funding to the next or previous paycheck (decision 0056); others can be skipped with $0.
+ * funding to the next or previous paycheck (decision 0056). Any allowance can be skipped with $0.
  */
 export function PeriodLimitSheet({ allowance, onClose, ...rest }: PeriodLimitSheetProps) {
   return (
@@ -265,7 +265,7 @@ function PeriodLimitForm({
             ))}
           </>
         )}
-        {candidate === null && (own ?? usual) !== 0 && (
+        {candidate !== undefined && (own ?? usual) !== 0 && (
           <Button variant="secondary" isFullWidth onPress={() => void save(0)}>
             {month ? `Skip ${month.label}` : 'Skip this paycheck'}
           </Button>
