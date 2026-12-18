@@ -27,6 +27,13 @@ export function createSyncController({
   afterSync,
 }: SyncControllerOptions) {
   const setState = useSyncStatusStore.setState;
+  let outOfDateMarks = 0;
+
+  /** The app went to the background: only a sync that starts after this counts as caught up. */
+  function markOutOfDate(): void {
+    outOfDateMarks += 1;
+    setState({ needsFreshSync: true });
+  }
 
   async function refreshCounts(): Promise<void> {
     const [waitingCount, conflicts] = await Promise.all([
@@ -43,6 +50,7 @@ export function createSyncController({
       return;
     }
     setState({ isSyncing: true });
+    const marksAtStart = outOfDateMarks;
     try {
       const result = await engine.sync();
       setState({ needsAttention: result.needsAttention });
@@ -56,6 +64,7 @@ export function createSyncController({
         problemMessage: '',
         needsAttention: result.needsAttention,
         lastSyncedAt: new Date().toISOString(),
+        ...(marksAtStart === outOfDateMarks ? { needsFreshSync: false } : {}),
       });
       await afterSync?.();
     } catch (error) {
@@ -72,5 +81,5 @@ export function createSyncController({
     }
   }
 
-  return { runSync, refreshCounts };
+  return { runSync, refreshCounts, markOutOfDate };
 }

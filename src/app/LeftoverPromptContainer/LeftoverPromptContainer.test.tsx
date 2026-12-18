@@ -7,6 +7,11 @@ import {
   usePayPeriodsStore,
   useSavingsGoalsStore,
 } from '../../data/stores/entityStores';
+import {
+  clearRequestedPeriod,
+  peekRequestedPeriod,
+  peekRequestedReview,
+} from '../../data/stores/requestedPeriod';
 import { useSyncStatusStore } from '../../data/sync/syncStatusStore';
 import { LeftoverPromptContainer } from './LeftoverPromptContainer';
 
@@ -59,7 +64,10 @@ describe('LeftoverPromptContainer', () => {
         },
       },
     });
-    useSyncStatusStore.setState({ lastSyncedAt: '2026-12-20T09:00:00.000Z' });
+    useSyncStatusStore.setState({
+      lastSyncedAt: '2026-12-20T09:00:00.000Z',
+      needsFreshSync: false,
+    });
     usePayPeriodsStore.setState({
       byId: {
         a: period('a', '2026-12-04', '2026-12-17'),
@@ -122,9 +130,18 @@ describe('LeftoverPromptContainer', () => {
     await renderAndSettle();
     await userEvent.click(screen.getByRole('button', { name: 'Review' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(window.location.hash).toContain('period=earlier&review=tasks');
+    expect(window.location.hash).toBe('#/paycheck');
+    expect(peekRequestedPeriod()).toBe('earlier');
+    expect(peekRequestedReview()).toBe(true);
     expect(actions.decideLeftover).not.toHaveBeenCalled();
+    clearRequestedPeriod();
     window.location.hash = '';
+  });
+
+  it('waits to catch up from Google after the app returns from the background', async () => {
+    useSyncStatusStore.setState({ needsFreshSync: true });
+    await renderAndSettle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('waits for the first sync before asking', async () => {

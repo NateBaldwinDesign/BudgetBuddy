@@ -26,6 +26,7 @@ function fakeGoogle(responses: Record<string, unknown>[]) {
             requestAccessToken: (request: TokenRequest = {}) => {
               requests.push(request);
               const response = responses.shift() ?? {};
+              if (response.neverAnswers) return;
               if (response.popupFails) config.error_callback?.({ type: 'popup_failed_to_open' });
               else config.callback(response);
             },
@@ -182,6 +183,29 @@ describe('createGoogleAuth', () => {
 
     await expect(Promise.all([first, second])).resolves.toBeDefined();
     expect(requests).toHaveLength(1);
+  });
+
+  it('stops waiting on a Google window that never answers, so the next Reconnect opens a new one', async () => {
+    vi.useFakeTimers();
+    try {
+      localStorage.setItem('budget-buddy.user-email', 'nate@example.com');
+      const google = fakeGoogle([{ neverAnswers: true }, { access_token: 'token-2' }]);
+      const auth = createGoogleAuth({
+        clientId: 'client',
+        loadIdentity: () => Promise.resolve(google.identity),
+      });
+      await auth.preload();
+
+      const lost = expect(auth.reconnect()).rejects.toBeInstanceOf(SheetsAuthError);
+      await vi.advanceTimersByTimeAsync(120_000);
+      await lost;
+      await auth.reconnect();
+
+      expect(google.requests).toHaveLength(2);
+      expect(auth.hasToken()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([

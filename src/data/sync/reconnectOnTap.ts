@@ -6,6 +6,8 @@ interface ReconnectAuth {
 interface ReconnectorOptions {
   auth: ReconnectAuth;
   syncNow: () => void;
+  /** Called as soon as Google reconnects, before the sync that follows has finished. */
+  onConnected?: () => void;
 }
 
 /**
@@ -14,13 +16,14 @@ interface ReconnectorOptions {
  * If that fails (for example the window was blocked), we stop trying quietly and leave it to the
  * Reconnect button, so taps don't keep opening windows.
  */
-export function createReconnector({ auth, syncNow }: ReconnectorOptions) {
+export function createReconnector({ auth, syncNow, onConnected }: ReconnectorOptions) {
   let quietAllowed = true;
 
   async function reconnectThenSync(): Promise<void> {
     try {
       await auth.reconnect();
       quietAllowed = true;
+      onConnected?.();
     } catch {
       quietAllowed = false;
     }

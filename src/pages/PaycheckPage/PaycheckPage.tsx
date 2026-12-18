@@ -29,7 +29,12 @@ import { goalPaymentId } from '../../functions/planGoalSavings';
 import type { PaycheckTask } from '../../functions/listPaycheckTasks';
 import { saveOccurrenceDetails } from '../../data/stores/occurrenceActions';
 import { addOneOffIncome } from '../../data/stores/payPeriodActions';
-import { clearRequestedPeriod, peekRequestedPeriod } from '../../data/stores/requestedPeriod';
+import {
+  clearRequestedPeriod,
+  peekRequestedPeriod,
+  onPeriodRequested,
+  peekRequestedReview,
+} from '../../data/stores/requestedPeriod';
 import { usePeriodChoice } from '../../data/stores/usePeriodChoice';
 import { useCarryover } from '../../data/stores/carryoverActions';
 import { usePeriodTotals } from '../../data/stores/usePeriodTotals';
@@ -88,8 +93,16 @@ export function PaycheckPage() {
   const summaryId = useId();
   const today = todayPlainDate();
   const [requestedId] = useState(peekRequestedPeriod);
-  useEffect(() => clearRequestedPeriod(), []);
+  const [reviewRequested, setReviewRequested] = useState(peekRequestedReview);
   const { periods, periodId, currentId, setChosenId } = usePeriodChoice(today, requestedId);
+  useEffect(() => {
+    clearRequestedPeriod();
+    return onPeriodRequested((request) => {
+      setChosenId(request.periodId);
+      setReviewRequested(request.reviewTasks);
+      clearRequestedPeriod();
+    });
+  }, [setChosenId]);
   const pastBalances = usePastBalances(periodId);
   const income = useIncomeForPeriod(periodId);
   const totals = usePeriodTotals(periodId);
@@ -161,12 +174,6 @@ export function PaycheckPage() {
   const [, params] = useRoute<{ tab?: string }>('/paycheck/:tab?');
   const [, navigate] = useLocation();
   const tab = tabFromAddress(params?.tab);
-  const reviewRequested =
-    new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('review') === 'tasks';
-  const reviewPeriod = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('period');
-  useEffect(() => {
-    if (reviewRequested && reviewPeriod) setChosenId(reviewPeriod);
-  }, [reviewRequested, reviewPeriod, setChosenId]);
   const openTask = (task: PaycheckTask) => {
     setTaskProblem(null);
     if (task.kind === 'funding' || task.kind === 'checkFunding') {
@@ -221,7 +228,7 @@ export function PaycheckPage() {
         currentId={currentId}
         onChange={(id) => {
           setChosenId(id);
-          if (reviewRequested) navigate('/paycheck', { replace: true });
+          setReviewRequested(false);
         }}
       />
       <PaycheckAlerts periodId={periodId} isCurrent={periodId === currentId} today={today} />

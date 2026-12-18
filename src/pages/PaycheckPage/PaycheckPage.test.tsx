@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IncomeEntry, PayPeriod } from '../../data/schemas';
@@ -174,6 +174,20 @@ describe('PaycheckPage', () => {
     unmount();
     renderMoneyIn();
     expect(screen.getByText('Dec 18 – Dec 31')).toBeInTheDocument();
+  });
+
+  it('switches to a paycheck to review with its Still to do list open, even when already showing', () => {
+    renderMoneyIn();
+    expect(screen.getByText('Dec 18 – Dec 31')).toBeInTheDocument();
+
+    act(() => requestPeriod('pay-2026-12-04', { reviewTasks: true }));
+
+    expect(screen.getByText('Dec 4 – Dec 17')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Still to do/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(peekRequestedPeriod()).toBeNull();
   });
 
   it('shows where our money was for a past paycheck with saved balances', async () => {

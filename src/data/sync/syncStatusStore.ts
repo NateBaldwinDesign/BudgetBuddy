@@ -15,6 +15,8 @@ export interface SyncState {
   problem: SyncProblem | null;
   problemMessage: string;
   lastSyncedAt: string | null;
+  /** True after the app was in the background, until a sync started since then finishes. */
+  needsFreshSync: boolean;
 }
 
 export const INITIAL_SYNC_STATE: SyncState = {
@@ -27,6 +29,7 @@ export const INITIAL_SYNC_STATE: SyncState = {
   problem: null,
   problemMessage: '',
   lastSyncedAt: null,
+  needsFreshSync: false,
 };
 
 /** The one-word status shown in the header pill. */

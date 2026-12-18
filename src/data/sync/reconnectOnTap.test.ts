@@ -23,6 +23,27 @@ describe('createReconnector', () => {
     expect(syncNow).toHaveBeenCalledTimes(1);
   });
 
+  it('stops showing "Not connected" as soon as Google reconnects, before the sync finishes', async () => {
+    const onConnected = vi.fn();
+    const { auth } = setup();
+    const syncNow = vi.fn(() => expect(onConnected).toHaveBeenCalledTimes(1));
+    const reconnector = createReconnector({ auth, syncNow, onConnected });
+
+    await reconnector.retry();
+
+    expect(syncNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps "Not connected" when reconnecting fails', async () => {
+    const onConnected = vi.fn();
+    const { auth } = setup({ reconnectFails: true });
+    const reconnector = createReconnector({ auth, syncNow: vi.fn(), onConnected });
+
+    await reconnector.retry();
+
+    expect(onConnected).not.toHaveBeenCalled();
+  });
+
   it('Retry just syncs when Google is still connected', async () => {
     const { auth, syncNow, reconnector } = setup({ needsTap: false });
 

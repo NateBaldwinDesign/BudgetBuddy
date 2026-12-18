@@ -10,6 +10,8 @@ const USER_INFO_URL = 'https://www.googleapis.com/oauth2/v3/userinfo';
 const RENEW_EARLY_MS = 60_000;
 /** A tap this close to the token running out renews it, since renewing later without a tap is often blocked. */
 const RENEW_ON_TAP_MS = 5 * 60_000;
+/** Google sometimes loses track of its window; stop waiting so the next tap can open a new one. */
+const WINDOW_TIMEOUT_MS = 2 * 60_000;
 const RECONNECT_MESSAGE = 'Tap Reconnect to keep saving to Google.';
 const PRIVATE_MESSAGE =
   'This budget is private. Please sign in with one of the Google accounts it was set up for.';
@@ -104,12 +106,18 @@ export function createGoogleAuth({
     // Only one Google window at a time; a second request while one is open shares its answer.
     tokenRequest = (prompt) => {
       if (pending) return pending;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const request = new Promise<string>((resolve, reject) => {
         settle = { resolve, reject };
+        timer = setTimeout(
+          () => reject(new SheetsAuthError('Google sign-in was not completed.')),
+          WINDOW_TIMEOUT_MS,
+        );
         const email = getCurrentUserEmail();
         client.requestAccessToken(email ? { prompt, login_hint: email } : { prompt });
       });
       pending = request.finally(() => {
+        clearTimeout(timer);
         pending = null;
       });
       return pending;

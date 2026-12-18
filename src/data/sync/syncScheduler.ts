@@ -4,6 +4,8 @@ export interface SyncSchedulerOptions {
   runSync: () => Promise<void>;
   editDelayMs?: number;
   intervalMs?: number;
+  /** Called when the app goes to the background, where the other phone's changes can't reach it. */
+  onHidden?: () => void;
 }
 
 /**
@@ -14,6 +16,7 @@ export function createSyncScheduler({
   runSync,
   editDelayMs = 3000,
   intervalMs = 60_000,
+  onHidden,
 }: SyncSchedulerOptions) {
   let isRunning = false;
   let runAgain = false;
@@ -44,6 +47,7 @@ export function createSyncScheduler({
   const isVisible = () => document.visibilityState !== 'hidden';
   const onVisibilityChange = () => {
     if (isVisible()) syncNow();
+    else onHidden?.();
   };
 
   function start(): () => void {

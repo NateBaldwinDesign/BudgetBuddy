@@ -47,6 +47,27 @@ describe('createSyncController', () => {
     expect(reloadStores).toHaveBeenCalled();
   });
 
+  it('after the app returns from the background, waits for a new sync before it counts as caught up', async () => {
+    await controller.runSync();
+    controller.markOutOfDate();
+    expect(useSyncStatusStore.getState().needsFreshSync).toBe(true);
+
+    await controller.runSync();
+
+    expect(useSyncStatusStore.getState().needsFreshSync).toBe(false);
+  });
+
+  it('a sync that was already running when the app went to the background does not count', async () => {
+    reloadStores.mockImplementationOnce(() => {
+      controller.markOutOfDate();
+      return Promise.resolve();
+    });
+
+    await controller.runSync();
+
+    expect(useSyncStatusStore.getState().needsFreshSync).toBe(true);
+  });
+
   it('surfaces summary failures after saving instead of silently presenting a complete summary', async () => {
     const afterSync = vi.fn(() => Promise.reject(new Error('summary failed')));
     const withSummary = createSyncController({

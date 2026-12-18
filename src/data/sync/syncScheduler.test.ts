@@ -60,4 +60,17 @@ describe('createSyncScheduler', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(runSync).toHaveBeenCalledTimes(2);
   });
+
+  it('tells the app its data may be out of date when it goes to the background', async () => {
+    const onHidden = vi.fn();
+    stop = createSyncScheduler({ runSync, onHidden }).start();
+    await vi.advanceTimersByTimeAsync(0);
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(onHidden).toHaveBeenCalledTimes(1);
+    } finally {
+      visibility.mockRestore();
+    }
+  });
 });

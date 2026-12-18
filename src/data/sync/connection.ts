@@ -15,6 +15,7 @@ import { setUpNewBudget, type NewBudgetDetails } from './setUpNewBudget';
 import { createSyncController } from './syncController';
 import { createSyncEngine } from './syncEngine';
 import { createSyncScheduler } from './syncScheduler';
+import { useSyncStatusStore } from './syncStatusStore';
 
 /** The app's real connection to Google, built from the public IDs in .env (see docs/setup-google.md). */
 const env = import.meta.env;
@@ -51,7 +52,10 @@ export const syncController = createSyncController({
   reloadStores: loadAllStores,
   afterSync: () => summaryTab.refresh(),
 });
-export const syncScheduler = createSyncScheduler({ runSync: syncController.runSync });
+export const syncScheduler = createSyncScheduler({
+  runSync: syncController.runSync,
+  onHidden: syncController.markOutOfDate,
+});
 
 export async function signIn(): Promise<void> {
   await googleAuth.signIn();
@@ -62,7 +66,15 @@ async function ensureConnected(): Promise<void> {
   if (googleAuth.isSignedIn() && !googleAuth.hasToken()) await googleAuth.reconnect();
 }
 
-const reconnector = createReconnector({ auth: googleAuth, syncNow: syncScheduler.syncNow });
+const reconnector = createReconnector({
+  auth: googleAuth,
+  syncNow: syncScheduler.syncNow,
+  // Show "Saving…" right away instead of "Not connected" until the whole sync finishes.
+  onConnected: () => {
+    if (useSyncStatusStore.getState().problem === 'signIn')
+      useSyncStatusStore.setState({ problem: null, problemMessage: '' });
+  },
+});
 
 /** Retry / Reconnect button: reconnects to Google first whenever needed (the tap lets Google open its window). */
 export const retrySync = reconnector.retry;

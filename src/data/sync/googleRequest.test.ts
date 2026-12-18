@@ -61,4 +61,33 @@ describe('createGoogleRequest', () => {
       SheetsTemporaryError,
     );
   });
+
+  it('gives up on a request Google never answers after 30 seconds, so saving cannot get stuck', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchFn = vi.fn<typeof fetch>(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('The request was stopped.', 'AbortError')),
+            );
+          }),
+      );
+      const request = createGoogleRequest({
+        fetchFn,
+        getAccessToken: () => Promise.resolve('token'),
+        sleep: () => Promise.resolve(),
+      });
+
+      const result = expect(
+        request('https://example.test/a', {}, { retries: 0 }),
+      ).rejects.toBeInstanceOf(SheetsTemporaryError);
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(fetchFn.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await result;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

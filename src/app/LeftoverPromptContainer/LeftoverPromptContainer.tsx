@@ -32,9 +32,11 @@ export function LeftoverPromptContainer() {
       ) ?? null,
   );
   const goals = useSavingsGoalsStore(useShallow((state) => listVisible(state.byId)));
-  const hasSynced = useSyncStatusStore((state) => state.lastSyncedAt !== null);
-  // Wait for the first sync so a choice made on the other phone arrives first.
-  if (!period || !hasSynced) return null;
+  const isCaughtUp = useSyncStatusStore(
+    (state) => state.lastSyncedAt !== null && !state.needsFreshSync,
+  );
+  // Wait to catch up from Google (on open and after the background) so a choice made on the other phone arrives first.
+  if (!period || !isCaughtUp) return null;
   const skip = () => setSkippedIds((current) => new Set([...current, period.id]));
 
   return (
@@ -57,8 +59,8 @@ export function LeftoverPromptContainer() {
               ).map((row) => row.id),
             ),
           );
-          requestPeriod(period.id);
-          window.location.hash = `/paycheck?period=${encodeURIComponent(period.id)}&review=tasks`;
+          requestPeriod(period.id, { reviewTasks: true });
+          window.location.hash = '/paycheck';
         }}
         onDecide={(decision) => {
           if (isSaving) return;
